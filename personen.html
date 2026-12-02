@@ -558,6 +558,9 @@
 }
 
 .allergy-details{margin-top:14px!important;}
+.person-save-row{display:flex;justify-content:center;margin:18px 0 8px;}
+.person-save{padding:10px 26px;border-radius:999px;border:0;background:#e9a13b;color:#fff;font-family:'Architects Daughter',cursive;font-size:1.1rem;cursor:pointer;}
+.person-save:active{transform:scale(.98);}
 .allergy-details summary{cursor:pointer;font-family:'Architects Daughter',cursive;font-size:1.1rem;padding:4px 0;}
 .allergy-details textarea{width:100%;margin-top:8px;}
 .own-rows{margin-top:12px;display:grid;gap:8px;}
@@ -839,6 +842,7 @@ function renderPersonCards(){
    wrap.insertAdjacentHTML('afterbegin',`<button type="button" class="popup-close" onclick="closePersonPopup()">Schließen</button>`);
    wrap.addEventListener('click',e=>{ if(e.target===wrap) closePersonPopup(); });
  }
+ wrap.insertAdjacentHTML('beforeend',`<div class="person-save-row"><button type="button" class="person-save" onclick="speichernPersonen(this)">Speichern</button></div>`);
 }
 
 function changeAirfryer(d){
@@ -852,6 +856,13 @@ function setNoAirfryer(keiner){
  if(!window.KPAirfryer) return;
  KPAirfryer.speichere({keiner});
  document.getElementById('airfryerRow').hidden=keiner;
+}
+
+/* Speichern-Knopf: Angaben sichern und kurz bestätigen. */
+function speichernPersonen(knopf){
+ sichereDetails();
+ knopf.textContent='Gespeichert ✓';
+ setTimeout(()=>{ knopf.textContent='Speichern'; }, 1800);
 }
 
 function closePersonPopup(){
