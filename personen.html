@@ -561,7 +561,8 @@
 .person-save-row{display:flex;justify-content:center;margin:18px 0 8px;}
 .person-save{padding:10px 26px;border-radius:999px;border:0;background:#e9a13b;color:#fff;font-family:'Architects Daughter',cursive;font-size:1.1rem;cursor:pointer;}
 .person-save:active{transform:scale(.98);}
-.person-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0 14px;}
+.person-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 6px;}
+.person-chips:empty{display:none;}
 .person-chip{padding:6px 14px;border-radius:999px;border:1px solid #e9a13b;background:#fff8ea;color:#b06b00;font-family:'Architects Daughter',cursive;font-size:1rem;cursor:pointer;}
 .allergy-details summary{cursor:pointer;font-family:'Architects Daughter',cursive;font-size:1.1rem;padding:4px 0;}
 .allergy-details textarea{width:100%;margin-top:8px;}
@@ -607,6 +608,7 @@
                         Optionale Angaben ergänzen
                     </button>
                 </div>
+                <div class="person-chips" id="introChips"></div>
             </div>
 
             <div class="button-row double">
@@ -704,6 +706,7 @@ function sichereDetails(){
  });
  const liste=[...karten, ...vorhanden.slice(karten.length)];
  try{ localStorage.setItem(DETAILS_KEY,JSON.stringify(liste)); }catch(e){}
+ renderIntroChips();
 }
 
 function angabenEintragen(sheet, daten){
@@ -845,15 +848,20 @@ function renderPersonCards(){
    wrap.addEventListener('click',e=>{ if(e.target===wrap) closePersonPopup(); });
  }
  wrap.insertAdjacentHTML('beforeend',`<div class="person-save-row"><button type="button" class="person-save" onclick="speichernPersonen(this)">Speichern</button></div>`);
- /* Knöpfe mit den Namen, damit man direkt zur Karte springt. */
- const namen=ladeDetails().slice(0,personCount).map((p,i)=>({i,name:((p.name||(p.texte&&p.texte[0])||'')+'').trim()})).filter(x=>x.name);
- if(namen.length){
-   wrap.insertAdjacentHTML('beforeend',`<div class="person-chips">${namen.map(x=>`<button type="button" class="person-chip" onclick="zeigePerson(${x.i})">${x.name.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</button>`).join('')}</div>`);
- }
 }
 
-/* Namen-Knopf: zur Karte dieser Person springen. */
-function zeigePerson(i){
+/* Namen-Knöpfe unter der Personenzahl: öffnen die Liste und springen zur Karte. */
+function renderIntroChips(){
+ const box=document.getElementById('introChips');
+ if(!box) return;
+ const esc2=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const namen=ladeDetails().map((p,i)=>({i,name:((p.name||(p.texte&&p.texte[0])||'')+'').trim()})).filter(x=>x.name);
+ box.innerHTML=namen.map(x=>`<button type="button" class="person-chip" onclick="zeigePersonOffen(${x.i})">${esc2(x.name)}</button>`).join('');
+}
+
+function zeigePersonOffen(i){
+ openPersons=true;
+ renderPersonCards();
  const karte=document.querySelectorAll('#personCards .person-sheet')[i];
  if(karte) karte.scrollIntoView({behavior:'smooth', block:'start'});
 }
@@ -890,6 +898,7 @@ personenKarten.addEventListener('change', e=>{
  sichereDetails();
 });
 renderPersonCards();
+renderIntroChips();
 </script>
 
 
