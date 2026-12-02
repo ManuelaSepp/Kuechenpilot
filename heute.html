@@ -565,8 +565,8 @@
                 const top = ranked(null).slice(0, 5);
                 recipe = top[dailyIndex(top, date)].r;
             }
-            const n = saved && saved.datum === date && saved.id === recipe.id && Number(saved.anzahl);
-            choose(recipe, n || defaultAnzahl(recipe));
+            /* Die Anzahl kommt immer aus den Einstellungen, nicht aus dem gemerkten Tag. */
+            choose(recipe, defaultAnzahl(recipe));
         }
 
         function choose(recipe, n) {

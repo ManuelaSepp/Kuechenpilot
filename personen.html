@@ -561,6 +561,8 @@
 .person-save-row{display:flex;justify-content:center;margin:18px 0 8px;}
 .person-save{padding:10px 26px;border-radius:999px;border:0;background:#e9a13b;color:#fff;font-family:'Architects Daughter',cursive;font-size:1.1rem;cursor:pointer;}
 .person-save:active{transform:scale(.98);}
+.person-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0 14px;}
+.person-chip{padding:6px 14px;border-radius:999px;border:1px solid #e9a13b;background:#fff8ea;color:#b06b00;font-family:'Architects Daughter',cursive;font-size:1rem;cursor:pointer;}
 .allergy-details summary{cursor:pointer;font-family:'Architects Daughter',cursive;font-size:1.1rem;padding:4px 0;}
 .allergy-details textarea{width:100%;margin-top:8px;}
 .own-rows{margin-top:12px;display:grid;gap:8px;}
@@ -843,6 +845,17 @@ function renderPersonCards(){
    wrap.addEventListener('click',e=>{ if(e.target===wrap) closePersonPopup(); });
  }
  wrap.insertAdjacentHTML('beforeend',`<div class="person-save-row"><button type="button" class="person-save" onclick="speichernPersonen(this)">Speichern</button></div>`);
+ /* Knöpfe mit den Namen, damit man direkt zur Karte springt. */
+ const namen=ladeDetails().slice(0,personCount).map((p,i)=>({i,name:((p.name||(p.texte&&p.texte[0])||'')+'').trim()})).filter(x=>x.name);
+ if(namen.length){
+   wrap.insertAdjacentHTML('beforeend',`<div class="person-chips">${namen.map(x=>`<button type="button" class="person-chip" onclick="zeigePerson(${x.i})">${x.name.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</button>`).join('')}</div>`);
+ }
+}
+
+/* Namen-Knopf: zur Karte dieser Person springen. */
+function zeigePerson(i){
+ const karte=document.querySelectorAll('#personCards .person-sheet')[i];
+ if(karte) karte.scrollIntoView({behavior:'smooth', block:'start'});
 }
 
 function changeAirfryer(d){
