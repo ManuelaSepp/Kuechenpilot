@@ -558,6 +558,8 @@
 }
 
 .allergy-details{margin-top:14px!important;}
+.card-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px;}
+.card-back{padding:10px 22px;border-radius:999px;border:1px solid #e9a13b;background:#fff;color:#b06b00;font-family:'Architects Daughter',cursive;font-size:1.05rem;cursor:pointer;}
 .person-save-row{display:flex;justify-content:center;margin:18px 0 8px;}
 .person-save{padding:10px 26px;border-radius:999px;border:0;background:#e9a13b;color:#fff;font-family:'Architects Daughter',cursive;font-size:1.1rem;cursor:pointer;}
 .person-save:active{transform:scale(.98);}
@@ -815,6 +817,10 @@ function renderPersonCards(){
          <textarea data-weitere placeholder="Alles, was nicht in der Liste steht"></textarea>
        </details>
      </fieldset>
+     <div class="card-actions">
+       <button type="button" class="person-save" onclick="speichernPersonen(this)">Speichern</button>
+       <button type="button" class="card-back" onclick="closePersonPopup()">← Zurück</button>
+     </div>
    </section>`);
  }
 
@@ -847,7 +853,7 @@ function renderPersonCards(){
    wrap.insertAdjacentHTML('afterbegin',`<button type="button" class="popup-close" onclick="closePersonPopup()">Schließen</button>`);
    wrap.addEventListener('click',e=>{ if(e.target===wrap) closePersonPopup(); });
  }
- wrap.insertAdjacentHTML('beforeend',`<div class="person-save-row"><button type="button" class="person-save" onclick="speichernPersonen(this)">Speichern</button></div>`);
+ 
 }
 
 /* Namen-Knöpfe unter der Personenzahl: öffnen die Liste und springen zur Karte. */
