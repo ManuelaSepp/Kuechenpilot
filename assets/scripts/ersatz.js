@@ -35,8 +35,8 @@
             { muster: /\beier?\b/i, ersatz: ['Apfelmus (2 EL pro Ei)', 'Joghurt (3 EL pro Ei)'] }
         ],
         'Erdnüsse': [
-            { muster: /\berdnuss\w*\s*(butter|mus)/i, ersatz: ['Cashewmus', 'Sonnenblumenkernmus'] },
-            { muster: /\berdnuss/i, ersatz: ['Sonnenblumenkerne (geröstet)', 'Kokosflocken'] }
+            { muster: /\berdn[uü]ss\w*\s*(butter|mus)/i, ersatz: ['Cashewmus', 'Sonnenblumenkernmus'] },
+            { muster: /\berdn[uü]ss/i, ersatz: ['Sonnenblumenkerne (geröstet)', 'Kokosflocken'] }
         ],
         'Schalenfrüchte': [
             { muster: /\b(mandel|haselnuss|walnuss|cashew|pistazie|pekan)\w*\s*(butter|mus)/i, ersatz: ['Sonnenblumenkernmus', 'Kokosmus'] },
@@ -64,7 +64,7 @@
     const VERBOTEN = {
         'Milch/Laktose': t => /(milch|joghurt|sahne|butter|käse|quark)/i.test(t) && !/laktosefrei|hafer|soja|reis|kokos|margarine|hefe/i.test(t),
         'Soja': t => /soja/i.test(t),
-        'Erdnüsse': t => /erdnuss/i.test(t),
+        'Erdnüsse': t => /erdn[uü]ss/i.test(t),
         'Schalenfrüchte': t => /(mandel|haselnuss|walnuss|cashew|pistazie|pekan)/i.test(t),
         'Fisch/Meeresfrüchte': t => /(fisch|lachs|thunfisch|garnele|kabeljau|forelle)/i.test(t),
         'Sellerie': t => /sellerie/i.test(t),
@@ -99,7 +99,7 @@
         const liste = lese(DETAILS_KEY, []);
         return (Array.isArray(liste) ? liste : []).map((p, i) => ({
             index: i,
-            name: (p.name || '').trim() || `Person ${i + 1}`,
+            name: (p.name || (p.texte && p.texte[0]) || '').trim() || `Person ${i + 1}`,
             ernaehrung: (p.ernaehrung || '').toLowerCase(),
             allergien: altAuflösen(p.allergien),
             eigeneErsaetze: p.eigeneErsaetze || {}
