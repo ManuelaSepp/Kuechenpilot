@@ -236,8 +236,7 @@
             cursor: pointer;
         }
         .person-pick.is-on { background: #fdeccc; color: #8a5a00; }
-        .day-people { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
-        .people-hint { flex-basis: 100%; color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+                .people-hint { flex-basis: 100%; color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
 
         .remove {
             position: absolute;
@@ -709,19 +708,6 @@
             return gueltig.length ? gueltig : alle;
         }
 
-        /* Die Namen unter dem Tag: alle, die an diesem Tag bei einem Personen-Gericht mitessen. */
-        function dayPeople(list) {
-            const ids = new Set();
-            list.forEach(entry => {
-                const recipe = P.BY_ID.get(entry.id);
-                if (recipe && P.planArt(recipe) === 'personen') aktive(entry).forEach(i => ids.add(i));
-            });
-            if (!ids.size) return '';
-            const liste = namen();
-            const text = [...ids].sort((a, b) => a - b).map(i => liste[i]).join(', ');
-            return `<div class="day-people">Wer isst mit: ${P.esc(text)}</div>`;
-        }
-
         function render() {
             P.setWeek(week);
             document.getElementById('weekLabel').textContent = P.weekLabel(week);
@@ -762,7 +748,6 @@
                             <strong>${day.name}${isToday ? '<span class="today-badge">heute</span>' : ''}</strong>
                             <span>${day.label}</span>
                         </div>
-                        ${dayPeople(plan[day.key] || [])}
                         ${meals}
                         <button class="add-meal" type="button" data-action="add" data-day="${day.key}" data-name="${day.name}">+ Rezept hinzufügen</button>
                     </article>`;
