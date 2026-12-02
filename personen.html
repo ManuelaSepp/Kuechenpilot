@@ -681,7 +681,9 @@ function ladeDetails(){
 }
 
 function sichereDetails(){
- const liste=[...document.querySelectorAll('#personCards .person-sheet')].map(sheet=>{
+ /* Nur die sichtbaren Karten neu speichern. Personen außerhalb der Karten bleiben erhalten. */
+ const vorhanden=ladeDetails();
+ const karten=[...document.querySelectorAll('#personCards .person-sheet')].map(sheet=>{
    const eigene={};
    sheet.querySelectorAll('[data-ersatz]').forEach(el=>{ const v=el.value.trim(); if(v) eigene[el.dataset.ersatz]=v; });
    return {
@@ -694,6 +696,7 @@ function sichereDetails(){
      weitere:sheet.querySelector('[data-weitere]')?.value||''
    };
  });
+ const liste=[...karten, ...vorhanden.slice(karten.length)];
  try{ localStorage.setItem(DETAILS_KEY,JSON.stringify(liste)); }catch(e){}
 }
 
