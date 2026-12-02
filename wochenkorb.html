@@ -238,6 +238,11 @@
         .person-pick.is-on { background: #fdeccc; color: #8a5a00; }
                 .people-hint { flex-basis: 100%; color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
 
+                /* Wie auf der Startseite: Überschriften, Namen und Knöpfe in Handschrift, Fließtext in Comfortaa. */
+                html body :is(.day-head strong, .meal a, .person-pick, .add-meal, .week-label, .persons span, .persons strong) {
+                    font-family: "Architects Daughter", "Comfortaa", sans-serif;
+                }
+
         .remove {
             position: absolute;
             top: 6px;
