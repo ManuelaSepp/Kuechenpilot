@@ -563,6 +563,8 @@
 .person-sheet > summary h2{margin:0;}
 .card-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px;}
 .card-back{padding:10px 22px;border-radius:999px;border:1px solid #e9a13b;background:#fff;color:#b06b00;font-family:'Architects Daughter',cursive;font-size:1.05rem;cursor:pointer;}
+.card-remove{padding:10px 22px;border-radius:999px;border:1px solid #c9b8a8;background:#fff;color:#8a5a3a;font-family:'Architects Daughter',cursive;font-size:1.05rem;cursor:pointer;}
+.card-remove[data-bestaetigt="1"]{background:#fbe9e4;border-color:#d9836a;color:#a53a1f;}
 .person-save-row{display:flex;justify-content:center;margin:18px 0 8px;}
 .person-save{padding:10px 26px;border-radius:999px;border:0;background:#e9a13b;color:#fff;font-family:'Architects Daughter',cursive;font-size:1.1rem;cursor:pointer;}
 .person-save:active{transform:scale(.98);}
@@ -731,7 +733,7 @@ function renderPersonCards(){
 
  for(let i=1;i<=personCount;i++){
    wrap.insertAdjacentHTML('beforeend',`
-   <details class="person-sheet"${offeneKarte===i-1?' open':''}>
+   <details class="person-sheet" data-index="${i-1}"${offeneKarte===i-1?' open':''}>
      <summary><h2>${esc(gespeicherterName(i))}</h2></summary>
 
      <label>Name
@@ -816,6 +818,7 @@ function renderPersonCards(){
      <div class="card-actions">
        <button type="button" class="person-save" onclick="speichernPersonen(this)">Speichern</button>
        <button type="button" class="card-back" onclick="closePersonPopup()">← Zurück</button>
+       <button type="button" class="card-remove" onclick="entfernePerson(this)">Person entfernen</button>
      </div>
    </details>`);
  }
@@ -894,6 +897,35 @@ function setNoAirfryer(keiner){
 }
 
 /* Speichern-Knopf: Angaben sichern und kurz bestätigen. */
+/* Person entfernen: erst Rückfrage per zweitem Klick, dann löschen. Die Auswahl „Wer isst mit?“ wird angepasst. */
+function entfernePerson(knopf){
+ if(knopf.dataset.bestaetigt!=='1'){
+   knopf.dataset.bestaetigt='1';
+   knopf.textContent='Wirklich entfernen?';
+   setTimeout(()=>{ knopf.dataset.bestaetigt=''; knopf.textContent='Person entfernen'; },4000);
+   return;
+ }
+ const i=Number(knopf.closest('.person-sheet')?.dataset.index);
+ if(Number.isNaN(i)) return;
+ sichereDetails();
+ const liste=ladeDetails();
+ if(i>=0 && i<liste.length) liste.splice(i,1);
+ try{
+   localStorage.setItem(DETAILS_KEY,JSON.stringify(liste));
+   localStorage.setItem('kuechenpilotPersonen',JSON.stringify(Math.max(1,liste.length)));
+   const wer=JSON.parse(localStorage.getItem('kuechenpilotWerIsstMit')||'{}')||{};
+   Object.keys(wer).forEach(k=>{
+     const e=wer[k];
+     if(e&&Array.isArray(e.ids)) e.ids=e.ids.filter(x=>x!==i).map(x=>x>i?x-1:x);
+   });
+   localStorage.setItem('kuechenpilotWerIsstMit',JSON.stringify(wer));
+ }catch(e){}
+ personCount=Math.max(1,liste.length);
+ offeneKarte=null;
+ renderPersonCards();
+ renderIntroChips();
+}
+
 function speichernPersonen(knopf){
  sichereDetails();
  knopf.textContent='Gespeichert ✓';
