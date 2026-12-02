@@ -1301,7 +1301,7 @@
 
             const note = document.getElementById('scaleNote');
             note.hidden = !original || anzahl === original;
-            note.textContent = `Umgerechnet vom Originalrezept für ${KPPortionen.beschriftung(r, original)}. Auch die Mengen in der Zubereitung sind angepasst.`;
+            note.textContent = `Originalrezept für ${KPPortionen.beschriftung(r, original)}, hier umgerechnet auf ${KPPortionen.beschriftung(r, anzahl)}. Auch die Mengen in der Zubereitung sind angepasst.`;
         }
 
         /* ---------- Gekocht: Vorrat abziehen ---------- */
