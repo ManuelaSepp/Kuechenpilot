@@ -589,7 +589,15 @@
 
             const facts = [];
             if (anzahl) {
-                facts.push(`
+                /* Personen-Rezepte: die Zahl kommt von der Seite „Personen“. Stück-Rezepte behalten +/−. */
+                facts.push(KPPortionen.basis(recipe).personen
+                    ? `
+                    <div class="fact-box persons-box" aria-label="Für wie viele">
+                        <img src="assets/icons/klemmbrett.png" alt="">
+                        <span id="personsLabel">${esc(KPPortionen.beschriftung(recipe, anzahl))}</span>
+                        <a class="link-button" href="personen.html">ändern</a>
+                    </div>`
+                    : `
                     <div class="fact-box persons-box" aria-label="Für wie viele">
                         <img src="assets/icons/klemmbrett.png" alt="">
                         <button class="mini-round" type="button" id="lessPersons" aria-label="Weniger" ${anzahl <= 1 ? 'disabled' : ''}>−</button>

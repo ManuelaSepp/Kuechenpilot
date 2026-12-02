@@ -603,11 +603,9 @@
                 <p>Für wie viele Personen soll ich planen?<br>Personen und Vorlieben eintragen (optional).</p>
 
                 <div class="person-row">
-                    <div class="person-counter" aria-label="Personenanzahl auswählen">
-                        <button class="count-button" type="button" onclick="changePersons(-1)" aria-label="Eine Person weniger">−</button>
-                        <div class="count-value" id="personCount">2</div>
-                        <button class="count-button" type="button" onclick="changePersons(1)" aria-label="Eine Person mehr">+</button>
-                    </div>
+                    <button class="optional-toggle" type="button" onclick="addPerson()">
+                        + Person hinzufügen
+                    </button>
 
                     <button class="optional-toggle" type="button" onclick="togglePersons()">
                         Optionale Angaben ergänzen
@@ -636,15 +634,18 @@
     
 <script src="assets/scripts/airfryer.js?v=1"></script>
 <script>
-let personCount=(()=>{try{const n=Number(JSON.parse(localStorage.getItem('kuechenpilotPersonen')||'2'));return n>=1?Math.round(n):2;}catch(e){return 2;}})();
-document.getElementById('personCount').textContent=personCount;
+/* Die Personenzahl ergibt sich aus den gespeicherten Personen (mindestens 2 beim ersten Start). */
+let personCount=(()=>{try{const v=JSON.parse(localStorage.getItem('kuechenpilotPersonenDetails')||'[]');const n=Array.isArray(v)&&v.length?v.length:2;localStorage.setItem('kuechenpilotPersonen',JSON.stringify(n));return n;}catch(e){return 2;}})();
 let openPersons=false;
 
-function changePersons(a){
- personCount=Math.max(1,personCount+a);
- document.getElementById('personCount').textContent=personCount;
- try{localStorage.setItem('kuechenpilotPersonen',JSON.stringify(personCount));}catch(e){}
+function addPerson(){
+ openPersons=true;
+ personCount++;
+ offeneKarte=personCount-1;
  renderPersonCards();
+ sichereDetails();
+ const karte=document.querySelectorAll('#personCards .person-sheet')[personCount-1];
+ if(karte) karte.scrollIntoView({behavior:'smooth', block:'start'});
 }
 
 function togglePersons(){
@@ -710,7 +711,8 @@ function sichereDetails(){
    };
  });
  const liste=[...karten, ...vorhanden.slice(karten.length)];
- try{ localStorage.setItem(DETAILS_KEY,JSON.stringify(liste)); }catch(e){}
+ try{ localStorage.setItem(DETAILS_KEY,JSON.stringify(liste)); localStorage.setItem('kuechenpilotPersonen',JSON.stringify(Math.max(1,liste.length))); }catch(e){}
+ personCount=Math.max(1,liste.length);
  renderIntroChips();
 }
 
@@ -965,27 +967,10 @@ if (window.KPTest && window.KPTest.enabled) {
     return {ok:r.ok,message:r.ok?`grundvorrat.html erreichbar (HTTP ${r.status}).`:`grundvorrat.html nicht erreichbar${r.status?` (HTTP ${r.status})`:""}.`};
   });
 
-  KPTest.add("Personenzähler startet bei gespeichertem Wert (sonst 2)", () => {
-    const e=document.getElementById("personCount");
-    let saved=2; try{saved=Number(JSON.parse(localStorage.getItem("kuechenpilotPersonen")||"2"))||2;}catch(_){}
-    return {ok:e?.textContent.trim()===String(saved),message:e?`Aktuell: ${e.textContent.trim()}`:"personCount fehlt."};
-  });
-
-  KPTest.add("Plus / Minus funktionieren", () => {
-    const c=personCount,o=openPersons;
-    changePersons(1); const plus=personCount===c+1;
-    changePersons(-1); const minus=personCount===c;
-    openPersons=o; renderPersonCards();
-    return {ok:plus&&minus,message:plus&&minus?"Plus und Minus reagieren korrekt.":"Zähler reagiert nicht korrekt."};
-  });
-
-  KPTest.add("Personenzahl fällt nicht unter 1", () => {
-    const c=personCount,o=openPersons;
-    personCount=1; document.getElementById("personCount").textContent="1"; changePersons(-1);
-    const ok=personCount===1;
-    personCount=c; document.getElementById("personCount").textContent=String(c); openPersons=o; renderPersonCards();
-    try{localStorage.setItem("kuechenpilotPersonen",JSON.stringify(c));}catch(_){}
-    return {ok,message:ok?"Minimum 1 eingehalten.":"Minimum funktioniert nicht."};
+  KPTest.add("Personenzahl folgt den gespeicherten Personen", () => {
+    const n=ladeDetails().length;
+    const ok=!n || personCount===n;
+    return {ok,message:ok?`Zahl passt zu ${personCount} Person(en).`:"Personenzahl passt nicht zu den gespeicherten Personen."};
   });
 
   KPTest.add("Optionale Personenkarten öffnen separat", () => {

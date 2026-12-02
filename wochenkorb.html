@@ -594,10 +594,9 @@
                         </div>
                         <div class="persons" aria-label="Personenzahl">
                             <span>Wir sind</span>
-                            <button class="round-button small" type="button" id="personsMinus" aria-label="Eine Person weniger">−</button>
                             <strong id="personsValue">2</strong>
-                            <button class="round-button small" type="button" id="personsPlus" aria-label="Eine Person mehr">+</button>
                             <span id="personsWord">Personen</span>
+                            <a class="link-button" href="personen.html">ändern</a>
                         </div>
                     </div>
                 </div>
@@ -758,25 +757,6 @@
         document.getElementById('prevWeek').addEventListener('click', () => { week = P.shiftWeek(week, -1); say(''); render(); });
         document.getElementById('nextWeek').addEventListener('click', () => { week = P.shiftWeek(week, 1); say(''); render(); });
 
-        /* Personen: gilt für neu geplante Gerichte und passt bereits geplante dieser Woche an */
-        function changePersons(delta) {
-            const before = P.getPersonen();
-            const after = Math.max(1, Math.min(20, before + delta));
-            if (after === before) return;
-            P.setPersonen(after);
-            const plan = P.getPlan();
-            P.weekDays(week).forEach(day => {
-                (plan[day.key] || []).forEach(entry => {
-                    const recipe = P.BY_ID.get(entry.id);
-                    if (recipe && P.planArt(recipe) === 'personen' && Number(entry.menge) === before) entry.menge = after;
-                });
-            });
-            P.savePlan(plan);
-            renderPersons();
-            render();
-        }
-        document.getElementById('personsMinus').addEventListener('click', () => changePersons(-1));
-        document.getElementById('personsPlus').addEventListener('click', () => changePersons(1));
 
         /*
          * Vorschläge für freie Tage: Hauptgerichte ohne Wiederholung.
@@ -899,6 +879,25 @@
         });
         document.getElementById('closePicker').addEventListener('click', closePicker);
         picker.addEventListener('click', event => { if (event.target === picker) closePicker(); });
+
+        /* Wurde die Personenzahl auf der Seite „Personen“ geändert, passen die geplanten Mengen dieser Gerichte an. */
+        (function passePlanAnPersonenAn() {
+            const neu = P.getPersonen();
+            let alt = null;
+            try { alt = Number(localStorage.getItem('kuechenpilotPlanPersonen')) || null; } catch (e) { /* ohne Speicher */ }
+            if (alt && alt !== neu) {
+                const plan = P.getPlan();
+                Object.keys(plan).forEach(key => {
+                    if (!Array.isArray(plan[key])) return;
+                    plan[key].forEach(entry => {
+                        const recipe = P.BY_ID.get(entry.id);
+                        if (recipe && P.planArt(recipe) === 'personen' && Number(entry.menge) === alt) entry.menge = neu;
+                    });
+                });
+                P.savePlan(plan);
+            }
+            try { localStorage.setItem('kuechenpilotPlanPersonen', String(neu)); } catch (e) { /* ohne Speicher */ }
+        })();
 
         renderPersons();
         render();
