@@ -237,6 +237,7 @@
         }
         .person-pick.is-on { background: #fdeccc; color: #8a5a00; }
         .day-people { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+        .people-hint { flex-basis: 100%; color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
 
         .remove {
             position: absolute;
@@ -737,7 +738,7 @@
                     if (entry.gekocht) meta.push('<span class="cooked-tag">✓ gekocht</span>');
                     const istPersonen = P.planArt(recipe) === 'personen';
                     const amount = istPersonen
-                        ? `<div class="people-pick">${namen().map((n, i) => `<button class="person-pick${aktive(entry).includes(i) ? ' is-on' : ''}" type="button" data-action="person" data-day="${day.key}" data-index="${index}" data-person="${i}">${P.esc(n)}</button>`).join('')}</div>`
+                        ? `<div class="people-pick">${namen().map((n, i) => `<button class="person-pick${aktive(entry).includes(i) ? ' is-on' : ''}" type="button" data-action="person" data-day="${day.key}" data-index="${index}" data-person="${i}">${P.esc(n)}</button>`).join('')}<small class="people-hint">Tippe auf einen Namen, um ihn abzuwählen.</small></div>`
                         : `<span class="portion">
                                     <button class="round-button small" type="button" data-action="minus" data-day="${day.key}" data-index="${index}" aria-label="Weniger für ${P.esc(recipe.titel)}">−</button>
                                     <span>${P.esc(P.mengeLabel(recipe, menge))}</span>
