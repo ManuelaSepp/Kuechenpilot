@@ -558,6 +558,9 @@
 }
 
 .allergy-details{margin-top:14px!important;}
+.person-sheet > summary{cursor:pointer;list-style:none;}
+.person-sheet > summary::-webkit-details-marker{display:none;}
+.person-sheet > summary h2{margin:0;}
 .card-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px;}
 .card-back{padding:10px 22px;border-radius:999px;border:1px solid #e9a13b;background:#fff;color:#b06b00;font-family:'Architects Daughter',cursive;font-size:1.05rem;cursor:pointer;}
 .person-save-row{display:flex;justify-content:center;margin:18px 0 8px;}
@@ -735,8 +738,8 @@ function renderPersonCards(){
 
  for(let i=1;i<=personCount;i++){
    wrap.insertAdjacentHTML('beforeend',`
-   <section class="person-sheet">
-     <h2>Person ${i}</h2>
+   <details class="person-sheet"${offeneKarte===i-1?' open':''}>
+     <summary><h2>${esc(gespeicherterName(i))}</h2></summary>
 
      <label>Name
        <input type="text" class="person-name">
@@ -821,7 +824,7 @@ function renderPersonCards(){
        <button type="button" class="person-save" onclick="speichernPersonen(this)">Speichern</button>
        <button type="button" class="card-back" onclick="closePersonPopup()">← Zurück</button>
      </div>
-   </section>`);
+   </details>`);
  }
 
  /* Für den ganzen Haushalt: Wie groß ist der Airfryer? */
@@ -865,8 +868,20 @@ function renderIntroChips(){
  box.innerHTML=namen.map(x=>`<button type="button" class="person-chip" onclick="zeigePersonOffen(${x.i})">${esc2(x.name)}</button>`).join('');
 }
 
+let offeneKarte=null;
+
+/* Name aus den gespeicherten Angaben, sonst „Person N“. */
+function gespeicherterName(i){
+ const p=ladeDetails()[i-1];
+ const n=p ? ((p.name||(p.texte&&p.texte[0])||'')+'').trim() : '';
+ return n || `Person ${i}`;
+}
+
+function esc(t){ return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
 function zeigePersonOffen(i){
  openPersons=true;
+ offeneKarte=i;
  renderPersonCards();
  const karte=document.querySelectorAll('#personCards .person-sheet')[i];
  if(karte) karte.scrollIntoView({behavior:'smooth', block:'start'});
@@ -894,6 +909,7 @@ function speichernPersonen(knopf){
 
 function closePersonPopup(){
  openPersons=false;
+ offeneKarte=null;
  renderPersonCards();
 }
 const personenKarten=document.getElementById('personCards');
