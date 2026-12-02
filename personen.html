@@ -606,10 +606,6 @@
                     <button class="optional-toggle" type="button" onclick="addPerson()">
                         + Person hinzufügen
                     </button>
-
-                    <button class="optional-toggle" type="button" onclick="togglePersons()">
-                        Optionale Angaben ergänzen
-                    </button>
                 </div>
                 <div class="person-chips" id="introChips"></div>
             </div>
@@ -646,11 +642,6 @@ function addPerson(){
  sichereDetails();
  const karte=document.querySelectorAll('#personCards .person-sheet')[personCount-1];
  if(karte) karte.scrollIntoView({behavior:'smooth', block:'start'});
-}
-
-function togglePersons(){
- openPersons=!openPersons;
- renderPersonCards();
 }
 
 function toggleShakeDetails(select){
