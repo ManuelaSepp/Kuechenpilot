@@ -99,7 +99,7 @@
         const liste = lese(DETAILS_KEY, []);
         return (Array.isArray(liste) ? liste : []).map((p, i) => ({
             index: i,
-            name: (p.name || '').trim() || `Person ${i + 1}`,
+            name: (p.name || (p.texte && p.texte[0]) || '').trim() || `Person ${i + 1}`,
             ernaehrung: (p.ernaehrung || '').toLowerCase(),
             allergien: altAuflösen(p.allergien),
             eigeneErsaetze: p.eigeneErsaetze || {}
