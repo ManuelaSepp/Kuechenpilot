@@ -224,6 +224,20 @@
             gap: 6px;
         }
 
+        .people-pick { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+        .person-pick {
+            padding: 4px 12px;
+            border-radius: 999px;
+            border: 1px solid #e9a13b;
+            background: #fff;
+            color: #9a9a9a;
+            font-family: inherit;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+        .person-pick.is-on { background: #fdeccc; color: #8a5a00; }
+        .day-people { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+
         .remove {
             position: absolute;
             top: 6px;
@@ -675,6 +689,38 @@
             document.getElementById('personsWord').textContent = n === 1 ? 'Person' : 'Personen';
         }
 
+        /* Namen der Personen aus der Seite „Personen“ (gleiche Reihenfolge wie dort). */
+        function namen() {
+            let liste = [];
+            try { const v = JSON.parse(localStorage.getItem('kuechenpilotPersonenDetails') || '[]'); liste = Array.isArray(v) ? v : []; } catch (e) { liste = []; }
+            return Array.from({ length: P.getPersonen() }, (_, i) => {
+                const p = liste[i];
+                const name = ((p && (p.name || (p.texte && p.texte[0]))) || '').trim();
+                return name || `Person ${i + 1}`;
+            });
+        }
+
+        /* Welche Personen bei einem Gericht mitessen. Ohne Angabe: alle. */
+        function aktive(entry) {
+            const alle = namen().map((_, i) => i);
+            if (!Array.isArray(entry.personen)) return alle;
+            const gueltig = entry.personen.filter(i => alle.includes(i));
+            return gueltig.length ? gueltig : alle;
+        }
+
+        /* Die Namen unter dem Tag: alle, die an diesem Tag bei einem Personen-Gericht mitessen. */
+        function dayPeople(list) {
+            const ids = new Set();
+            list.forEach(entry => {
+                const recipe = P.BY_ID.get(entry.id);
+                if (recipe && P.planArt(recipe) === 'personen') aktive(entry).forEach(i => ids.add(i));
+            });
+            if (!ids.size) return '';
+            const liste = namen();
+            const text = [...ids].sort((a, b) => a - b).map(i => liste[i]).join(', ');
+            return `<div class="day-people">Wer isst mit: ${P.esc(text)}</div>`;
+        }
+
         function render() {
             P.setWeek(week);
             document.getElementById('weekLabel').textContent = P.weekLabel(week);
@@ -689,15 +735,19 @@
                     const meta = [];
                     if (recipe.zeitMin) meta.push(`<span>⏱ ${recipe.zeitMin} Min.</span>`);
                     if (entry.gekocht) meta.push('<span class="cooked-tag">✓ gekocht</span>');
+                    const istPersonen = P.planArt(recipe) === 'personen';
+                    const amount = istPersonen
+                        ? `<div class="people-pick">${namen().map((n, i) => `<button class="person-pick${aktive(entry).includes(i) ? ' is-on' : ''}" type="button" data-action="person" data-day="${day.key}" data-index="${index}" data-person="${i}">${P.esc(n)}</button>`).join('')}</div>`
+                        : `<span class="portion">
+                                    <button class="round-button small" type="button" data-action="minus" data-day="${day.key}" data-index="${index}" aria-label="Weniger für ${P.esc(recipe.titel)}">−</button>
+                                    <span>${P.esc(P.mengeLabel(recipe, menge))}</span>
+                                    <button class="round-button small" type="button" data-action="plus" data-day="${day.key}" data-index="${index}" aria-label="Mehr für ${P.esc(recipe.titel)}">+</button>
+                                </span>`;
                     return `
                         <div class="meal">
                             <a href="rezepte.html#rezept/${encodeURIComponent(recipe.id)}">${P.esc(recipe.titel)}</a>
                             <div class="meal-meta">
-                                <span class="portion">
-                                    <button class="round-button small" type="button" data-action="minus" data-day="${day.key}" data-index="${index}" aria-label="Weniger für ${P.esc(recipe.titel)}">−</button>
-                                    <span>${P.esc(P.mengeLabel(recipe, menge))}</span>
-                                    <button class="round-button small" type="button" data-action="plus" data-day="${day.key}" data-index="${index}" aria-label="Mehr für ${P.esc(recipe.titel)}">+</button>
-                                </span>
+                                ${amount}
                                 ${meta.join('')}
                             </div>
                             <button class="remove" type="button" data-action="remove" data-day="${day.key}" data-index="${index}" aria-label="${P.esc(recipe.titel)} entfernen">×</button>
@@ -711,6 +761,7 @@
                             <strong>${day.name}${isToday ? '<span class="today-badge">heute</span>' : ''}</strong>
                             <span>${day.label}</span>
                         </div>
+                        ${dayPeople(plan[day.key] || [])}
                         ${meals}
                         <button class="add-meal" type="button" data-action="add" data-day="${day.key}" data-name="${day.name}">+ Rezept hinzufügen</button>
                     </article>`;
@@ -744,6 +795,20 @@
             } else if (action === 'remove') {
                 changeEntry(day, index, list => list.splice(index, 1));
                 say('Gericht entfernt.');
+            } else if (action === 'person') {
+                changeEntry(day, index, list => {
+                    const entry = list[index];
+                    const i = Number(button.dataset.person);
+                    let cur = aktive(entry).slice();
+                    if (cur.includes(i)) {
+                        if (cur.length <= 1) return; /* mindestens eine Person bleibt */
+                        cur = cur.filter(x => x !== i);
+                    } else {
+                        cur.push(i);
+                    }
+                    entry.personen = cur.sort((a, b) => a - b);
+                    entry.menge = cur.length;
+                });
             } else if (action === 'plus' || action === 'minus') {
                 changeEntry(day, index, list => {
                     const recipe = P.BY_ID.get(list[index].id);
@@ -891,7 +956,18 @@
                     if (!Array.isArray(plan[key])) return;
                     plan[key].forEach(entry => {
                         const recipe = P.BY_ID.get(entry.id);
-                        if (recipe && P.planArt(recipe) === 'personen' && Number(entry.menge) === alt) entry.menge = neu;
+                        if (!recipe || P.planArt(recipe) !== 'personen') return;
+                        if (Array.isArray(entry.personen)) {
+                            /* War bisher jede Person dabei, kommen auch die neuen dazu. */
+                            const alle = Array.from({ length: alt }, (_, i) => i);
+                            const war = alle.every(i => entry.personen.includes(i)) && entry.personen.length === alt;
+                            let neueListe = war ? Array.from({ length: neu }, (_, i) => i) : entry.personen.filter(i => i < neu);
+                            if (!neueListe.length) neueListe = Array.from({ length: neu }, (_, i) => i);
+                            entry.personen = neueListe;
+                            entry.menge = neueListe.length;
+                        } else if (Number(entry.menge) === alt) {
+                            entry.menge = neu;
+                        }
                     });
                 });
                 P.savePlan(plan);
