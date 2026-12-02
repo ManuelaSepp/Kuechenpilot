@@ -880,6 +880,25 @@
         document.getElementById('closePicker').addEventListener('click', closePicker);
         picker.addEventListener('click', event => { if (event.target === picker) closePicker(); });
 
+        /* Wurde die Personenzahl auf der Seite „Personen“ geändert, passen die geplanten Mengen dieser Gerichte an. */
+        (function passePlanAnPersonenAn() {
+            const neu = P.getPersonen();
+            let alt = null;
+            try { alt = Number(localStorage.getItem('kuechenpilotPlanPersonen')) || null; } catch (e) { /* ohne Speicher */ }
+            if (alt && alt !== neu) {
+                const plan = P.getPlan();
+                Object.keys(plan).forEach(key => {
+                    if (!Array.isArray(plan[key])) return;
+                    plan[key].forEach(entry => {
+                        const recipe = P.BY_ID.get(entry.id);
+                        if (recipe && P.planArt(recipe) === 'personen' && Number(entry.menge) === alt) entry.menge = neu;
+                    });
+                });
+                P.savePlan(plan);
+            }
+            try { localStorage.setItem('kuechenpilotPlanPersonen', String(neu)); } catch (e) { /* ohne Speicher */ }
+        })();
+
         renderPersons();
         render();
     </script>
