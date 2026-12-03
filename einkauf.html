@@ -641,7 +641,7 @@
     <script src="assets/scripts/portionen.js?v=2"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=6"></script>
+    <script src="assets/scripts/planer.js?v=7"></script>
     <script>
         const P = window.KPPlaner;
         let week = P.currentWeek();
@@ -709,7 +709,7 @@
                             <li class="place-row">
                                 <span class="place-name">${P.esc(item.name)}</span>
                                 <select data-place-for="${n}" aria-label="Lagerort für ${P.esc(item.name)}">
-                                    ${orte.map(o => `<option>${P.esc(o)}</option>`).join('')}
+                                    ${orte.map(o => `<option${o === P.vorschlagOrt(item.name, item.category) ? ' selected' : ''}>${P.esc(o)}</option>`).join('')}
                                     <option value="__neu__">Neuer Lagerort …</option>
                                 </select>
                                 <input type="text" data-place-new="${n}" placeholder="z. B. Kühlschrank 2" hidden>
@@ -1043,6 +1043,6 @@
             });
         }
     </script>
-    <script src="assets/scripts/menue.js?v=1"></script>
+    <script src="assets/scripts/menue.js?v=2"></script>
 </body>
 </html>

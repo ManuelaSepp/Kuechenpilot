@@ -79,6 +79,43 @@
         writeJson(LAGER_KEY, lager);
     }
 
+    function renameLagerort(alt, neu) {
+        const name = String(neu || '').trim();
+        const lager = leseLager();
+        const i = lager.orte.indexOf(alt);
+        if (i < 0 || !name) return false;
+        if (lager.orte.some((o, n) => n !== i && normalize(o) === normalize(name))) return false;
+        lager.orte[i] = name;
+        Object.keys(lager.zuordnung).forEach(k => { if (lager.zuordnung[k] === alt) lager.zuordnung[k] = name; });
+        writeJson(LAGER_KEY, lager);
+        return true;
+    }
+
+    /* Ort löschen: Die Sachen darin bekommen wieder ihren vorgeschlagenen Platz. Der letzte Ort bleibt. */
+    function removeLagerort(ort) {
+        const lager = leseLager();
+        if (lager.orte.length <= 1 || !lager.orte.includes(ort)) return false;
+        lager.orte = lager.orte.filter(o => o !== ort);
+        Object.keys(lager.zuordnung).forEach(k => { if (lager.zuordnung[k] === ort) delete lager.zuordnung[k]; });
+        writeJson(LAGER_KEY, lager);
+        return true;
+    }
+
+    /* Vorschlag, solange noch kein Ort gemerkt ist: nach Abteilung. */
+    const LAGER_VORSCHLAG = {
+        'Fleisch & Fisch': 'Kühlschrank',
+        'Kühlregal': 'Kühlschrank',
+        'Tiefkühl': 'Tiefkühl'
+    };
+
+    function vorschlagOrt(artikelName, category) {
+        const gemerkt = getOrtFuer(artikelName);
+        if (gemerkt) return gemerkt;
+        const orte = getLagerorte();
+        const wunsch = LAGER_VORSCHLAG[category] || 'Vorratsschrank';
+        return orte.includes(wunsch) ? wunsch : orte[0];
+    }
+
     function getPersonen() {
         const fallback = (window.KPPortionen && window.KPPortionen.STANDARD_PERSONEN) || 2;
         const n = Number(readJson(KEYS.personen, fallback));
@@ -956,7 +993,7 @@
         KEYS, RECIPES, BY_ID, CATEGORY_ORDER,
         readJson, writeJson, esc, normalize,
         getPersonen, setPersonen,
-        getLagerorte, addLagerort, getOrtFuer, setOrtFuer,
+        getLagerorte, addLagerort, getOrtFuer, setOrtFuer, renameLagerort, removeLagerort, vorschlagOrt,
         isoDate, parseIso, mondayOf, currentWeek, setWeek, shiftWeek, weekDays, weekLabel,
         getPlan, savePlan, planArt, defaultMenge, factorFor, mengeLabel, weekEntries,
         parseNumber, classify, splitList, getStock, findStock,
