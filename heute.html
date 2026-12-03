@@ -177,6 +177,22 @@
             padding: 6px 10px;
         }
 
+        .heute-personen { flex-wrap: wrap; }
+        .heute-pick { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+        .heute-chip {
+            padding: 4px 12px;
+            border-radius: 999px;
+            border: 1px solid #e9a13b;
+            background: #fff;
+            color: #9a9a9a;
+            font-family: "Architects Daughter", cursive;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+        .heute-chip.is-on { background: #fdeccc; color: #8a5a00; }
+        .heute-gaeste { display: flex; align-items: center; gap: 8px; width: 100%; color: var(--muted); font-size: 0.9rem; }
+        .heute-hinweis { width: 100%; color: var(--muted); }
+
         .mini-round {
             width: 34px;
             height: 34px;
@@ -523,6 +539,31 @@
         let shown = null;          /* aktuelles Rezept */
         let anzahl = 0;            /* Personen bzw. Stück für das aktuelle Rezept */
         let choiceOffset = 0;      /* für "Noch andere" */
+        let heutePersonen = null;  /* Personen-Nummern, die heute mitessen (Personen-Rezepte) */
+        let heuteGaeste = 0;       /* Gäste ohne Namen heute */
+
+        /* Namen aus der Seite „Personen“, gleiche Reihenfolge wie dort. */
+        function heuteNamen() {
+            const liste = readJson('kuechenpilotPersonenDetails');
+            const daten = Array.isArray(liste) ? liste : [];
+            return Array.from({ length: P ? P.getPersonen() : 2 }, (_, i) => {
+                const p = daten[i];
+                const name = ((p && (p.name || (p.texte && p.texte[0]))) || '').trim();
+                return name || `Person ${i + 1}`;
+            });
+        }
+
+        function heuteAktive() {
+            const alle = heuteNamen().map((_, i) => i);
+            const gueltig = (heutePersonen || []).filter(i => alle.includes(i));
+            return gueltig.length ? gueltig : alle;
+        }
+
+        function heuteAuswahlSpeichern() {
+            if (!shown) return;
+            anzahl = heuteAktive().length + heuteGaeste;
+            writeJson(STORE_KEY, { datum: todayKey(), id: shown.id, anzahl, personen: heuteAktive(), gaeste: heuteGaeste });
+        }
 
         /* Hauptgerichte bevorzugen. */
         function pool() {
@@ -569,8 +610,16 @@
                 const top = ranked(null).slice(0, 5);
                 recipe = top[dailyIndex(top, date)].r;
             }
-            /* Die Anzahl kommt immer aus den Einstellungen, nicht aus dem gemerkten Tag. */
+            /* Stück-Rezepte: Anzahl wie bisher. Personen-Rezepte: Auswahl von heute, sonst alle gespeicherten Personen. */
+            if (KPPortionen.basis(recipe).personen && saved && saved.datum === date && saved.id === recipe.id && Array.isArray(saved.personen)) {
+                heutePersonen = saved.personen;
+                heuteGaeste = Number(saved.gaeste) || 0;
+            } else {
+                heutePersonen = null;
+                heuteGaeste = 0;
+            }
             choose(recipe, defaultAnzahl(recipe));
+            if (KPPortionen.basis(recipe).personen) heuteAuswahlSpeichern();
         }
 
         function choose(recipe, n) {
@@ -596,10 +645,16 @@
                 /* Personen-Rezepte: die Zahl kommt von der Seite „Personen“. Stück-Rezepte behalten +/−. */
                 facts.push(KPPortionen.basis(recipe).personen
                     ? `
-                    <div class="fact-box persons-box" aria-label="Für wie viele">
+                    <div class="fact-box persons-box heute-personen" aria-label="Wer isst heute mit">
                         <img src="assets/icons/klemmbrett.png" alt="">
                         <span id="personsLabel">${esc(KPPortionen.beschriftung(recipe, anzahl))}</span>
-                        <a class="link-button" href="personen.html">ändern</a>
+                        <div class="heute-pick">${heuteNamen().map((n, i) => `<button class="heute-chip${heuteAktive().includes(i) ? ' is-on' : ''}" type="button" data-heute-person="${i}">${esc(n)}</button>`).join('')}</div>
+                        <div class="heute-gaeste">Gäste ohne Namen:
+                            <button class="mini-round" type="button" data-heute-gast="-1" aria-label="Ein Gast weniger">−</button>
+                            <strong>${heuteGaeste}</strong>
+                            <button class="mini-round" type="button" data-heute-gast="1" aria-label="Ein Gast mehr">+</button>
+                        </div>
+                        <small class="heute-hinweis">Tippe auf einen Namen, um ihn abzuwählen. Gilt nur für heute.</small>
                     </div>`
                     : `
                     <div class="fact-box persons-box" aria-label="Für wie viele">
@@ -672,7 +727,21 @@
         }
 
         document.addEventListener('click', event => {
-            if (event.target.closest('#lessPersons')) changePersons(-1);
+            const chip = event.target.closest('[data-heute-person]');
+            const gast = event.target.closest('[data-heute-gast]');
+            if (chip) {
+                const i = Number(chip.dataset.heutePerson);
+                let aktuell = heuteAktive().slice();
+                if (aktuell.includes(i)) { if (aktuell.length > 1) aktuell = aktuell.filter(x => x !== i); }
+                else aktuell.push(i);
+                heutePersonen = aktuell.sort((a, b) => a - b);
+                heuteAuswahlSpeichern();
+                render(shown);
+            } else if (gast) {
+                heuteGaeste = Math.max(0, heuteGaeste + Number(gast.dataset.heuteGast));
+                heuteAuswahlSpeichern();
+                render(shown);
+            } else if (event.target.closest('#lessPersons')) changePersons(-1);
             else if (event.target.closest('#morePersons')) changePersons(1);
             else if (event.target.closest('#moreChoices')) { choiceOffset += 3; renderChoices(); }
             else {
