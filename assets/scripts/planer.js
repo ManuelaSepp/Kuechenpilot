@@ -41,6 +41,44 @@
         try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ohne Speicher geht es trotzdem */ }
     }
 
+    /* ---------- Lagerorte zu Hause (getrennt von den Supermarkt-Abteilungen) ----------
+     * kuechenpilotLagerorte: { orte: ["Kühlschrank", …], zuordnung: { "<normalisiert>": "Ort" } }
+     * Der Ort wird pro Artikel gemerkt, nicht pro Einkauf. */
+    const LAGER_KEY = 'kuechenpilotLagerorte';
+    const LAGER_STANDARD = ['Kühlschrank', 'Vorratsschrank', 'Tiefkühl', 'Keller'];
+
+    function leseLager() {
+        const v = readJson(LAGER_KEY, null);
+        const orte = v && Array.isArray(v.orte) && v.orte.length ? v.orte : LAGER_STANDARD.slice();
+        const zuordnung = v && v.zuordnung && typeof v.zuordnung === 'object' ? v.zuordnung : {};
+        return { orte, zuordnung };
+    }
+
+    function getLagerorte() {
+        return leseLager().orte;
+    }
+
+    function addLagerort(name) {
+        const ort = String(name || '').trim();
+        const lager = leseLager();
+        if (!ort) return lager.orte;
+        if (!lager.orte.some(o => normalize(o) === normalize(ort))) lager.orte.push(ort);
+        writeJson(LAGER_KEY, lager);
+        return lager.orte;
+    }
+
+    function getOrtFuer(artikelName) {
+        const ort = leseLager().zuordnung[normalize(artikelName)];
+        return ort && leseLager().orte.includes(ort) ? ort : null;
+    }
+
+    function setOrtFuer(artikelName, ort) {
+        const lager = leseLager();
+        if (!lager.orte.includes(ort)) lager.orte.push(ort);
+        lager.zuordnung[normalize(artikelName)] = ort;
+        writeJson(LAGER_KEY, lager);
+    }
+
     function getPersonen() {
         const fallback = (window.KPPortionen && window.KPPortionen.STANDARD_PERSONEN) || 2;
         const n = Number(readJson(KEYS.personen, fallback));
@@ -918,6 +956,7 @@
         KEYS, RECIPES, BY_ID, CATEGORY_ORDER,
         readJson, writeJson, esc, normalize,
         getPersonen, setPersonen,
+        getLagerorte, addLagerort, getOrtFuer, setOrtFuer,
         isoDate, parseIso, mondayOf, currentWeek, setWeek, shiftWeek, weekDays, weekLabel,
         getPlan, savePlan, planArt, defaultMenge, factorFor, mengeLabel, weekEntries,
         parseNumber, classify, splitList, getStock, findStock,
