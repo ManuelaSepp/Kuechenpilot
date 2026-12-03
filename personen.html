@@ -864,7 +864,10 @@ function renderIntroChips(){
  const box=document.getElementById('introChips');
  if(!box) return;
  const esc2=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- const namen=ladeDetails().map((p,i)=>({i,name:((p.name||(p.texte&&p.texte[0])||'')+'').trim()})).filter(x=>x.name);
+ /* Jede Person bekommt einen Knopf. Ohne Namen heißt sie „Person N“. */
+ const gespeichert=ladeDetails();
+ const anzahl=Math.max(gespeichert.length,1);
+ const namen=Array.from({length:anzahl},(_,i)=>{const p=gespeichert[i]||{};return {i,name:((p.name||(p.texte&&p.texte[0])||'')+'').trim()||`Person ${i+1}`};});
  box.innerHTML=namen.map(x=>`<button type="button" class="person-chip" onclick="zeigePersonOffen(${x.i})">${esc2(x.name)}</button>`).join('');
 }
 
