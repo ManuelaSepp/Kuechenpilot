@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Küchenpilot - Wo steht was?</title>
+    <style>
+        @font-face {
+            font-family: "Architects Daughter";
+            src: url("fonts/ArchitectsDaughter-Regular.ttf") format("truetype");
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        :root {
+            --sand: #fff7ea;
+            --card: #fffdf8;
+            --orange: #f5a623;
+            --orange-dark: #df8f12;
+            --text: #333333;
+            --muted: #555555;
+            --shadow: 0 16px 36px rgba(166, 112, 34, 0.16);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 24px;
+            font-family: "Architects Daughter", sans-serif;
+            background: var(--sand);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text);
+        }
+
+        .start-page {
+            width: min(100%, clamp(940px, 78vw, 1040px));
+            position: relative;
+            padding: clamp(48px, 5vw, 58px) clamp(110px, 10vw, 132px) clamp(48px, 5vw, 58px) 0;
+        }
+
+        .welcome-card {
+            position: relative;
+            z-index: 3;
+            width: min(100%, clamp(720px, 64vw, 790px));
+            background: var(--card);
+            border: 2px solid rgba(245, 166, 35, 0.42);
+            border-radius: 30px;
+            padding: clamp(42px, 4vw, 50px) clamp(46px, 4.5vw, 56px);
+            box-shadow: var(--shadow);
+        }
+
+        .pilot-card {
+            position: absolute;
+            z-index: 2;
+            right: clamp(105px, 9vw, 126px);
+            top: 50%;
+            width: clamp(190px, 17vw, 215px);
+            max-width: 32vw;
+            transform: translateY(-50%);
+            pointer-events: none;
+            background: var(--card);
+            border: 2px solid rgba(245, 166, 35, 0.42);
+            border-radius: 28px;
+            box-shadow: var(--shadow);
+            padding: 6px;
+            overflow: hidden;
+        }
+
+        .pilot-card img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .pilot-mobile {
+            display: none;
+        }
+
+        h1 {
+            margin: 0 0 22px;
+            text-align: center;
+            font-size: clamp(2.1rem, 5vw, 3.5rem);
+            line-height: 1.08;
+            font-weight: 600;
+        }
+
+        h1 span {
+            color: var(--orange);
+        }
+
+        p {
+            margin: 0 auto;
+            max-width: 560px;
+            text-align: center;
+            color: var(--muted);
+            font-size: clamp(1.22rem, 2.4vw, 1.55rem);
+            line-height: 1.42;
+        }
+
+        .button-row {
+            margin-top: 22px;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .next-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            min-width: 220px;
+            min-height: 64px;
+            padding: 12px 24px;
+            border: 2px solid var(--orange);
+            border-radius: 20px;
+            background: #ffffff;
+            color: var(--orange-dark);
+            font-family: inherit;
+            font-size: 1.35rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 10px 22px rgba(166, 112, 34, 0.12);
+            transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+        }
+
+        .next-button:hover,
+        .next-button:focus-visible {
+            background: var(--orange);
+            color: #ffffff;
+            transform: translateY(-2px);
+            box-shadow: 0 14px 28px rgba(166, 112, 34, 0.20);
+            outline: none;
+        }
+
+        .next-button img {
+            width: 34px;
+            height: 34px;
+            object-fit: contain;
+            transition: filter 0.18s ease;
+        }
+
+        .next-button:hover img,
+        .next-button:focus-visible img {
+            filter: brightness(0) invert(1);
+        }
+
+        .arrow {
+            font-size: 1.45rem;
+            line-height: 1;
+            transform: translateY(-1px);
+        }
+
+        .setup-row {
+            margin-top: 30px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .setup-row .next-button {
+            min-width: 250px;
+        }
+
+        .button-row.double {
+            margin-top: 26px;
+            justify-content: space-between;
+            gap: 18px;
+        }
+
+        @media (min-width: 761px) {
+            body.stock-select-page {
+                align-items: flex-start;
+            }
+
+            html body.stock-select-page .start-page {
+                margin-top: max(0px, calc((100vh - 500px) / 2 - clamp(20px, 2.5vw, 32px) - clamp(32px, 5vw, 58px)));
+                transform: translateY(clamp(-32px, -4vh, -20px));
+            }
+
+            body.stock-select-page .welcome-card {
+                width: min(100%, 790px);
+                height: 500px;
+                display: flex;
+                flex-direction: column;
+            }
+
+            body.stock-select-page .card-main {
+                width: 100%;
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                justify-content: flex-start;
+                padding-top: 34px;
+            }
+
+            body.stock-select-page .intro-actions .next-button {
+                min-width: 170px;
+                min-height: 56px;
+                padding: 10px 20px;
+                font-size: 1.18rem;
+                gap: 10px;
+            }
+
+            body.stock-select-page .intro-actions .next-button:last-child {
+                min-width: 230px;
+            }
+
+            body.stock-select-page .pilot-card.pilot-desktop img {
+                transform: translateX(18px);
+            }
+
+            .stock-page .button-row.double .next-button {
+                min-width: 170px;
+                min-height: 56px;
+                padding: 10px 20px;
+                font-size: 1.18rem;
+                gap: 10px;
+            }
+        }
+
+        @media (min-width: 761px) and (max-width: 1050px) {
+            html body.stock-select-page .start-page {
+                margin-top: max(0px, calc((100vh - 500px) / 2 - clamp(20px, 2.5vw, 32px) - clamp(24px, 4vw, 42px)));
+            }
+        }
+
+        @media (max-width: 760px) {
+            body {
+                padding: 18px;
+                align-items: flex-start;
+            }
+
+            .start-page {
+                width: 100%;
+                padding: 138px 0 0;
+                margin-top: 14px;
+            }
+
+            .pilot-desktop {
+                display: none;
+            }
+
+            .pilot-mobile {
+                display: block;
+            }
+
+            .pilot-card {
+                left: 50%;
+                right: auto;
+                top: 28px;
+                width: 225px;
+                max-width: 68vw;
+                transform: translateX(-50%);
+                z-index: 2;
+                border-radius: 28px;
+                padding: 10px;
+            }
+
+            .welcome-card {
+                width: 100%;
+                z-index: 3;
+                padding: 40px 24px 26px;
+                border-radius: 26px;
+            }
+
+            h1 {
+                margin-bottom: 18px;
+            }
+
+            .button-row {
+                margin-top: 28px;
+                justify-content: center;
+            }
+
+            .next-button {
+                width: 100%;
+                max-width: 340px;
+                min-height: 62px;
+                font-size: 1.28rem;
+            }
+
+            .setup-row {
+                margin-top: 26px;
+            }
+
+            .setup-row .next-button {
+                min-width: 0;
+            }
+
+            .button-row.double {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 12px;
+                justify-content: stretch;
+            }
+
+            .button-row.double .next-button {
+                width: 100%;
+                min-width: 0;
+                max-width: none;
+                padding: 10px 12px;
+                font-size: 1.08rem;
+                gap: 8px;
+            }
+
+            .stock-select-page .intro-actions {
+                display: none;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .start-page {
+                padding-top: 128px;
+            }
+
+            .pilot-card {
+                width: 188px;
+                top: 30px;
+            }
+
+            .welcome-card {
+                padding: 40px 20px 24px;
+            }
+        }
+    
+        .stock-form {
+            width: min(100%, var(--kp-hero-max));
+            margin-top: 28px;
+            display: grid;
+            gap: 22px;
+        }
+
+        .stock-sheet {
+            background: var(--card);
+            border: 2px solid rgba(245, 166, 35, 0.42);
+            border-radius: 30px;
+            padding: 30px 34px;
+            box-shadow: var(--shadow);
+        }
+
+        .stock-sheet h2 {
+            margin: 0 0 8px;
+            color: var(--orange-dark);
+            font-size: 1.55rem;
+        }
+
+        .stock-sheet > p {
+            margin: 0 0 20px;
+            max-width: none;
+            text-align: left;
+            font-size: 1.08rem;
+        }
+
+        .stock-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px 18px;
+        }
+
+        .stock-option {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 8px;
+            min-height: 54px;
+            padding: 7px 10px;
+            border: 2px solid rgba(245, 166, 35, 0.20);
+            border-radius: 13px;
+            background: #ffffff;
+            font-size: 1.08rem;
+        }
+
+        .stock-option:has(input:checked) {
+            border-color: rgba(245, 166, 35, 0.55);
+            background: #fff8eb;
+        }
+
+        .stock-item-check {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            cursor: pointer;
+        }
+
+        .stock-item-check span {
+            min-width: 0;
+            overflow-wrap: break-word;
+            hyphens: auto;
+        }
+
+        .stock-item-check input {
+            width: 20px;
+            height: 20px;
+            margin: 0;
+            accent-color: var(--orange);
+            flex: 0 0 auto;
+        }
+
+        .stock-quantity {
+            display: grid;
+            grid-template-columns: 66px 92px;
+            gap: 6px;
+        }
+
+        .stock-quantity input,
+        .stock-quantity select,
+        .custom-field input,
+        .custom-field select {
+            width: 100%;
+            height: 38px;
+            min-width: 0;
+            border: 2px solid rgba(245, 166, 35, 0.34);
+            border-radius: 10px;
+            background: #ffffff;
+            color: var(--text);
+            font: inherit;
+            font-size: 0.92rem;
+            padding: 5px 7px;
+        }
+
+        .stock-quantity input:focus,
+        .stock-quantity select:focus,
+        .custom-field input:focus,
+        .custom-field select:focus {
+            border-color: var(--orange);
+            outline: 3px solid rgba(245, 166, 35, 0.14);
+        }
+
+        .stock-option.is-inactive {
+            opacity: 0.58;
+        }
+
+        .custom-stock-entry {
+            display: grid;
+            grid-template-columns: minmax(180px, 1fr) 90px 120px auto;
+            align-items: end;
+            gap: 10px;
+        }
+
+        .custom-field {
+            display: grid;
+            gap: 5px;
+            color: var(--muted);
+            font-size: 0.96rem;
+        }
+
+        .add-stock-button {
+            min-height: 42px;
+            padding: 7px 18px;
+            border: 2px solid var(--orange);
+            border-radius: 12px;
+            background: #ffffff;
+            color: var(--orange-dark);
+            font: inherit;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .add-stock-button:hover,
+        .add-stock-button:focus-visible {
+            background: var(--orange);
+            color: #ffffff;
+            outline: none;
+        }
+
+        .custom-stock-list {
+            margin-top: 18px;
+        }
+
+        .custom-empty,
+        .custom-message {
+            margin: 14px 0 0;
+            max-width: none;
+            text-align: left;
+            font-size: 1rem;
+        }
+
+        .custom-message {
+            min-height: 1.4em;
+            color: var(--orange-dark);
+        }
+
+        .remove-stock {
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            background: transparent;
+            color: var(--orange-dark);
+            font: inherit;
+            font-size: 1.25rem;
+            cursor: pointer;
+        }
+
+        .custom-stock-option {
+            grid-template-columns: minmax(0, 1fr) auto auto;
+        }
+
+        .stock-tools {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 4px 18px;
+        }
+
+        .stock-tools button {
+            border: 0;
+            background: none;
+            color: var(--orange-dark);
+            font: inherit;
+            font-size: 1.08rem;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 8px 12px;
+        }
+
+        .stock-actions {
+            margin-top: 2px;
+            display: flex;
+            justify-content: space-between;
+            gap: 18px;
+        }
+
+        .stock-actions .next-button {
+            min-width: 190px;
+        }
+
+        @media (max-width: 760px) {
+            .stock-form {
+                width: 100%;
+                margin-top: 24px;
+            }
+
+            .stock-sheet {
+                padding: 26px 20px;
+                border-radius: 26px;
+            }
+
+            .stock-grid {
+                grid-template-columns: 1fr;
+                gap: 9px;
+            }
+
+            .custom-stock-entry {
+                grid-template-columns: minmax(0, 1fr) 82px 105px;
+            }
+
+            .custom-stock-entry .custom-name,
+            .custom-stock-entry .add-stock-button {
+                grid-column: 1 / -1;
+            }
+
+            .custom-stock-entry .add-stock-button {
+                width: 100%;
+            }
+
+            .stock-actions {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 12px;
+            }
+
+            .stock-actions .next-button {
+                width: 100%;
+                min-width: 0;
+                max-width: none;
+                padding: 10px 12px;
+                font-size: 1.08rem;
+                gap: 8px;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .stock-option,
+            .custom-stock-option {
+                grid-template-columns: 1fr;
+            }
+
+            .stock-quantity {
+                grid-template-columns: minmax(66px, 90px) minmax(0, 1fr);
+                padding-left: 30px;
+            }
+
+            .custom-stock-option .remove-stock {
+                position: absolute;
+                right: 8px;
+                top: 8px;
+            }
+
+            .custom-stock-option {
+                position: relative;
+            }
+        }
+
+
+        /* ---------- Wo steht was? ---------- */
+        .place-page .welcome-card p { font-size: clamp(1.12rem, 2.2vw, 1.4rem); }
+        .place-back { display: inline-block; margin-top: 4px; color: var(--orange-dark); font-family: "Architects Daughter", cursive; font-size: 1.15rem; text-decoration: underline; text-underline-offset: 3px; }
+        .place-message { min-height: 1.4em; margin: 0; max-width: none; text-align: center; color: var(--orange-dark); font-size: 1.02rem; }
+        .place-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; margin-bottom: 6px; }
+        .place-head h2 { margin: 0; }
+        .place-head h2 small { color: var(--muted); font-size: 1.1rem; font-weight: normal; }
+        .place-tools { display: flex; gap: 4px; }
+        .text-button { border: 0; background: none; padding: 6px 8px; color: var(--orange-dark); font-family: "Architects Daughter", cursive; font-size: 1.02rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+        .text-button:hover, .text-button:focus-visible { color: var(--text); outline: none; }
+        .place-cat { margin: 16px 0 6px; color: #b06f0c; font-size: 1.12rem; }
+        .place-items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; }
+        .place-item-button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 6px 12px; border: 2px solid rgba(245, 166, 35, 0.22); border-radius: 13px; background: #ffffff; color: var(--text); font-family: "Architects Daughter", cursive; font-size: 1.12rem; text-align: left; cursor: pointer; }
+        .place-item-button::after { content: "▾"; color: var(--orange-dark); font-size: 0.95rem; }
+        .place-item-button[aria-expanded="true"] { border-color: var(--orange); background: #fff8eb; }
+        .place-item-button[aria-expanded="true"]::after { content: "▴"; }
+        .place-item-button.is-guess { border-style: dashed; }
+        .place-choose { margin-top: 6px; display: grid; gap: 4px; }
+        .place-choose label { font-size: 0.92rem; color: var(--muted); }
+        .place-choose select, .place-form input, .place-rename input {
+            width: 100%; height: 44px; border: 2px solid rgba(245, 166, 35, 0.45); border-radius: 12px; background: #fff;
+            color: var(--text); font: inherit; font-size: 1rem; padding: 6px 10px; }
+        .place-choose select:focus, .place-form input:focus, .place-rename input:focus { border-color: var(--orange); outline: 3px solid rgba(245, 166, 35, 0.16); }
+        .place-empty { margin: 6px 0 0; max-width: none; text-align: left; font-size: 1.02rem; }
+        .place-confirm { margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: #fff3dd; }
+        .place-confirm p { margin: 0 0 8px; max-width: none; text-align: left; font-size: 1rem; }
+        .place-rename { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%; }
+        .place-rename input { flex: 1 1 200px; }
+        .place-sheet-new { border-style: dashed; background: #fffaf0; }
+        .place-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+        .place-hint { font-size: 1rem !important; }
+        @media (max-width: 760px) {
+            .place-items { grid-template-columns: 1fr; }
+            .place-form { grid-template-columns: 1fr; }
+            .place-form .add-stock-button { width: 100%; min-height: 48px; }
+            .place-head h2 { font-size: 1.45rem; }
+        }
+</style>
+    <link rel="stylesheet" href="assets/styles/responsive-master.css?v=6">
+    <link rel="stylesheet" href="assets/tests/test-ui.css">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/app-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/app-180.png">
+    <meta name="theme-color" content="#f5a623">
+</head>
+<body class="stock-select-page place-page">
+
+    <main class="start-page" aria-label="Küchenpilot: Wo steht was?">
+        <div class="hero-shell">
+        <div class="pilot-card pilot-desktop">
+            <img src="assets/figuren/pilot-vorrat-hell.png?v=1" alt="Küchenpilot am Vorratsregal">
+        </div>
+
+        <div class="pilot-card pilot-mobile">
+            <img src="assets/figuren/pilot-vorrat-hell.png?v=1" alt="Küchenpilot am Vorratsregal">
+        </div>
+
+        <section class="welcome-card">
+            <div class="card-main">
+                <h1>Wo steht <span>was?</span></h1>
+                <p>Hier siehst du, was in welchem Lagerort liegt. Tippe auf einen Artikel, um seinen Platz zu ändern. Ich merke ihn mir für den nächsten Einkauf.</p>
+            </div>
+
+            <div class="button-row">
+                <button class="next-button" type="button" onclick="location.href='vorrat.html'">
+                    <span class="arrow" aria-hidden="true">←</span>
+                    <span>Zur Vorratsliste</span>
+                </button>
+            </div>
+        </section>
+        </div>
+
+        <div class="stock-form">
+            <p class="place-message" id="placeMessage" role="status" aria-live="polite"></p>
+            <div id="placeList" class="stock-form" style="margin-top:0"></div>
+
+            <section class="stock-sheet place-sheet-new">
+                <h2>Neuer Lagerort</h2>
+                <p>Zum Beispiel „Kühlschrank 2“, „Speisekammer“ oder „Garage“.</p>
+                <form class="place-form" id="newPlaceForm">
+                    <input id="newPlaceName" type="text" autocomplete="off" placeholder="z. B. Kühlschrank 2" aria-label="Name des neuen Lagerorts">
+                    <button class="add-stock-button" type="submit">Lagerort anlegen</button>
+                </form>
+            </section>
+
+            <div class="stock-tools">
+                <a class="place-back" href="vorrat.html">← Zur Vorratsliste</a>
+            </div>
+        </div>
+    </main>
+
+    <script src="assets/scripts/portionen.js?v=2"></script>
+    <script src="assets/scripts/planer.js?v=7"></script>
+    <script>
+        const P = window.KPPlaner;
+        const C = P.CATEGORY_ORDER;
+        /* Abteilungen der festen Vorschläge auf der Vorrat-Seite */
+        const STANDARD = {
+            'Obst & Gemüse': ['Kartoffeln', 'Zwiebeln', 'Knoblauch'],
+            'Fleisch & Fisch': ['Fleisch', 'Geflügel', 'Fisch'],
+            'Kühlregal': ['Eier', 'Milch', 'Pflanzendrink', 'Butter', 'Margarine', 'Käse', 'Joghurt', 'Quark', 'Sahne', 'Kochcreme', 'Zitronensaft'],
+            'Brot & Backwaren': ['Brot', 'Brötchen'],
+            'Vorratsschrank': ['Mehl', 'Zucker', 'Haferflocken', 'Nudeln', 'Reis', 'Hülsenfrüchte', 'Paniermehl', 'Backpulver', 'Honig', 'Dosentomaten', 'Tomatenmark', 'Speiseöl', 'Essig', 'Sojasauce', 'Senf', 'Ketchup', 'Mayonnaise', 'Marmelade', 'Gemüsebrühe', 'Kaffee', 'Tee'],
+            'Gewürze & Kräuter': ['Salz', 'Pfeffer', 'Oregano', 'Thymian', 'Paprikapulver', 'Curry', 'Kreuzkümmel'],
+            'Tiefkühl': ['Gemüsemischung', 'Erbsen', 'Spinat', 'Beeren', 'Tiefgekühlte Kräuter', 'Vorgekochte Reste']
+        };
+        const STANDARD_CAT = {};
+        Object.entries(STANDARD).forEach(([cat, names]) => names.forEach(n => { STANDARD_CAT[n] = cat; }));
+
+        function categoryOf(name) {
+            if (STANDARD_CAT[name]) return STANDARD_CAT[name];
+            const cls = P.classify(name);
+            return (cls && cls.category) || 'Sonstiges';
+        }
+
+        let offen = null;       /* Artikel, dessen Auswahl gerade offen ist */
+        let umbenennen = null;  /* Ort, der gerade umbenannt wird */
+        let loeschen = null;    /* Ort, bei dem die Rückfrage zum Löschen offen ist */
+
+        const listEl = document.getElementById('placeList');
+        const msgEl = document.getElementById('placeMessage');
+
+        function sag(text) { msgEl.textContent = text; }
+
+        function render() {
+            const details = P.getStockDetails();
+            const orte = P.getLagerorte();
+            if (!details) {
+                listEl.innerHTML = `
+                    <section class="stock-sheet">
+                        <h2>Noch kein Vorrat gespeichert</h2>
+                        <p class="place-empty">Hake auf der <a class="place-back" href="vorrat.html">Vorrat-Seite</a> an, was ihr zu Hause habt, und tippe auf „Speichern &amp; weiter“. Dann siehst du hier, wo alles steht.</p>
+                    </section>`;
+                return;
+            }
+            const proOrt = new Map(orte.map(o => [o, []]));
+            details.forEach(d => {
+                const cat = categoryOf(d.name);
+                const gemerkt = P.getOrtFuer(d.name);
+                const ort = gemerkt || P.vorschlagOrt(d.name, cat);
+                proOrt.get(ort).push({ name: d.name, cat, geraten: !gemerkt });
+            });
+
+            listEl.innerHTML = orte.map((ort, oi) => {
+                const sachen = proOrt.get(ort);
+                const kopf = umbenennen === ort ? `
+                    <form class="place-rename" data-rename-form="${oi}">
+                        <input type="text" value="${P.esc(ort)}" aria-label="Neuer Name für ${P.esc(ort)}" data-rename-input>
+                        <button class="add-stock-button" type="submit">Speichern</button>
+                        <button class="text-button" type="button" data-rename-cancel>Abbrechen</button>
+                    </form>` : `
+                    <h2>${P.esc(ort)} <small>(${sachen.length})</small></h2>
+                    <div class="place-tools">
+                        <button class="text-button" type="button" data-rename="${oi}">Umbenennen</button>
+                        ${orte.length > 1 ? `<button class="text-button" type="button" data-delete="${oi}">Löschen</button>` : ''}
+                    </div>`;
+                const rueckfrage = loeschen === ort ? `
+                    <div class="place-confirm">
+                        <p>„${P.esc(ort)}“ wirklich löschen?${sachen.length ? ' Die Sachen darin bekommen wieder ihren vorgeschlagenen Platz.' : ''}</p>
+                        <button class="add-stock-button" type="button" data-delete-yes="${oi}">Ja, löschen</button>
+                        <button class="text-button" type="button" data-delete-no>Nein</button>
+                    </div>` : '';
+                let inhalt;
+                if (!sachen.length) {
+                    inhalt = '<p class="place-empty">Noch nichts hier.</p>';
+                } else {
+                    inhalt = C.filter(cat => sachen.some(s => s.cat === cat)).map(cat => `
+                        <h3 class="place-cat">${P.esc(cat)}</h3>
+                        <ul class="place-items">
+                            ${sachen.filter(s => s.cat === cat).sort((a, b) => a.name.localeCompare(b.name, 'de')).map(s => {
+                                const auf = offen === s.name;
+                                return `<li>
+                                    <button class="place-item-button${s.geraten ? ' is-guess' : ''}" type="button" data-item="${P.esc(s.name)}" aria-expanded="${auf}">${P.esc(s.name)}</button>
+                                    ${auf ? `<div class="place-choose">
+                                        <label for="choose-${oi}">Wo steht ${P.esc(s.name)}?</label>
+                                        <select id="choose-${oi}" data-choose="${P.esc(s.name)}">
+                                            ${orte.map(o => `<option${o === ort ? ' selected' : ''}>${P.esc(o)}</option>`).join('')}
+                                        </select>
+                                    </div>` : ''}
+                                </li>`;
+                            }).join('')}
+                        </ul>`).join('');
+                }
+                return `<section class="stock-sheet">
+                    <div class="place-head">${kopf}</div>
+                    ${rueckfrage}
+                    ${inhalt}
+                </section>`;
+            }).join('') + (details.length ? `<p class="place-message place-hint">Gestrichelte Kästchen sind nur ein Vorschlag. Sobald du einen Platz wählst oder Einkäufe einräumst, merke ich ihn mir.</p>` : '');
+
+            const sel = listEl.querySelector('select[data-choose]');
+            if (sel) sel.focus();
+            const ren = listEl.querySelector('[data-rename-input]');
+            if (ren) { ren.focus(); ren.select(); }
+        }
+
+        listEl.addEventListener('click', e => {
+            const t = e.target;
+            const item = t.closest('[data-item]');
+            if (item) {
+                offen = offen === item.dataset.item ? null : item.dataset.item;
+                render();
+                return;
+            }
+            const orte = P.getLagerorte();
+            if (t.closest('[data-rename]')) { umbenennen = orte[+t.closest('[data-rename]').dataset.rename]; loeschen = null; render(); }
+            else if (t.closest('[data-rename-cancel]')) { umbenennen = null; render(); }
+            else if (t.closest('[data-delete]')) { loeschen = orte[+t.closest('[data-delete]').dataset.delete]; umbenennen = null; render(); }
+            else if (t.closest('[data-delete-no]')) { loeschen = null; render(); }
+            else if (t.closest('[data-delete-yes]')) {
+                const ort = orte[+t.closest('[data-delete-yes]').dataset.deleteYes];
+                if (P.removeLagerort(ort)) sag(`„${ort}“ ist gelöscht.`);
+                loeschen = null;
+                render();
+            }
+        });
+
+        listEl.addEventListener('change', e => {
+            const sel = e.target.closest('select[data-choose]');
+            if (!sel) return;
+            P.setOrtFuer(sel.dataset.choose, sel.value);
+            sag(`${sel.dataset.choose} steht jetzt hier: ${sel.value}.`);
+            offen = null;
+            render();
+        });
+
+        listEl.addEventListener('submit', e => {
+            const form = e.target.closest('[data-rename-form]');
+            if (!form) return;
+            e.preventDefault();
+            const alt = P.getLagerorte()[+form.dataset.renameForm];
+            const neu = form.querySelector('[data-rename-input]').value.trim();
+            if (!neu) return;
+            if (neu === alt || P.renameLagerort(alt, neu)) {
+                if (neu !== alt) sag(`„${alt}“ heißt jetzt „${neu}“.`);
+                umbenennen = null;
+                render();
+            } else {
+                sag(`Einen Lagerort „${neu}“ gibt es schon.`);
+            }
+        });
+
+        document.getElementById('newPlaceForm').addEventListener('submit', e => {
+            e.preventDefault();
+            const input = document.getElementById('newPlaceName');
+            const name = input.value.trim();
+            if (!name) return;
+            const vorher = P.getLagerorte().length;
+            P.addLagerort(name);
+            sag(P.getLagerorte().length > vorher ? `„${name}“ ist angelegt.` : `Einen Lagerort „${name}“ gibt es schon.`);
+            input.value = '';
+            render();
+        });
+
+        render();
+    </script>
+
+    <script>if (/[?&]test=1/.test(location.search)) document.write('<script src="assets/tests/test-runner.js"><\/script>');</script>
+    <script src="assets/scripts/menue.js?v=2"></script>
+</body>
+</html>

@@ -601,6 +601,9 @@
             }
         }
 
+        .place-link { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; padding: 14px 18px; border: 2px dashed rgba(245, 166, 35, 0.55); border-radius: 20px; background: #fffaf0; color: var(--orange-dark); text-decoration: none; font-family: "Architects Daughter", cursive; font-size: 1.3rem; }
+        .place-link small { color: var(--muted); font-family: "Comfortaa", sans-serif; font-size: 0.95rem; }
+        .place-link:hover, .place-link:focus-visible { border-style: solid; background: #fff3dd; outline: none; }
 </style>
     <link rel="stylesheet" href="assets/styles/responsive-master.css?v=6">
     <link rel="stylesheet" href="assets/tests/test-ui.css">
@@ -641,6 +644,7 @@
         </div>
 
         <form id="stockForm" class="stock-form">
+            <a class="place-link" href="wo-steht-was.html"><span>Wo steht was?</span> <small>Lagerorte zu Hause ansehen</small> <span aria-hidden="true">→</span></a>
             <section class="stock-sheet">
                 <h2>Obst &amp; Gemüse</h2>
                 <p>Frisches Gemüse und Obst, das du oft brauchst.</p>
@@ -1139,6 +1143,6 @@
     </script>
 
     <script>if (/[?&]test=1/.test(location.search)) document.write('<script src="assets/tests/test-runner.js"><\/script>');</script>
-    <script src="assets/scripts/menue.js?v=1"></script>
+    <script src="assets/scripts/menue.js?v=2"></script>
 </body>
 </html>

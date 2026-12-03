@@ -576,6 +576,10 @@
             .button-row .next-button { width: 100%; }
             .cook-button { width: 100%; }
         }
+    .place-sheet .place-list { list-style: none; padding: 0; margin: 8px 0 12px; }
+        .place-sheet .place-row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 6px 0; }
+        .place-sheet .place-name { flex: 1 1 100%; font-family: "Architects Daughter", cursive; font-size: 1.05rem; }
+        .place-sheet select, .place-sheet input { font: inherit; padding: 6px 10px; border-radius: 10px; border: 1px solid #e9a13b; background: #fff; }
     </style>
     <link rel="stylesheet" href="assets/styles/responsive-master.css?v=6">
     <link rel="stylesheet" href="assets/tests/test-ui.css">
@@ -637,7 +641,7 @@
     <script src="assets/scripts/portionen.js?v=2"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=5"></script>
+    <script src="assets/scripts/planer.js?v=7"></script>
     <script>
         const P = window.KPPlaner;
         let week = P.currentWeek();
@@ -692,8 +696,46 @@
         }
 
         let stockResult = null; /* { changes, snap } nach "In den Vorrat legen" */
+        let placePending = null; /* { toStore, ohne } solange gefragt wird, wohin die Sachen kommen */
+
+        /* Wohin räumst du das? Fragt nur nach Artikeln, für die noch kein Ort gemerkt ist. */
+        function placeHtml() {
+            const orte = P.getLagerorte();
+            return `
+                <div class="stock-move place-sheet">
+                    <p><strong>Wohin räumst du das?</strong> Ich merke mir den Ort für den nächsten Einkauf.</p>
+                    <ul class="place-list">
+                        ${placePending.ohne.map((item, n) => `
+                            <li class="place-row">
+                                <span class="place-name">${P.esc(item.name)}</span>
+                                <select data-place-for="${n}" aria-label="Lagerort für ${P.esc(item.name)}">
+                                    ${orte.map(o => `<option${o === P.vorschlagOrt(item.name, item.category) ? ' selected' : ''}>${P.esc(o)}</option>`).join('')}
+                                    <option value="__neu__">Neuer Lagerort …</option>
+                                </select>
+                                <input type="text" data-place-new="${n}" placeholder="z. B. Kühlschrank 2" hidden>
+                            </li>`).join('')}
+                    </ul>
+                    <button class="cook-button" type="button" id="confirmPlace"><span>Einräumen</span></button>
+                    <button class="link-button" type="button" id="cancelPlace">Abbrechen</button>
+                </div>`;
+        }
+
+        function confirmPlace() {
+            const orte = P.getLagerorte();
+            placePending.ohne.forEach((item, n) => {
+                const sel = document.querySelector(`select[data-place-for="${n}"]`);
+                const neu = document.querySelector(`input[data-place-new="${n}"]`);
+                let ort = sel ? sel.value : orte[0];
+                if (ort === '__neu__') ort = (neu && neu.value.trim()) || orte[0];
+                P.setOrtFuer(item.name, ort);
+            });
+            const fertig = placePending.toStore;
+            placePending = null;
+            doStore(fertig);
+        }
 
         function stockMoveHtml(toStore) {
+            if (placePending) return placeHtml();
             const result = stockResult ? `
                 <div class="stock-result" role="status">
                     <strong>Im Vorrat eingeräumt:</strong>
@@ -712,8 +754,19 @@
         }
 
         function storeBought() {
-            const { state, toStore } = compute();
+            const { toStore } = compute();
             if (!toStore.length) return;
+            const ohne = toStore.filter(i => !P.getOrtFuer(i.name));
+            if (ohne.length) {
+                placePending = { toStore, ohne };
+                render();
+                return;
+            }
+            doStore(toStore);
+        }
+
+        function doStore(toStore) {
+            const { state } = compute();
             const snap = P.snapshot();
             const changes = P.addToStock(toStore.map(i => ({ name: i.name, category: i.category, group: i.group, amounts: i.remaining ? [i.remaining] : i.amounts })));
             toStore.forEach(i => state.eingeraeumt.push(i.key));
@@ -865,6 +918,12 @@
         }
 
         document.addEventListener('change', event => {
+            const auswahl = event.target.closest && event.target.closest('select[data-place-for]');
+            if (auswahl) {
+                const neu = auswahl.parentElement.querySelector('input[data-place-new]');
+                if (neu) neu.hidden = auswahl.value !== '__neu__';
+                return;
+            }
             const box = event.target.closest('[data-bought]');
             if (box) {
                 /* Kauf mit Datum merken, damit ich regelmäßige Einkäufe erkenne */
@@ -895,6 +954,11 @@
                 updateState(s => { if (!s.eigene.some(e => eigenText(e) === b.dataset.name)) s.eigene.push(b.dataset.name); });
             } else if (event.target.closest('[data-remind-skip]')) {
                 P.snoozeReminder(event.target.closest('[data-remind-skip]').dataset.remindSkip);
+                render();
+            } else if (event.target.closest('#confirmPlace') && placePending) {
+                confirmPlace();
+            } else if (event.target.closest('#cancelPlace')) {
+                placePending = null;
                 render();
             } else if (event.target.closest('#storeBought')) {
                 storeBought();
@@ -979,6 +1043,6 @@
             });
         }
     </script>
-    <script src="assets/scripts/menue.js?v=1"></script>
+    <script src="assets/scripts/menue.js?v=2"></script>
 </body>
 </html>
