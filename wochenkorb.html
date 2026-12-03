@@ -236,6 +236,8 @@
             cursor: pointer;
         }
         .person-pick.is-on { background: #fdeccc; color: #8a5a00; }
+                .guest-row { flex-basis: 100%; color: var(--muted); font-size: 0.9rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+                .guest-row strong { min-width: 1.2em; text-align: center; }
                 .people-hint { flex-basis: 100%; color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
 
                 /* Wie auf der Startseite: Überschriften, Namen und Knöpfe in Handschrift, Fließtext in Comfortaa. */
@@ -733,7 +735,8 @@
                     if (entry.gekocht) meta.push('<span class="cooked-tag">✓ gekocht</span>');
                     const istPersonen = P.planArt(recipe) === 'personen';
                     const amount = istPersonen
-                        ? `<div class="people-pick">${namen().map((n, i) => `<button class="person-pick${aktive(entry).includes(i) ? ' is-on' : ''}" type="button" data-action="person" data-day="${day.key}" data-index="${index}" data-person="${i}">${P.esc(n)}</button>`).join('')}<small class="people-hint">Tippe auf einen Namen, um ihn abzuwählen.</small></div>`
+                        ? `<div class="people-pick">${namen().map((n, i) => `<button class="person-pick${aktive(entry).includes(i) ? ' is-on' : ''}" type="button" data-action="person" data-day="${day.key}" data-index="${index}" data-person="${i}">${P.esc(n)}</button>`).join('')}<small class="people-hint">Tippe auf einen Namen, um ihn abzuwählen.</small></div>
+                            <div class="guest-row">Gäste ohne Namen: <button class="round-button small" type="button" data-action="guest-minus" data-day="${day.key}" data-index="${index}" aria-label="Ein Gast weniger">−</button> <strong>${Number(entry.weitere) || 0}</strong> <button class="round-button small" type="button" data-action="guest-plus" data-day="${day.key}" data-index="${index}" aria-label="Ein Gast mehr">+</button></div>`
                         : `<span class="portion">
                                     <button class="round-button small" type="button" data-action="minus" data-day="${day.key}" data-index="${index}" aria-label="Weniger für ${P.esc(recipe.titel)}">−</button>
                                     <span>${P.esc(P.mengeLabel(recipe, menge))}</span>
@@ -803,6 +806,13 @@
                     }
                     entry.personen = cur.sort((a, b) => a - b);
                     entry.menge = cur.length;
+                });
+            } else if (action === 'guest-plus' || action === 'guest-minus') {
+                changeEntry(day, index, list => {
+                    const entry = list[index];
+                    const weitere = Math.max(0, (Number(entry.weitere) || 0) + (action === 'guest-plus' ? 1 : -1));
+                    entry.weitere = weitere;
+                    entry.menge = aktive(entry).length + weitere;
                 });
             } else if (action === 'plus' || action === 'minus') {
                 changeEntry(day, index, list => {
@@ -959,7 +969,7 @@
                             let neueListe = war ? Array.from({ length: neu }, (_, i) => i) : entry.personen.filter(i => i < neu);
                             if (!neueListe.length) neueListe = Array.from({ length: neu }, (_, i) => i);
                             entry.personen = neueListe;
-                            entry.menge = neueListe.length;
+                            entry.menge = neueListe.length + (Number(entry.weitere) || 0);
                         } else if (Number(entry.menge) === alt) {
                             entry.menge = neu;
                         }
