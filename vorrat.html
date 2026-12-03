@@ -604,6 +604,15 @@
         .place-link { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; padding: 14px 18px; border: 2px dashed rgba(245, 166, 35, 0.55); border-radius: 20px; background: #fffaf0; color: var(--orange-dark); text-decoration: none; font-family: "Architects Daughter", cursive; font-size: 1.3rem; }
         .place-link small { color: var(--muted); font-family: "Comfortaa", sans-serif; font-size: 0.95rem; }
         .place-link:hover, .place-link:focus-visible { border-style: solid; background: #fff3dd; outline: none; }
+
+        .place-line { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: -2px 0 2px 30px; }
+        .stock-option.is-inactive .place-line { display: none; }
+        .place-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1.5px solid rgba(245, 166, 35, 0.45); border-radius: 999px; background: #fffaf0; color: var(--orange-dark); font-family: "Architects Daughter", cursive; font-size: 0.98rem; cursor: pointer; }
+        .place-chip.is-guess { border-style: dashed; color: var(--muted); }
+        .place-chip:hover, .place-chip:focus-visible { background: #fff3dd; outline: none; border-color: var(--orange); }
+        .place-line select, .place-line input { height: 36px; min-width: 0; flex: 1 1 150px; border: 2px solid rgba(245, 166, 35, 0.45); border-radius: 10px; background: #fff; color: var(--text); font: inherit; font-size: 0.95rem; padding: 4px 8px; }
+        .place-line .place-ok { padding: 4px 12px; min-height: 36px; font-size: 0.95rem; }
+        .place-saved { color: var(--orange-dark); font-size: 0.9rem; }
 </style>
     <link rel="stylesheet" href="assets/styles/responsive-master.css?v=6">
     <link rel="stylesheet" href="assets/tests/test-ui.css">
@@ -1140,6 +1149,112 @@
         document.getElementById('restoreHidden').addEventListener('click', restoreHidden);
         updateToggleLabel();
         updateHiddenInfo();
+    </script>
+
+    <script src="assets/scripts/portionen.js?v=2"></script>
+    <script src="assets/scripts/planer.js?v=7"></script>
+    <script>
+        /* Lagerort pro Lebensmittel: gleiche Daten wie auf „Wo steht was?“ (kuechenpilotLagerorte). */
+        (function () {
+            const P = window.KPPlaner;
+            if (!P || !P.getLagerorte) return;
+            const NEU = '__neu__';
+
+            function categoryOf(row) {
+                const sheet = row.closest('.stock-sheet');
+                const h2 = sheet && sheet.querySelector('h2');
+                const cat = h2 ? h2.textContent.trim() : '';
+                if (P.CATEGORY_ORDER.includes(cat)) return cat;
+                const cls = P.classify(row.dataset.stockName);
+                return (cls && cls.category) || 'Sonstiges';
+            }
+
+            function showChip(row, line, hinweis) {
+                const name = row.dataset.stockName;
+                const gemerkt = P.getOrtFuer(name);
+                const ort = gemerkt || P.vorschlagOrt(name, categoryOf(row));
+                line.innerHTML = '';
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'place-chip' + (gemerkt ? '' : ' is-guess');
+                chip.textContent = `📍 ${ort} ▾`;
+                chip.title = gemerkt ? 'Lagerort ändern' : 'Vorschlag – tippen zum Festlegen';
+                chip.setAttribute('aria-label', `Lagerort für ${name}: ${ort}${gemerkt ? '' : ' (Vorschlag)'}. Ändern`);
+                chip.addEventListener('click', () => showSelect(row, line, ort));
+                line.appendChild(chip);
+                if (hinweis) {
+                    const ok = document.createElement('span');
+                    ok.className = 'place-saved';
+                    ok.textContent = hinweis;
+                    line.appendChild(ok);
+                }
+            }
+
+            function showSelect(row, line, aktuell) {
+                const name = row.dataset.stockName;
+                line.innerHTML = '';
+                const sel = document.createElement('select');
+                sel.setAttribute('aria-label', `Lagerort für ${name}`);
+                P.getLagerorte().forEach(o => {
+                    const opt = document.createElement('option');
+                    opt.textContent = o;
+                    opt.selected = o === aktuell;
+                    sel.appendChild(opt);
+                });
+                const neu = document.createElement('option');
+                neu.value = NEU;
+                neu.textContent = 'Neuer Lagerort …';
+                sel.appendChild(neu);
+                line.appendChild(sel);
+                sel.addEventListener('change', () => {
+                    if (sel.value === NEU) return showNew(row, line);
+                    P.setOrtFuer(name, sel.value);
+                    showChip(row, line, 'gemerkt');
+                });
+                sel.addEventListener('blur', () => {
+                    setTimeout(() => { if (line.contains(sel) && document.activeElement !== sel) showChip(row, line); }, 150);
+                });
+                sel.focus();
+            }
+
+            function showNew(row, line) {
+                const name = row.dataset.stockName;
+                line.innerHTML = '';
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.placeholder = 'z. B. Kühlschrank 2';
+                input.setAttribute('aria-label', 'Name des neuen Lagerorts');
+                const ok = document.createElement('button');
+                ok.type = 'button';
+                ok.className = 'add-stock-button place-ok';
+                ok.textContent = 'Anlegen';
+                const fertig = () => {
+                    const ort = input.value.trim();
+                    if (!ort) return showChip(row, line);
+                    P.addLagerort(ort);
+                    const echt = P.getLagerorte().find(o => P.normalize(o) === P.normalize(ort)) || ort;
+                    P.setOrtFuer(name, echt);
+                    document.querySelectorAll('.place-line').forEach(l => { if (l !== line && l.querySelector('.place-chip')) showChip(l.closest('.stock-option'), l); });
+                    showChip(row, line, 'gemerkt');
+                };
+                ok.addEventListener('click', fertig);
+                input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fertig(); } if (e.key === 'Escape') showChip(row, line); });
+                line.append(input, ok);
+                input.focus();
+            }
+
+            function addLine(row) {
+                if (!row.dataset.stockName || row.querySelector('.place-line')) return;
+                const line = document.createElement('div');
+                line.className = 'place-line';
+                row.appendChild(line);
+                showChip(row, line);
+            }
+
+            document.querySelectorAll('.stock-option[data-stock-name]').forEach(addLine);
+            new MutationObserver(() => document.querySelectorAll('.stock-option[data-stock-name]').forEach(addLine))
+                .observe(document.getElementById('stockForm'), { childList: true, subtree: true });
+        })();
     </script>
 
     <script>if (/[?&]test=1/.test(location.search)) document.write('<script src="assets/tests/test-runner.js"><\/script>');</script>
