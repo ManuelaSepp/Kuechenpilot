@@ -1122,12 +1122,36 @@
                 </ul>`).join('');
         }
 
+        /* Heute-Auswahl für dieses Rezept, nur wenn es von der Heute-Seite kommt (#rezept/<id>/<anzahl>). */
+        function heuteAuswahlFuer(id, wunsch) {
+            if (!wunsch) return null;
+            try {
+                const h = JSON.parse(localStorage.getItem('kuechenpilotHeute') || 'null');
+                const heute = new Date();
+                const datum = `${heute.getFullYear()}-${String(heute.getMonth() + 1).padStart(2, '0')}-${String(heute.getDate()).padStart(2, '0')}`;
+                if (h && h.datum === datum && h.id === id && Array.isArray(h.personen)) {
+                    return { personen: h.personen, gaeste: Number(h.gaeste) || 0 };
+                }
+            } catch (e) { /* ohne Speicher */ }
+            return null;
+        }
+
+        function heuteAuswahlSpeichern(id, ids, gaeste) {
+            const heute = new Date();
+            const datum = `${heute.getFullYear()}-${String(heute.getMonth() + 1).padStart(2, '0')}-${String(heute.getDate()).padStart(2, '0')}`;
+            try {
+                localStorage.setItem('kuechenpilotHeute', JSON.stringify({ datum, id, anzahl: ids.length + gaeste, personen: ids, gaeste }));
+            } catch (e) { /* ohne Speicher */ }
+        }
+
         function renderDetail(r, wunsch) {
             const n = r.naehrwerte || {};
             const standard = KPPortionen.standard(r);
             const personenRezept = KPPortionen.basis(r).personen;
             /* „Wer isst mit?“: Standard ist die eingestellte Personenzahl, nicht ein fester Wert. */
-            const wer = KPErsatz.werIsstMit(r.id);
+            /* Von der Heute-Seite geöffnet: Änderungen gelten nur für heute. */
+            const heuteWahl = heuteAuswahlFuer(r.id, wunsch);
+            const wer = heuteWahl ? { ids: heuteWahl.personen, weitere: heuteWahl.gaeste } : KPErsatz.werIsstMit(r.id);
             const werZahl = Math.min(20, Math.max(1, wer.ids.length + wer.weitere));
             /* Personenzahl kann von der Heute-Seite mitkommen: #rezept/<id>/<anzahl> */
             const anzahl = standard && wunsch ? Math.min(20, Math.max(1, wunsch))
@@ -1142,6 +1166,7 @@
                         <label class="wer-weitere">Weitere Personen ohne Namen
                             <input type="number" id="werWeitere" min="0" max="50" value="${wer.weitere}">
                         </label>
+                        <p class="hint">${heuteWahl ? 'Du öffnest das Rezept von Heute. Änderungen gelten nur für heute.' : 'Ohne Heute-Auswahl gilt das für alle Tage, an denen du das Rezept kochst.'}</p>
                     </details>` : '';
             const boxes = [
                 r.zeitMin ? [`ca. ${r.zeitMin}`, 'Minuten'] : null,
@@ -1258,7 +1283,11 @@
                 werBox.addEventListener('change', () => {
                     const ids = [...werBox.querySelectorAll('input[data-person]:checked')].map(el => Number(el.dataset.person));
                     const weitere = Math.max(0, Number(document.getElementById('werWeitere').value) || 0);
-                    KPErsatz.werIsstMitSpeichern(r.id, { ids, weitere });
+                    if (heuteWahl) {
+                        heuteAuswahlSpeichern(r.id, ids, weitere);
+                    } else {
+                        KPErsatz.werIsstMitSpeichern(r.id, { ids, weitere });
+                    }
                     werBox.querySelector('summary span').textContent = `${Math.max(1, ids.length + weitere)} ${ids.length + weitere === 1 ? 'Person' : 'Personen'}`;
                     setServings(Math.max(1, ids.length + weitere));
                 });
