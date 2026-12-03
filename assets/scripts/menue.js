@@ -168,6 +168,7 @@
             <nav class="kp-menu-panel" aria-label="Alle Bereiche">
                 <h2>Wohin möchtest du?</h2>
                 <ul class="kp-menu-list">${links}</ul>
+                <button type="button" class="kp-menu-reload">↻ Seite aktualisieren (nach Änderungen)</button>
             </nav>
             <button type="button" class="kp-menu-close" aria-label="Menü schließen">Schließen</button>`;
 
@@ -197,6 +198,7 @@
             knopf.focus();
         }
 
+        schicht.querySelector('.kp-menu-reload').addEventListener('click', () => location.reload());
         knopf.addEventListener('click', oeffnen);
         schicht.querySelector('.kp-menu-close').addEventListener('click', schliessen);
         schicht.addEventListener('click', e => { if (e.target === schicht) schliessen(); });
