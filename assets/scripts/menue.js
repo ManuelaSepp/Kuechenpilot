@@ -1,6 +1,6 @@
 /*
  * Hamburger-Menü: erscheint oben rechts auf jeder Seite und zeigt alle Bereiche.
- * Einbinden vor </body>: <script src="assets/scripts/menue.js?v=4"></script>
+ * Einbinden vor </body>: <script src="assets/scripts/menue.js?v=5"></script>
  * Das Menü fügt sich selbst ein (Stil und Knopf), damit jede Seite gleich aussieht.
  */
 (function () {
@@ -100,6 +100,8 @@
             justify-content: flex-end;
         }
         .kp-menu-layer[hidden] { display: none; }
+        /* Bei offenem Menü liegen Wolke und ↻ sonst über der Liste. */
+        body.kp-menu-offen .kp-reload-button, body.kp-menu-offen .kp-cloud-button { visibility: hidden; }
         .kp-menu-panel {
             width: min(92vw, 380px);
             height: 100%;
@@ -232,7 +234,6 @@
             <nav class="kp-menu-panel" aria-label="Alle Bereiche">
                 <h2>Wohin möchtest du?</h2>
                 <ul class="kp-menu-list">${links}</ul>
-                <button type="button" class="kp-menu-reload">↻ Seite aktualisieren (nach Änderungen)</button>
             </nav>
             <button type="button" class="kp-menu-close" aria-label="Menü schließen">Schließen</button>`;
 
@@ -249,6 +250,7 @@
         function oeffnen() {
             schicht.hidden = false;
             knopf.hidden = true;
+            document.body.classList.add('kp-menu-offen');
             knopf.setAttribute('aria-expanded', 'true');
             const erster = schicht.querySelector('.kp-menu-list a');
             if (erster) erster.focus();
@@ -256,11 +258,11 @@
         function schliessen() {
             schicht.hidden = true;
             knopf.hidden = false;
+            document.body.classList.remove('kp-menu-offen');
             knopf.setAttribute('aria-expanded', 'false');
             knopf.focus();
         }
 
-        schicht.querySelector('.kp-menu-reload').addEventListener('click', () => location.reload());
         knopf.addEventListener('click', oeffnen);
         schicht.querySelector('.kp-menu-close').addEventListener('click', schliessen);
         schicht.addEventListener('click', e => { if (e.target === schicht) schliessen(); });
