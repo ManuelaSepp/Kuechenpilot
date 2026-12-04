@@ -647,7 +647,7 @@
 
     
 <script src="assets/scripts/airfryer.js?v=1"></script>
-<script src="assets/scripts/portionen.js?v=3"></script>
+<script src="assets/scripts/portionen.js?v=4"></script>
 <script>
 /* Die Personenzahl ergibt sich aus den gespeicherten Personen (mindestens 2 beim ersten Start). */
 let personCount=(()=>{try{const v=JSON.parse(localStorage.getItem('kuechenpilotPersonenDetails')||'[]');const n=Array.isArray(v)&&v.length?v.length:2;localStorage.setItem('kuechenpilotPersonen',JSON.stringify(n));return n;}catch(e){return 2;}})();
@@ -794,7 +794,7 @@ function renderPersonCards(){
            <span>Portionsgröße</span>
            <output class="portion-value">100 %</output>
          </div>
-         <input type="range" class="portion-range" min="50" max="150" step="10" value="100"
+         <input type="range" class="portion-range" min="50" max="150" step="5" value="100"
                 aria-label="Portionsgröße in Prozent" oninput="portionZeigen(this)">
          <div class="portion-scale" aria-hidden="true"><span>50 %</span><span>100 %</span><span>150 %</span></div>
          <p class="portion-hint">So viel isst diese Person im Vergleich zu einer normalen Portion.</p>
