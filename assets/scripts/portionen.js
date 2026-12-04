@@ -134,7 +134,7 @@
         if (!person) return 100;
         const wert = Number(person.portion);
         if (person.portion != null && Number.isFinite(wert)) {
-            return Math.min(PORTION_MAX, Math.max(PORTION_MIN, Math.round(wert / 10) * 10));
+            return Math.min(PORTION_MAX, Math.max(PORTION_MIN, Math.round(wert / 5) * 5));
         }
         const alt = Array.isArray(person.auswahl) && person.auswahl.length >= 5 ? person.auswahl[2] : '';
         return ALTE_GROESSEN[alt] || 100;
@@ -167,7 +167,7 @@
             /* Weniger Personen eingestellt als ausgewählt: Durchschnitt nehmen. */
             wert = anzahl * anteile.reduce((a, b) => a + b, 0) / anteile.length;
         }
-        return Math.round(wert * 10) / 10;
+        return Math.round(wert * 100) / 100;
     }
 
     const api = {
