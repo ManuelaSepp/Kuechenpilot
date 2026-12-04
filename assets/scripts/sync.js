@@ -1,0 +1,685 @@
+/*
+ * Abgleich zwischen Geräten (Handy, PC, …) über Firebase.
+ *
+ * Einbinden im <head> jeder Seite, VOR allen anderen Skripten:
+ *   <script src="assets/scripts/sync.js?v=1"></script>
+ *
+ * So funktioniert es:
+ * - Alle Daten der App liegen wie bisher im Browser (localStorage, Schlüssel "kuechenpilot…").
+ * - Nach der Anmeldung mit Google gehört das Gerät zu einem "Haushalt". Jeder Haushalt hat
+ *   in Firestore ein Dokument haushalte/{id} mit dem Feld "daten" (Schlüssel → Text).
+ * - Jede Änderung im Browser wird kurz danach in den Haushalt geschrieben, und Änderungen
+ *   von anderen Geräten kommen automatisch zurück.
+ * - Ohne FIREBASE_CONFIG (unten) oder ohne Anmeldung läuft die App genau wie bisher.
+ * - Im Testmodus (?test=1) ist der Abgleich aus, damit Tests nichts in die Cloud schreiben.
+ */
+(function () {
+    'use strict';
+
+    /* Öffentliche Web-Konfiguration aus der Firebase-Konsole (kein Geheimnis). null = Abgleich aus. */
+    const FIREBASE_CONFIG = null;
+
+    const SDK_VERSION = '10.12.2';
+    const PREFIX = 'kuechenpilot';
+    const META = 'kpSync.'; // eigene Merkzettel des Abgleichs, werden selbst nicht abgeglichen
+    const M_HAUSHALT = META + 'haushalt';
+    const M_OFFEN = META + 'offen';
+    const M_KARTE_WEG = META + 'karteWeg';
+    const M_SCROLL = META + 'scroll';
+    const M_ZULETZT = META + 'zuletzt';
+    const M_CODE = META + 'code';
+
+    const ls = window.localStorage;
+    const origSet = Storage.prototype.setItem;
+    const origRemove = Storage.prototype.removeItem;
+
+    const testModus = /[?&]test=1/.test(location.search);
+    const config = window.KP_FIREBASE_CONFIG_TEST || FIREBASE_CONFIG;
+    const aktiv = !!config && !testModus;
+
+    const KP = window.KPSync = {
+        aktiv: aktiv,
+        angemeldet: false,
+        oeffnen: function () {} // wird unten ersetzt
+    };
+    if (!aktiv) return;
+
+    /* ---------- kleine Helfer ---------- */
+
+    function lesen(k) { try { return ls.getItem(k); } catch (e) { return null; } }
+    function schreibenRoh(k, v) { try { origSet.call(ls, k, v); } catch (e) { /* voll o. ä. */ } }
+    function loeschenRoh(k) { try { origRemove.call(ls, k); } catch (e) { /* egal */ } }
+
+    function appSchluessel() {
+        try { return Object.keys(ls).filter(k => k.startsWith(PREFIX)).sort(); } catch (e) { return []; }
+    }
+    function lokaleDaten() {
+        const d = {};
+        appSchluessel().forEach(k => { d[k] = lesen(k); });
+        return d;
+    }
+    function gleich(a, b) {
+        const ka = Object.keys(a).sort(), kb = Object.keys(b).sort();
+        if (ka.length !== kb.length) return false;
+        return ka.every((k, i) => k === kb[i] && a[k] === b[k]);
+    }
+    function offeneLesen() {
+        try { return new Set(JSON.parse(lesen(M_OFFEN) || '[]')); } catch (e) { return new Set(); }
+    }
+    function offeneSpeichern(set) { schreibenRoh(M_OFFEN, JSON.stringify([...set])); }
+    function esc(t) {
+        return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    /* ---------- 1. Jede Änderung im Browser merken (sofort, noch vor Firebase) ---------- */
+
+    const offen = offeneLesen();
+    let senden = null; // wird gesetzt, sobald Firebase bereit ist
+
+    function geaendert(k) {
+        if (!k || !String(k).startsWith(PREFIX)) return;
+        offen.add(String(k));
+        offeneSpeichern(offen);
+        if (senden) senden();
+    }
+    Storage.prototype.setItem = function (k, v) {
+        origSet.call(this, k, v);
+        if (this === ls) geaendert(k);
+    };
+    Storage.prototype.removeItem = function (k) {
+        origRemove.call(this, k);
+        if (this === ls) geaendert(k);
+    };
+
+    /* Scroll-Position nach automatischem Neuladen wiederherstellen. */
+    try {
+        const s = sessionStorage.getItem(M_SCROLL);
+        if (s) {
+            sessionStorage.removeItem(M_SCROLL);
+            window.addEventListener('load', () => setTimeout(() => window.scrollTo(0, Number(s) || 0), 50));
+        }
+    } catch (e) { /* egal */ }
+
+    /* ---------- 2. Aussehen ---------- */
+
+    const CSS = `
+        .kp-cloud-button {
+            position: fixed; top: 14px; right: 134px; z-index: 1000;
+            width: 52px; height: 52px; display: inline-flex; align-items: center; justify-content: center;
+            padding: 0; border: 2px solid #f5a623; border-radius: 16px; background: #fffdf8;
+            box-shadow: 0 10px 22px rgba(166, 112, 34, 0.18); color: #df8f12; cursor: pointer;
+        }
+        .kp-cloud-button svg { width: 26px; height: 26px; }
+        .kp-cloud-button.kp-menu-in-hero { position: absolute; top: 12px; right: 120px; width: 46px; height: 46px; }
+        .kp-cloud-button.kp-cloud-neben-allein { right: 66px; }
+        .kp-cloud-button:hover { background: #fff1d6; }
+        .kp-cloud-button:focus-visible { outline: 3px solid rgba(245, 166, 35, 0.45); outline-offset: 2px; }
+        .kp-cloud-button i {
+            position: absolute; right: -5px; bottom: -5px; width: 20px; height: 20px; border-radius: 50%;
+            display: none; place-items: center; font-style: normal; font-size: 12px; font-weight: 700;
+            color: #fff; background: #3a9d5d; border: 2px solid #fffdf8; font-family: Arial, sans-serif;
+        }
+        .kp-cloud-button.kp-ok i { display: grid; }
+        .kp-cloud-button.kp-wartet i { display: grid; background: #f5a623; }
+        .kp-cloud-button.kp-fehler i { display: grid; background: #c8553d; }
+
+        .kp-sync-card {
+            position: relative; z-index: 3; width: min(100%, 922px); margin-top: 22px;
+            padding: 22px 22px 18px; background: #fffdf8; border: 2px solid rgba(245, 166, 35, 0.42);
+            border-radius: 28px; box-shadow: 0 16px 36px rgba(166, 112, 34, 0.16); text-align: center;
+        }
+        .kp-sync-card h2 { margin: 0 0 8px; font-size: 1.5rem; font-weight: 600; font-family: "Architects Daughter", sans-serif; }
+        .kp-sync-card p { margin: 0 auto 16px; max-width: 520px; font-family: Comfortaa, sans-serif; font-size: 1rem; line-height: 1.45; color: #555; }
+        .kp-sync-later { display: block; margin: 12px auto 0; border: 0; background: none; color: #777; text-decoration: underline; font-family: Comfortaa, sans-serif; font-size: 0.9rem; cursor: pointer; }
+
+        .kp-g-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 56px;
+            padding: 10px 22px; border: 2px solid #f5a623; border-radius: 18px; background: #fff; color: #df8f12;
+            font-family: "Architects Daughter", sans-serif; font-size: 1.25rem; font-weight: 600; cursor: pointer;
+            box-shadow: 0 10px 22px rgba(166, 112, 34, 0.12);
+        }
+        .kp-g-btn:hover, .kp-g-btn:focus-visible { background: #fff1d6; outline: none; }
+        .kp-g-btn b {
+            display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+            background: #fff; border: 1px solid #ddd; font-family: Arial, sans-serif; font-weight: 700; color: #4285F4;
+        }
+
+        .kp-sync-layer {
+            position: fixed; inset: 0; z-index: 2000; background: rgba(51, 36, 10, 0.45);
+            display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto;
+        }
+        .kp-sync-sheet {
+            width: 100%; max-width: 440px; margin: auto; padding: 24px 20px 20px; background: #fffdf8;
+            border: 2px solid #f5a623; border-radius: 26px; text-align: center; color: #333;
+            box-shadow: 0 20px 40px rgba(60, 40, 10, 0.25);
+        }
+        .kp-sync-sheet h2 { margin: 0 0 10px; font-size: 1.55rem; font-weight: 600; font-family: "Architects Daughter", sans-serif; }
+        .kp-sync-sheet p { margin: 0 0 14px; font-family: Comfortaa, sans-serif; font-size: 1rem; line-height: 1.45; color: #444; }
+        .kp-sync-sheet .kp-klein { font-size: 0.9rem; color: #777; }
+        .kp-sync-sheet .kp-fehltext { color: #b0432c; }
+        .kp-opt {
+            display: block; width: 100%; margin: 10px 0; padding: 14px 14px; border: 2px solid #f5a623; border-radius: 18px;
+            background: #fff; color: #333; font-family: "Architects Daughter", sans-serif; font-size: 1.2rem; text-align: left; cursor: pointer;
+        }
+        .kp-opt small { display: block; margin-top: 4px; font-family: Comfortaa, sans-serif; font-size: 0.85rem; color: #666; }
+        .kp-opt.kp-haupt { background: #f5a623; color: #fff; }
+        .kp-opt.kp-haupt small { color: #fff; }
+        .kp-opt.kp-mitte { text-align: center; }
+        .kp-opt:hover, .kp-opt:focus-visible { outline: 3px solid rgba(245, 166, 35, 0.35); outline-offset: 2px; }
+        .kp-link { border: 0; background: none; color: #777; text-decoration: underline; font-family: Comfortaa, sans-serif; font-size: 0.92rem; cursor: pointer; padding: 6px; }
+        .kp-code {
+            display: inline-block; margin: 4px 0 12px; padding: 10px 18px; border: 2px dashed #f5a623; border-radius: 16px;
+            background: #fff; font-family: "Courier New", monospace; font-size: 2rem; font-weight: 700; letter-spacing: 0.18em; color: #333;
+        }
+        .kp-code-input {
+            width: 100%; padding: 12px 14px; margin: 0 0 6px; border: 2px solid rgba(245, 166, 35, 0.6); border-radius: 14px;
+            font-family: "Courier New", monospace; font-size: 1.5rem; letter-spacing: 0.15em; text-align: center; text-transform: uppercase;
+        }
+        .kp-sync-banner {
+            position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 1500;
+            width: min(calc(100% - 32px), 440px); display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+            background: #fffdf8; border: 2px solid #f5a623; border-radius: 18px; box-shadow: 0 12px 26px rgba(60, 40, 10, 0.22);
+            font-family: Comfortaa, sans-serif; font-size: 0.95rem; color: #333;
+        }
+        .kp-sync-banner button {
+            flex: none; padding: 8px 14px; border: 2px solid #f5a623; border-radius: 14px; background: #f5a623; color: #fff;
+            font-family: "Architects Daughter", sans-serif; font-size: 1.05rem; cursor: pointer;
+        }
+        @media (max-width: 760px) {
+            .kp-sync-card { padding: 20px 16px 16px; border-radius: 26px; }
+            .kp-g-btn { width: 100%; max-width: 340px; }
+        }
+    `;
+
+    const WOLKE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.5 4.5 0 0 0 7 18z"/></svg>';
+
+    let wolke = null, karte = null;
+    let zustand = 'aus'; // aus | wartet | ok | fehler
+
+    function zustandZeigen(z) {
+        zustand = z;
+        if (!wolke) return;
+        wolke.classList.remove('kp-ok', 'kp-wartet', 'kp-fehler');
+        const i = wolke.querySelector('i');
+        if (z === 'ok') { wolke.classList.add('kp-ok'); i.textContent = '✓'; }
+        if (z === 'wartet') { wolke.classList.add('kp-wartet'); i.textContent = '…'; }
+        if (z === 'fehler') { wolke.classList.add('kp-fehler'); i.textContent = '!'; }
+        const titel = z === 'ok' ? 'Abgeglichen' : z === 'wartet' ? 'Wird abgeglichen …' : z === 'fehler' ? 'Abgleich gerade nicht möglich' : 'Handy und PC abgleichen';
+        wolke.title = titel;
+        wolke.setAttribute('aria-label', titel);
+        if (karte) karte.hidden = !!KP.angemeldet || lesen(M_KARTE_WEG) === '1';
+    }
+
+    function oberflaecheBauen() {
+        const style = document.createElement('style');
+        style.textContent = CSS;
+        document.head.appendChild(style);
+
+        wolke = document.createElement('button');
+        wolke.type = 'button';
+        wolke.className = 'kp-cloud-button';
+        wolke.innerHTML = WOLKE + '<i></i>';
+        wolke.addEventListener('click', () => KP.oeffnen());
+
+        /* Neben dem ↻-Knopf, den menue.js in die Kopfkachel setzt. */
+        const reload = document.querySelector('.kp-reload-button');
+        if (reload && reload.parentElement) {
+            if (reload.classList.contains('kp-menu-in-hero')) wolke.classList.add('kp-menu-in-hero');
+            if (reload.classList.contains('kp-reload-allein')) wolke.classList.add('kp-cloud-neben-allein');
+            reload.parentElement.insertBefore(wolke, reload);
+        } else {
+            document.body.appendChild(wolke);
+        }
+
+        /* Startseite: Einladung zum Anmelden unter der Begrüßung. */
+        const seite = location.pathname.split('/').pop() || 'index.html';
+        const hero = document.querySelector('.start-page .hero-shell');
+        if (seite === 'index.html' && hero) {
+            karte = document.createElement('section');
+            karte.className = 'kp-sync-card';
+            karte.hidden = true;
+            karte.innerHTML = `
+                <h2>☁️ Handy und PC gleich halten</h2>
+                <p>Melde dich einmal mit deinem Google-Konto an – dann siehst du überall dieselben Personen, Vorräte, Wochenkorb und Einkaufsliste.</p>
+                <button type="button" class="kp-g-btn"><b>G</b>Mit Google anmelden</button>
+                <button type="button" class="kp-sync-later">Nicht jetzt</button>`;
+            karte.querySelector('.kp-g-btn').addEventListener('click', () => anmelden());
+            karte.querySelector('.kp-sync-later').addEventListener('click', () => { schreibenRoh(M_KARTE_WEG, '1'); karte.hidden = true; });
+            hero.insertAdjacentElement('afterend', karte);
+        }
+
+        /* Mehr-Seite: Platz für den Abgleich (Knopf öffnet das Fenster). */
+        const platz = document.getElementById('kpSyncPlatz');
+        if (platz) platz.hidden = false;
+        document.querySelectorAll('.kp-nur-sync').forEach(el => { el.hidden = false; });
+        document.querySelectorAll('[data-kp-sync-oeffnen]').forEach(b => b.addEventListener('click', () => KP.oeffnen()));
+
+        zustandZeigen(zustand);
+    }
+
+    /* ---------- 3. Fenster ---------- */
+
+    let schicht = null;
+    function fenster(html, nichtSchliessbar) {
+        fensterZu();
+        schicht = document.createElement('div');
+        schicht.className = 'kp-sync-layer';
+        schicht.innerHTML = `<div class="kp-sync-sheet" role="dialog" aria-modal="true">${html}</div>`;
+        if (!nichtSchliessbar) {
+            schicht.addEventListener('click', e => { if (e.target === schicht) fensterZu(); });
+        }
+        document.body.appendChild(schicht);
+        const erst = schicht.querySelector('button, input');
+        if (erst) erst.focus();
+        return schicht;
+    }
+    function fensterZu() { if (schicht) { schicht.remove(); schicht = null; } }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && schicht && !schicht.dataset.fest) fensterZu(); });
+
+    function zeitText(ms) {
+        if (!ms) return 'noch nicht';
+        const s = Math.round((Date.now() - ms) / 1000);
+        if (s < 60) return 'gerade eben';
+        if (s < 3600) return `vor ${Math.round(s / 60)} Min.`;
+        const d = new Date(ms);
+        return d.toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+    }
+
+    KP.oeffnen = function () {
+        if (!fb) {
+            fenster(`<h2>☁️ Einen Moment …</h2><p>Die Verbindung wird gerade aufgebaut.</p><button type="button" class="kp-opt kp-mitte" data-zu>OK</button>`);
+            schicht.querySelector('[data-zu]').onclick = fensterZu;
+            return;
+        }
+        if (!KP.angemeldet) {
+            fenster(`
+                <h2>☁️ Handy und PC gleich halten</h2>
+                <p>Melde dich auf jedem Gerät mit <b>demselben</b> Google-Konto an. Dann siehst du überall dieselben Daten.</p>
+                <button type="button" class="kp-g-btn" data-an><b>G</b>Mit Google anmelden</button>
+                <p class="kp-klein" style="margin-top:16px">Jemand hat dich eingeladen?</p>
+                <button type="button" class="kp-link" data-code>Einladungscode eingeben</button>
+                <p class="kp-fehltext" data-fehler hidden></p>`);
+            schicht.querySelector('[data-an]').onclick = () => anmelden();
+            schicht.querySelector('[data-code]').onclick = () => codeEingeben();
+            return;
+        }
+        const name = (nutzer && (nutzer.displayName || nutzer.email)) || 'dir';
+        const mitglieder = (haushaltDaten && haushaltDaten.mitglieder || []).length;
+        fenster(`
+            <h2>☁️ ${zustand === 'fehler' ? 'Gerade offline' : 'Abgeglichen'}</h2>
+            <p>Angemeldet als <b>${esc(name)}</b><br>Zuletzt abgeglichen: ${esc(zeitText(Number(lesen(M_ZULETZT))))}</p>
+            <p class="kp-klein">${zustand === 'fehler'
+                ? 'Deine Änderungen bleiben auf diesem Gerät gespeichert und werden nachgeschickt, sobald wieder Internet da ist.'
+                : 'Änderungen auf anderen Geräten erscheinen hier automatisch – und umgekehrt.'}
+                ${mitglieder > 1 ? `<br>In diesem Haushalt: ${mitglieder} Konten.` : ''}</p>
+            <button type="button" class="kp-opt kp-mitte kp-haupt" data-zu>Fertig</button>
+            <button type="button" class="kp-opt kp-mitte" data-einladen>Jemanden einladen<small>z. B. deinen Mann – er sieht dann dieselben Daten</small></button>
+            <button type="button" class="kp-link" data-code>Einladungscode eingeben</button>
+            <button type="button" class="kp-link" data-ab>Abmelden</button>`);
+        schicht.querySelector('[data-zu]').onclick = fensterZu;
+        schicht.querySelector('[data-einladen]').onclick = () => einladen();
+        schicht.querySelector('[data-code]').onclick = () => codeEingeben();
+        schicht.querySelector('[data-ab]').onclick = () => abmelden();
+    };
+
+    function fehlerZeigen(text) {
+        const el = schicht && schicht.querySelector('[data-fehler]');
+        if (el) { el.textContent = text; el.hidden = false; } else {
+            fenster(`<h2>Hoppla</h2><p>${esc(text)}</p><button type="button" class="kp-opt kp-mitte" data-zu>OK</button>`);
+            schicht.querySelector('[data-zu]').onclick = fensterZu;
+        }
+    }
+
+    function anmeldeFehlerText(e) {
+        const c = e && e.code || '';
+        if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return '';
+        if (c === 'auth/unauthorized-domain') return 'Diese Seite ist in Firebase noch nicht freigegeben (Authentication → Einstellungen → Autorisierte Domains).';
+        if (c === 'auth/network-request-failed') return 'Keine Internetverbindung. Versuch es gleich noch einmal.';
+        return 'Die Anmeldung hat nicht geklappt. Versuch es bitte noch einmal.';
+    }
+
+    /* ---------- 4. Firebase laden ---------- */
+
+    let fb = null, auth = null, db = null, nutzer = null;
+    let haushaltId = null, haushaltRef = null, haushaltDaten = null, abmeldenListener = null;
+    let codeNachAnmeldung = null;
+
+    function skript(src) {
+        return new Promise((ok, fehl) => {
+            const s = document.createElement('script');
+            s.src = src; s.async = false;
+            s.onload = ok; s.onerror = () => fehl(new Error('laden: ' + src));
+            document.head.appendChild(s);
+        });
+    }
+
+    async function firebaseLaden() {
+        if (!window.firebase) {
+            const b = `https://www.gstatic.com/firebasejs/${SDK_VERSION}/`;
+            await skript(b + 'firebase-app-compat.js');
+            await Promise.all([skript(b + 'firebase-auth-compat.js'), skript(b + 'firebase-firestore-compat.js')]);
+        }
+        fb = window.firebase;
+        if (!fb.apps.length) fb.initializeApp(config);
+        auth = fb.auth();
+        db = fb.firestore();
+        if (window.KP_FIREBASE_EMU_TEST) { // nur für automatische Tests
+            auth.useEmulator('http://127.0.0.1:9099');
+            db.useEmulator('127.0.0.1', 8080);
+        }
+        try { await auth.setPersistence(fb.auth.Auth.Persistence.LOCAL); } catch (e) { /* egal */ }
+        try { await auth.getRedirectResult(); } catch (e) { /* egal */ }
+        auth.onAuthStateChanged(nutzerGeaendert);
+    }
+
+    async function anmelden() {
+        if (!auth) return KP.oeffnen();
+        const provider = new fb.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        try {
+            await auth.signInWithPopup(provider);
+        } catch (e) {
+            if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) {
+                try { await auth.signInWithRedirect(provider); return; } catch (e2) { e = e2; }
+            }
+            const t = anmeldeFehlerText(e);
+            if (t) fehlerZeigen(t);
+        }
+    }
+
+    async function abmelden() {
+        fensterZu();
+        trennen();
+        loeschenRoh(M_HAUSHALT);
+        try { await auth.signOut(); } catch (e) { /* egal */ }
+    }
+
+    function trennen() {
+        if (abmeldenListener) { abmeldenListener(); abmeldenListener = null; }
+        haushaltId = null; haushaltRef = null; haushaltDaten = null; senden = null;
+    }
+
+    /* ---------- 5. Haushalt finden oder anlegen ---------- */
+
+    async function nutzerGeaendert(u) {
+        trennen();
+        nutzer = u || null;
+        KP.angemeldet = !!u;
+        if (!u) { zustandZeigen('aus'); return; }
+        zustandZeigen('wartet');
+        try {
+            if (codeNachAnmeldung) {
+                const c = codeNachAnmeldung; codeNachAnmeldung = null;
+                await beitreten(c);
+                return;
+            }
+            const nRef = db.collection('nutzer').doc(u.uid);
+            const n = await nRef.get();
+            let hid = n.exists && n.data().haushalt;
+            if (!hid) {
+                hid = u.uid;
+                const hRef = db.collection('haushalte').doc(hid);
+                const h = await hRef.get().catch(() => null);
+                if (!h || !h.exists) {
+                    await hRef.set({
+                        mitglieder: [u.uid],
+                        daten: lokaleDaten(),
+                        angelegt: fb.firestore.FieldValue.serverTimestamp(),
+                        geaendert: fb.firestore.FieldValue.serverTimestamp()
+                    });
+                    schreibenRoh(M_HAUSHALT, hid);
+                    offen.clear(); offeneSpeichern(offen);
+                }
+                await nRef.set({ haushalt: hid }, { merge: true });
+            }
+            await verbinden(hid);
+        } catch (e) {
+            console.warn('Küchenpilot-Abgleich:', e);
+            zustandZeigen('fehler');
+        }
+    }
+
+    /* Erstes Mal auf diesem Gerät: Daten vergleichen und ggf. fragen. */
+    async function verbinden(hid) {
+        const ref = db.collection('haushalte').doc(hid);
+        wurdeGeaendert = false;
+        if (lesen(M_HAUSHALT) !== hid) {
+            const snap = await ref.get();
+            const cloud = (snap.exists && snap.data().daten) || {};
+            const lokal = lokaleDaten();
+            const cloudLeer = !Object.keys(cloud).length;
+            const lokalLeer = !Object.keys(lokal).length;
+            if (cloudLeer && !lokalLeer) {
+                await ref.update({ daten: lokal, geaendert: fb.firestore.FieldValue.serverTimestamp() });
+            } else if (!cloudLeer && !lokalLeer && !gleich(cloud, lokal)) {
+                const wahl = await fragen();
+                if (wahl === 'geraet') {
+                    await sichern(ref, cloud, 'Konto, ersetzt durch ein Gerät');
+                    await ref.update({ daten: lokal, geaendert: fb.firestore.FieldValue.serverTimestamp() });
+                } else {
+                    await sichern(ref, lokal, 'Gerät, ersetzt durch das Konto');
+                    uebernehmen(cloud);
+                }
+            } else if (!cloudLeer) {
+                uebernehmen(cloud);
+            }
+            offen.clear(); offeneSpeichern(offen);
+            schreibenRoh(M_HAUSHALT, hid);
+            schreibenRoh(M_ZULETZT, String(Date.now()));
+            if (wurdeGeaendert) { neuLaden(true); return; }
+        }
+        haushaltId = hid;
+        haushaltRef = ref;
+        lauschen();
+    }
+
+    function fragen() {
+        return new Promise(ok => {
+            const s = fenster(`
+                <h2>Welche Daten behalten?</h2>
+                <p>Auf diesem Gerät und in deinem Konto sind schon Daten gespeichert.</p>
+                <button type="button" class="kp-opt kp-haupt" data-w="konto">Die aus meinem Konto<small>z. B. alles, was du auf dem anderen Gerät eingetragen hast</small></button>
+                <button type="button" class="kp-opt" data-w="geraet">Die von diesem Gerät<small>ersetzt die Daten im Konto</small></button>
+                <p class="kp-klein" style="margin-top:12px">Die andere Version wird vorher als Sicherung abgelegt.</p>`, true);
+            s.dataset.fest = '1';
+            s.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { fensterZu(); ok(b.dataset.w); });
+        });
+    }
+
+    async function sichern(ref, daten, quelle) {
+        if (!daten || !Object.keys(daten).length) return;
+        try {
+            await ref.collection('sicherungen').add({
+                daten: daten, quelle: quelle,
+                zeit: fb.firestore.FieldValue.serverTimestamp(),
+                von: nutzer ? nutzer.uid : null
+            });
+        } catch (e) { console.warn('Sicherung fehlgeschlagen', e); }
+        /* Zusätzlich eine Kopie auf diesem Gerät, falls etwas schiefgeht. */
+        try { schreibenRoh(META + 'sicherung', JSON.stringify({ zeit: Date.now(), quelle: quelle, daten: daten })); } catch (e) { /* zu groß */ }
+    }
+
+    /* Cloud-Stand in den Browser schreiben. */
+    let wurdeGeaendert = false;
+    function uebernehmen(cloud, ausser) {
+        const lokal = lokaleDaten();
+        Object.keys(cloud).forEach(k => {
+            if (!k.startsWith(PREFIX) || (ausser && ausser.has(k))) return;
+            if (typeof cloud[k] === 'string' && lokal[k] !== cloud[k]) { schreibenRoh(k, cloud[k]); wurdeGeaendert = true; }
+        });
+        Object.keys(lokal).forEach(k => {
+            if (ausser && ausser.has(k)) return;
+            if (!(k in cloud)) { loeschenRoh(k); wurdeGeaendert = true; }
+        });
+    }
+
+    /* ---------- 6. Laufender Abgleich ---------- */
+
+    let sendeTimer = null;
+    function sendenPlanen() {
+        clearTimeout(sendeTimer);
+        zustandZeigen('wartet');
+        sendeTimer = setTimeout(jetztSenden, 700);
+    }
+    async function jetztSenden() {
+        if (!haushaltRef || !offen.size) return;
+        const ref = haushaltRef;
+        const gesendet = {};
+        const upd = { geaendert: fb.firestore.FieldValue.serverTimestamp() };
+        [...offen].forEach(k => {
+            const v = lesen(k);
+            gesendet[k] = v;
+            upd['daten.' + k] = v === null ? fb.firestore.FieldValue.delete() : v;
+        });
+        try {
+            await ref.update(upd);
+            Object.keys(gesendet).forEach(k => { if (lesen(k) === gesendet[k]) offen.delete(k); });
+            /* Falls währenddessen wieder etwas geändert wurde, steht es noch in "offen". */
+            offeneSpeichern(offen);
+            schreibenRoh(M_ZULETZT, String(Date.now()));
+            zustandZeigen(offen.size ? 'wartet' : 'ok');
+            if (offen.size) sendenPlanen();
+        } catch (e) {
+            console.warn('Küchenpilot-Abgleich: senden', e);
+            zustandZeigen('fehler');
+            setTimeout(() => { if (haushaltRef === ref) sendenPlanen(); }, 15000);
+        }
+    }
+
+    function lauschen() {
+        let erstes = true;
+        senden = sendenPlanen;
+        abmeldenListener = haushaltRef.onSnapshot(snap => {
+            if (!snap.exists) return;
+            haushaltDaten = snap.data();
+            if (snap.metadata.hasPendingWrites) return;
+            wurdeGeaendert = false;
+            /* Was hier noch nicht gesendet ist, hat Vorrang. */
+            uebernehmen(haushaltDaten.daten || {}, offen);
+            if (!snap.metadata.fromCache) schreibenRoh(M_ZULETZT, String(Date.now()));
+            if (wurdeGeaendert) neuLaden(erstes);
+            erstes = false;
+            if (!offen.size) zustandZeigen(snap.metadata.fromCache ? zustand : 'ok');
+        }, e => {
+            console.warn('Küchenpilot-Abgleich: lauschen', e);
+            zustandZeigen('fehler');
+        });
+        if (offen.size) sendenPlanen(); else zustandZeigen('ok');
+    }
+
+    /* Neue Daten von einem anderen Gerät: Seite neu laden – aber nicht mitten im Tippen. */
+    function neuLaden(sofort) {
+        const el = document.activeElement;
+        const tippt = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+        const offenesFenster = document.querySelector('dialog[open], .kp-sync-layer, .kp-menu-layer:not([hidden])');
+        if (sofort || (!tippt && !offenesFenster)) {
+            try { sessionStorage.setItem(M_SCROLL, String(window.scrollY || 0)); } catch (e) { /* egal */ }
+            location.reload();
+            return;
+        }
+        if (document.querySelector('.kp-sync-banner')) return;
+        const b = document.createElement('div');
+        b.className = 'kp-sync-banner';
+        b.innerHTML = '<span>Neue Daten vom anderen Gerät sind da.</span><button type="button">Anzeigen</button>';
+        b.querySelector('button').onclick = () => { try { sessionStorage.setItem(M_SCROLL, String(window.scrollY || 0)); } catch (e) {} location.reload(); };
+        document.body.appendChild(b);
+    }
+
+    /* ---------- 7. Einladen und beitreten ---------- */
+
+    const ZEICHEN = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    function neuerCode() {
+        const a = new Uint32Array(6);
+        crypto.getRandomValues(a);
+        return [...a].map(n => ZEICHEN[n % ZEICHEN.length]).join('');
+    }
+
+    async function einladen() {
+        if (!haushaltId) return;
+        fenster('<h2>Jemanden einladen</h2><p>Einen Moment …</p>');
+        try {
+            const code = neuerCode();
+            await db.collection('einladungen').doc(code).set({
+                haushalt: haushaltId,
+                von: nutzer.uid,
+                ablauf: fb.firestore.Timestamp.fromMillis(Date.now() + 48 * 3600 * 1000)
+            });
+            fenster(`
+                <h2>Jemanden einladen</h2>
+                <p>Die andere Person öffnet den Küchenpilot, tippt oben auf die Wolke ☁️ und dann auf <b>„Einladungscode eingeben“</b>:</p>
+                <div class="kp-code">${code}</div>
+                <p class="kp-klein">Der Code gilt 2 Tage. Danach sieht die Person dieselben Daten wie du. Kinder ohne eigenes Handy brauchen keinen Code – sie sind einfach Personen in der App.</p>
+                <button type="button" class="kp-opt kp-mitte kp-haupt" data-zu>Fertig</button>`);
+            schicht.querySelector('[data-zu]').onclick = fensterZu;
+        } catch (e) {
+            console.warn(e);
+            fehlerZeigen('Der Code konnte gerade nicht erstellt werden. Ist Internet da?');
+        }
+    }
+
+    function codeEingeben() {
+        fenster(`
+            <h2>Einladungscode eingeben</h2>
+            <p>Gib den Code ein, den du bekommen hast. Danach siehst du dieselben Daten wie die Person, die dich eingeladen hat.</p>
+            <input class="kp-code-input" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Einladungscode">
+            <p class="kp-fehltext" data-fehler hidden></p>
+            <button type="button" class="kp-opt kp-mitte kp-haupt" data-ok>${KP.angemeldet ? 'Beitreten' : 'Weiter zur Google-Anmeldung'}</button>
+            <button type="button" class="kp-link" data-zu>Abbrechen</button>`);
+        const inp = schicht.querySelector('input');
+        schicht.querySelector('[data-zu]').onclick = fensterZu;
+        schicht.querySelector('[data-ok]').onclick = async () => {
+            const code = inp.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+            if (code.length !== 6) { fehlerZeigen('Der Code hat 6 Zeichen.'); return; }
+            if (KP.angemeldet) { await beitreten(code); return; }
+            codeNachAnmeldung = code;
+            schreibenRoh(M_CODE, code);
+            await anmelden();
+        };
+    }
+
+    async function beitreten(code) {
+        loeschenRoh(M_CODE);
+        try {
+            const e = await db.collection('einladungen').doc(code).get();
+            if (!e.exists || e.data().ablauf.toMillis() < Date.now()) {
+                fehlerZeigen('Diesen Code kenne ich nicht oder er ist abgelaufen. Lass dir bitte einen neuen geben.');
+                if (!haushaltId) nutzerGeaendert(nutzer);
+                return;
+            }
+            const hid = e.data().haushalt;
+            const ref = db.collection('haushalte').doc(hid);
+            await ref.update({
+                mitglieder: fb.firestore.FieldValue.arrayUnion(nutzer.uid),
+                einladung: code
+            });
+            await db.collection('nutzer').doc(nutzer.uid).set({ haushalt: hid }, { merge: true });
+            const lokal = lokaleDaten();
+            await sichern(ref, lokal, 'Gerät vor dem Beitritt');
+            const snap = await ref.get();
+            trennen();
+            wurdeGeaendert = false;
+            uebernehmen((snap.data() && snap.data().daten) || {});
+            offen.clear(); offeneSpeichern(offen);
+            schreibenRoh(M_HAUSHALT, hid);
+            schreibenRoh(M_ZULETZT, String(Date.now()));
+            fenster(`<h2>🎉 Geschafft</h2><p>Du bist jetzt im selben Haushalt und siehst dieselben Daten.</p><button type="button" class="kp-opt kp-mitte kp-haupt" data-zu>Los geht's</button>`);
+            schicht.querySelector('[data-zu]').onclick = () => { fensterZu(); location.reload(); };
+        } catch (err) {
+            console.warn(err);
+            fehlerZeigen('Das Beitreten hat nicht geklappt. Prüf bitte den Code und das Internet.');
+            if (!haushaltId) nutzerGeaendert(nutzer);
+        }
+    }
+
+    /* ---------- Start ---------- */
+
+    /* Nach Weiterleitung (Anmeldung per Redirect) den gemerkten Code wieder aufnehmen. */
+    if (lesen(M_CODE)) codeNachAnmeldung = lesen(M_CODE);
+
+    function start() {
+        oberflaecheBauen();
+        firebaseLaden().catch(e => { console.warn('Küchenpilot-Abgleich: Firebase nicht erreichbar', e); zustandZeigen('fehler'); });
+    }
+    /* Nach menue.js starten, damit der ↻-Knopf schon da ist. */
+    if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
+})();
