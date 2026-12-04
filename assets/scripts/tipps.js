@@ -48,7 +48,7 @@
             ]
         },
         'rezept-bearbeiten.html': {
-            kopf: 'Nur der Name muss rein. Rezept im Internet gefunden? Text kopieren und bei „Rezepttext einfügen“ einfügen.',
+            kopf: 'Trag Zutaten und Schritte ein. Rezept auf einer Webseite gefunden? Text dort kopieren und bei „Rezepttext einfügen“ hineinkleben, die App sortiert ihn selbst.',
             anker: 'eigene-rezepte'
         },
         'einkauf.html': {
