@@ -151,6 +151,17 @@
             background: #fff; border: 1px solid #ddd; font-family: Arial, sans-serif; font-weight: 700; color: #4285F4;
         }
 
+        .kp-mail-btn {
+            display: block; margin: 12px auto 0; padding: 8px 16px; border: 0; background: none; color: #df8f12;
+            font-family: "Architects Daughter", sans-serif; font-size: 1.15rem; font-weight: 600; cursor: pointer;
+            text-decoration: underline; text-underline-offset: 4px;
+        }
+        .kp-feld { display: block; margin: 0 0 12px; text-align: left; font-family: Comfortaa, sans-serif; font-size: 0.9rem; color: #555; }
+        .kp-feld input {
+            display: block; width: 100%; margin-top: 4px; padding: 12px 14px; border: 2px solid rgba(245, 166, 35, 0.6);
+            border-radius: 14px; font-family: Comfortaa, sans-serif; font-size: 1rem; color: #333; background: #fff;
+        }
+        .kp-feld input:focus { outline: 3px solid rgba(245, 166, 35, 0.35); border-color: #f5a623; }
         .kp-sync-layer {
             position: fixed; inset: 0; z-index: 2000; background: rgba(51, 36, 10, 0.45);
             display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto;
@@ -247,10 +258,12 @@
             karte.hidden = true;
             karte.innerHTML = `
                 <h2>☁️ Handy und PC gleich halten</h2>
-                <p>Melde dich einmal mit deinem Google-Konto an – dann siehst du überall dieselben Personen, Vorräte, Wochenkorb und Einkaufsliste.</p>
+                <p>Melde dich einmal an – dann siehst du auf Handy und PC dieselben Personen, Vorräte, Wochenkorb und Einkaufsliste.</p>
                 <button type="button" class="kp-g-btn"><b>G</b>Mit Google anmelden</button>
+                <button type="button" class="kp-mail-btn">✉️ Mit E-Mail anmelden</button>
                 <button type="button" class="kp-sync-later">Nicht jetzt</button>`;
             karte.querySelector('.kp-g-btn').addEventListener('click', () => anmelden());
+            karte.querySelector('.kp-mail-btn').addEventListener('click', () => mailFenster('an'));
             karte.querySelector('.kp-sync-later').addEventListener('click', () => { schreibenRoh(M_KARTE_WEG, '1'); karte.hidden = true; });
             hero.insertAdjacentElement('afterend', karte);
         }
@@ -301,13 +314,16 @@
         if (!KP.angemeldet) {
             fenster(`
                 <h2>☁️ Handy und PC gleich halten</h2>
-                <p>Melde dich auf jedem Gerät mit <b>demselben</b> Google-Konto an. Dann siehst du überall dieselben Daten.</p>
+                <p>${codeNachAnmeldung ? 'Melde dich jetzt an, danach trittst du dem Haushalt bei.' : 'Melde dich auf jedem Gerät mit <b>demselben</b> Konto an. Dann siehst du überall dieselben Daten.'}</p>
                 <button type="button" class="kp-g-btn" data-an><b>G</b>Mit Google anmelden</button>
-                <p class="kp-klein" style="margin-top:16px">Jemand hat dich eingeladen?</p>
-                <button type="button" class="kp-link" data-code>Einladungscode eingeben</button>
+                <button type="button" class="kp-mail-btn" data-mail>✉️ Mit E-Mail anmelden</button>
+                ${codeNachAnmeldung ? '' : `<p class="kp-klein" style="margin-top:16px">Jemand hat dich eingeladen?</p>
+                <button type="button" class="kp-link" data-code>Einladungscode eingeben</button>`}
                 <p class="kp-fehltext" data-fehler hidden></p>`);
             schicht.querySelector('[data-an]').onclick = () => anmelden();
-            schicht.querySelector('[data-code]').onclick = () => codeEingeben();
+            schicht.querySelector('[data-mail]').onclick = () => mailFenster('an');
+            const c = schicht.querySelector('[data-code]');
+            if (c) c.onclick = () => codeEingeben();
             return;
         }
         const name = (nutzer && (nutzer.displayName || nutzer.email)) || 'dir';
@@ -342,6 +358,13 @@
         if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return '';
         if (c === 'auth/unauthorized-domain') return 'Diese Seite ist in Firebase noch nicht freigegeben (Authentication → Einstellungen → Autorisierte Domains).';
         if (c === 'auth/network-request-failed') return 'Keine Internetverbindung. Versuch es gleich noch einmal.';
+        if (c === 'auth/invalid-email') return 'Diese E-Mail-Adresse sieht nicht richtig aus.';
+        if (c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-login-credentials')
+            return 'E-Mail oder Passwort stimmt nicht. Noch kein Konto? Dann unten „Neu hier? Konto anlegen“.';
+        if (c === 'auth/email-already-in-use') return 'Für diese E-Mail gibt es schon ein Konto. Melde dich einfach an.';
+        if (c === 'auth/weak-password') return 'Das Passwort braucht mindestens 6 Zeichen.';
+        if (c === 'auth/too-many-requests') return 'Zu viele Versuche. Warte bitte ein paar Minuten.';
+        if (c === 'auth/operation-not-allowed') return 'Diese Anmeldeart ist in Firebase noch nicht eingeschaltet.';
         return 'Die Anmeldung hat nicht geklappt. Versuch es bitte noch einmal.';
     }
 
@@ -369,6 +392,7 @@
         fb = window.firebase;
         if (!fb.apps.length) fb.initializeApp(config);
         auth = fb.auth();
+        auth.languageCode = 'de';
         db = fb.firestore();
         if (window.KP_FIREBASE_EMU_TEST) { // nur für automatische Tests
             auth.useEmulator('http://127.0.0.1:9099');
@@ -392,6 +416,55 @@
             const t = anmeldeFehlerText(e);
             if (t) fehlerZeigen(t);
         }
+    }
+
+    /* Anmelden mit E-Mail und Passwort (für alle ohne Google-Konto). modus: an | neu | vergessen */
+    function mailFenster(modus, mailVorher) {
+        if (!auth) return KP.oeffnen();
+        const titel = modus === 'neu' ? 'Konto anlegen' : modus === 'vergessen' ? 'Passwort vergessen' : 'Mit E-Mail anmelden';
+        const knopf = modus === 'neu' ? 'Konto anlegen' : modus === 'vergessen' ? 'Link zum Zurücksetzen schicken' : 'Anmelden';
+        fenster(`
+            <h2>${titel}</h2>
+            ${modus === 'vergessen' ? '<p>Du bekommst eine E-Mail mit einem Link, über den du ein neues Passwort festlegst.</p>' : ''}
+            ${modus === 'neu' ? '<p>Nimm auf jedem Gerät dieselbe E-Mail und dasselbe Passwort.</p>' : ''}
+            <form data-form novalidate>
+                <label class="kp-feld">E-Mail<input type="email" name="mail" autocomplete="email" inputmode="email" required></label>
+                ${modus === 'vergessen' ? '' : `<label class="kp-feld">Passwort${modus === 'neu' ? ' (mind. 6 Zeichen)' : ''}<input type="password" name="pw" autocomplete="${modus === 'neu' ? 'new-password' : 'current-password'}" required></label>`}
+                <p class="kp-fehltext" data-fehler hidden></p>
+                <button type="submit" class="kp-opt kp-mitte kp-haupt">${knopf}</button>
+            </form>
+            ${modus === 'an' ? '<button type="button" class="kp-link" data-neu>Neu hier? Konto anlegen</button><br><button type="button" class="kp-link" data-vergessen>Passwort vergessen?</button>' : ''}
+            ${modus !== 'an' ? '<button type="button" class="kp-link" data-an>Zurück zur Anmeldung</button>' : ''}
+            <br><button type="button" class="kp-link" data-zu>Abbrechen</button>`);
+        const f = schicht.querySelector('[data-form]');
+        if (mailVorher) f.mail.value = mailVorher;
+        f.mail.focus();
+        const mail = () => f.mail.value.trim();
+        const weiter = (m) => () => mailFenster(m, mail());
+        schicht.querySelector('[data-zu]').onclick = fensterZu;
+        const n = schicht.querySelector('[data-neu]'); if (n) n.onclick = weiter('neu');
+        const v = schicht.querySelector('[data-vergessen]'); if (v) v.onclick = weiter('vergessen');
+        const a = schicht.querySelector('[data-an]'); if (a) a.onclick = weiter('an');
+        f.addEventListener('submit', async ev => {
+            ev.preventDefault();
+            const knopfEl = f.querySelector('button[type=submit]');
+            if (!mail()) { fehlerZeigen('Bitte gib deine E-Mail-Adresse ein.'); return; }
+            knopfEl.disabled = true;
+            try {
+                if (modus === 'vergessen') {
+                    await auth.sendPasswordResetEmail(mail());
+                    fenster(`<h2>📬 Schau in dein Postfach</h2><p>Falls es für <b>${esc(mail())}</b> ein Konto gibt, ist jetzt eine E-Mail unterwegs. Schau auch im Spam-Ordner nach.</p><button type="button" class="kp-opt kp-mitte kp-haupt" data-an>Zurück zur Anmeldung</button>`);
+                    schicht.querySelector('[data-an]').onclick = () => mailFenster('an', mail());
+                    return;
+                }
+                if (modus === 'neu') await auth.createUserWithEmailAndPassword(mail(), f.pw.value);
+                else await auth.signInWithEmailAndPassword(mail(), f.pw.value);
+                fensterZu();
+            } catch (e) {
+                knopfEl.disabled = false;
+                fehlerZeigen(anmeldeFehlerText(e) || 'Das hat nicht geklappt. Versuch es bitte noch einmal.');
+            }
+        });
     }
 
     async function abmelden() {
@@ -630,7 +703,7 @@
             <p>Gib den Code ein, den du bekommen hast. Danach siehst du dieselben Daten wie die Person, die dich eingeladen hat.</p>
             <input class="kp-code-input" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Einladungscode">
             <p class="kp-fehltext" data-fehler hidden></p>
-            <button type="button" class="kp-opt kp-mitte kp-haupt" data-ok>${KP.angemeldet ? 'Beitreten' : 'Weiter zur Google-Anmeldung'}</button>
+            <button type="button" class="kp-opt kp-mitte kp-haupt" data-ok>${KP.angemeldet ? 'Beitreten' : 'Weiter zur Anmeldung'}</button>
             <button type="button" class="kp-link" data-zu>Abbrechen</button>`);
         const inp = schicht.querySelector('input');
         schicht.querySelector('[data-zu]').onclick = fensterZu;
@@ -640,7 +713,7 @@
             if (KP.angemeldet) { await beitreten(code); return; }
             codeNachAnmeldung = code;
             schreibenRoh(M_CODE, code);
-            await anmelden();
+            KP.oeffnen();
         };
     }
 
