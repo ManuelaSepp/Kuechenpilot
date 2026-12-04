@@ -36,7 +36,7 @@
             anker: 'heute'
         },
         'wochenkorb.html': {
-            kopf: 'Tipp bei einem Tag auf „+ Rezept hinzufügen“. Wer an dem Tag nicht mitisst, tippst du unter dem Gericht weg.',
+            kopf: 'Plane hier deine Woche: Bei jedem Tag kannst du mit „+ Rezept hinzufügen“ ein Gericht auswählen. Isst jemand an dem Tag nicht mit? Dann tipp unter dem Gericht auf seinen Namen.',
             anker: 'wochenkorb'
         },
         'rezepte.html': {
