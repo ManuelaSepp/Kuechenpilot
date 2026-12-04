@@ -1,0 +1,62 @@
+rules_version = '2';
+
+// Regeln für den Abgleich im Küchenpilot (assets/scripts/sync.js).
+// In der Firebase-Konsole unter Firestore → Regeln komplett einfügen und "Veröffentlichen".
+//
+// - nutzer/{uid}: merkt sich, zu welchem Haushalt ein Google-Konto gehört. Nur das Konto selbst.
+// - haushalte/{id}: die Daten eines Haushalts. Nur Mitglieder dürfen lesen und schreiben.
+// - einladungen/{code}: kurze Codes, mit denen man einem Haushalt beitritt (2 Tage gültig).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function angemeldet() {
+      return request.auth != null;
+    }
+
+    function haushalt(id) {
+      return get(/databases/$(database)/documents/haushalte/$(id)).data;
+    }
+
+    match /nutzer/{uid} {
+      allow read, write: if angemeldet() && request.auth.uid == uid;
+    }
+
+    match /haushalte/{hid} {
+      allow read: if angemeldet() && request.auth.uid in resource.data.mitglieder;
+
+      // Eigenen Haushalt anlegen: die ID ist die eigene Konto-ID, einziges Mitglied ist man selbst.
+      allow create: if angemeldet()
+        && hid == request.auth.uid
+        && request.resource.data.mitglieder == [request.auth.uid];
+
+      // Mitglieder dürfen ändern (aber die Mitgliederliste nur ergänzen).
+      // Nicht-Mitglieder dürfen sich nur selbst eintragen, mit gültigem Einladungscode.
+      allow update: if angemeldet() && (
+        (request.auth.uid in resource.data.mitglieder
+          && request.resource.data.mitglieder.hasAll(resource.data.mitglieder))
+        ||
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mitglieder', 'einladung'])
+          && request.resource.data.mitglieder.hasAll(resource.data.mitglieder)
+          && request.resource.data.mitglieder.removeAll(resource.data.mitglieder) == [request.auth.uid]
+          && get(/databases/$(database)/documents/einladungen/$(request.resource.data.einladung)).data.haushalt == hid
+          && get(/databases/$(database)/documents/einladungen/$(request.resource.data.einladung)).data.ablauf > request.time)
+      );
+
+      allow delete: if false;
+
+      match /sicherungen/{sid} {
+        allow read, create: if angemeldet() && request.auth.uid in haushalt(hid).mitglieder;
+        allow update, delete: if false;
+      }
+    }
+
+    match /einladungen/{code} {
+      // Einen bekannten Code nachschlagen (nicht alle auflisten).
+      allow get: if angemeldet();
+      allow create: if angemeldet()
+        && request.resource.data.von == request.auth.uid
+        && request.auth.uid in haushalt(request.resource.data.haushalt).mitglieder;
+      allow update, delete: if false;
+    }
+  }
+}

@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
     <meta charset="UTF-8">
+    <script src="assets/scripts/sync.js?v=3"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Küchenpilot - Mehr</title>
     <style>
@@ -352,6 +353,14 @@
                 </ul>
             </section>
 
+            <section class="sheet" id="kpSyncPlatz" aria-label="Handy und PC abgleichen" hidden>
+                <h2>☁️ Handy und PC abgleichen</h2>
+                <p>Mit deinem Google-Konto siehst du auf allen Geräten dieselben Daten. Hier kannst du auch jemanden in deinen Haushalt einladen oder einen Einladungscode eingeben.</p>
+                <div class="actions">
+                    <button class="action-button" type="button" data-kp-sync-oeffnen>Anmeldung und Einladungen</button>
+                </div>
+            </section>
+
             <section class="sheet" aria-label="Deine Daten">
                 <h2>Deine Daten</h2>
                 <p>Alles, was du eingibst, bleibt nur in diesem Browser gespeichert. Mit einer Sicherung nimmst du es auf ein anderes Gerät mit.</p>
@@ -362,7 +371,7 @@
                     <button class="action-button danger" type="button" id="resetButton">Alles zurücksetzen</button>
                 </div>
                 <div class="confirm-box" id="confirmBox" hidden>
-                    <p>Wirklich alles löschen? Personen, Vorrat, Wochenplan, Einkaufsliste, Kalorien und deine eigenen Rezepte sind danach weg.</p>
+                    <p>Wirklich alles löschen? Personen, Vorrat, Wochenplan, Einkaufsliste, Kalorien und deine eigenen Rezepte sind danach weg.<span class="kp-nur-sync" hidden> Wenn du angemeldet bist, auch auf deinen anderen Geräten.</span></p>
                     <div class="actions">
                         <button class="action-button danger" type="button" id="confirmReset">Ja, alles löschen</button>
                         <button class="action-button" type="button" id="cancelReset">Abbrechen</button>
