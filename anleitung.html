@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <script src="assets/scripts/sync.js?v=3"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Küchenpilot - Anleitung &amp; Tipps</title>
+    <style>
+        @font-face {
+            font-family: "Architects Daughter";
+            src: url("fonts/ArchitectsDaughter-Regular.ttf") format("truetype");
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        :root {
+            --sand: #fff7ea;
+            --card: #fffdf8;
+            --orange: #f5a623;
+            --orange-dark: #df8f12;
+            --orange-soft: rgba(245, 166, 35, 0.12);
+            --line: rgba(245, 166, 35, 0.28);
+            --text: #333333;
+            --muted: #555555;
+            --shadow: 0 16px 36px rgba(166, 112, 34, 0.16);
+            --shadow-small: 0 10px 22px rgba(166, 112, 34, 0.12);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 24px;
+            font-family: "Architects Daughter", sans-serif;
+            background: var(--sand);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            color: var(--text);
+        }
+
+        .start-page { position: relative; }
+
+        .welcome-card,
+        .pilot-card,
+        .sheet {
+            background: var(--card);
+            border: 2px solid rgba(245, 166, 35, 0.42);
+            box-shadow: var(--shadow);
+        }
+
+        .welcome-card { position: relative; z-index: 3; }
+
+        .pilot-card {
+            position: absolute;
+            z-index: 2;
+            pointer-events: none;
+            border-radius: 28px;
+            overflow: hidden;
+        }
+
+        .pilot-mobile { display: none; }
+
+        h1 {
+            margin: 0 0 18px;
+            text-align: center;
+            line-height: 1.08;
+            font-weight: 600;
+        }
+
+        h1 span { color: var(--orange); }
+
+        .welcome-card p {
+            margin: 0 auto;
+            max-width: 560px;
+            text-align: center;
+            color: var(--muted);
+            line-height: 1.42;
+        }
+
+        .button-row {
+            margin-top: 22px;
+            display: flex;
+            justify-content: space-between;
+            gap: 18px;
+        }
+
+        .next-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            min-width: 170px;
+            min-height: 56px;
+            padding: 10px 20px;
+            border: 2px solid var(--orange);
+            border-radius: 20px;
+            background: #ffffff;
+            color: var(--orange-dark);
+            font-family: inherit;
+            font-size: 1.18rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: var(--shadow-small);
+            transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+        }
+
+        .next-button:hover,
+        .next-button:focus-visible {
+            background: var(--orange);
+            color: #ffffff;
+            transform: translateY(-2px);
+            outline: none;
+        }
+
+        .arrow { font-size: 1.45rem; line-height: 1; }
+
+        /* ---------- Inhalt ---------- */
+
+        .content {
+            width: min(100%, 922px);
+            margin-top: 28px;
+            display: grid;
+            gap: 16px;
+        }
+
+        .sheet {
+            border-radius: 26px;
+            padding: 22px 26px;
+        }
+
+        .intro h2,
+        .guide summary {
+            font-family: "Architects Daughter", "Comfortaa", sans-serif;
+        }
+
+        .intro h2 {
+            margin: 0 0 8px;
+            color: var(--orange-dark);
+            font-size: 1.5rem;
+        }
+
+        .intro p {
+            margin: 0;
+            font-size: 1.02rem;
+        }
+
+        .guide {
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .guide summary {
+            list-style: none;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 16px 22px;
+            cursor: pointer;
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .guide summary::-webkit-details-marker { display: none; }
+
+        .guide summary img {
+            width: 40px;
+            height: 40px;
+            object-fit: contain;
+            flex: none;
+        }
+
+        .guide summary .emoji {
+            width: 40px;
+            text-align: center;
+            font-size: 1.7rem;
+            flex: none;
+        }
+
+        .guide summary .titel { flex: 1; }
+
+        .guide summary .titel small {
+            display: block;
+            font-family: "Comfortaa", sans-serif;
+            font-size: 0.86rem;
+            font-weight: 400;
+            color: var(--muted);
+        }
+
+        .guide summary::after {
+            content: "+";
+            flex: none;
+            width: 34px;
+            height: 34px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid var(--orange);
+            border-radius: 50%;
+            color: var(--orange-dark);
+            font-family: "Comfortaa", sans-serif;
+            font-size: 1.3rem;
+            line-height: 1;
+        }
+
+        .guide[open] summary::after { content: "–"; }
+
+        .guide[open] summary {
+            border-bottom: 2px dashed var(--line);
+            background: var(--orange-soft);
+        }
+
+        .guide summary:focus-visible { outline: 3px solid rgba(245, 166, 35, 0.45); outline-offset: -3px; }
+
+        .guide .inhalt {
+            padding: 16px 24px 20px;
+            font-size: 1rem;
+        }
+
+        .guide .inhalt p { margin: 0 0 12px; }
+
+        .guide ol,
+        .guide ul {
+            margin: 0 0 12px;
+            padding-left: 22px;
+        }
+
+        .guide li { margin-bottom: 7px; }
+        .guide li::marker { color: var(--orange-dark); font-weight: 700; }
+
+        .guide h3 {
+            margin: 16px 0 6px;
+            font-size: 1.2rem;
+            color: var(--orange-dark);
+        }
+
+        .guide b { color: #2b2b2b; }
+
+        .knopf {
+            display: inline-block;
+            padding: 1px 8px;
+            border: 1.5px solid var(--orange);
+            border-radius: 9px;
+            background: #ffffff;
+            color: var(--orange-dark);
+            font-family: "Architects Daughter", "Comfortaa", sans-serif;
+            font-size: 0.98rem;
+            white-space: nowrap;
+        }
+
+        .tipp {
+            margin: 12px 0 0;
+            padding: 12px 14px;
+            border-left: 4px solid var(--orange);
+            border-radius: 12px;
+            background: var(--orange-soft);
+        }
+
+        .tipp::before {
+            content: "💡 ";
+        }
+
+        .guide .inhalt a { color: var(--orange-dark); font-weight: 600; }
+
+        .hinweis-zeile {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .schalter {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .schalter input {
+            width: 22px;
+            height: 22px;
+            accent-color: var(--orange);
+        }
+
+        .tipps-liste li { margin-bottom: 10px; }
+
+        @media (max-width: 760px) {
+            .pilot-desktop { display: none; }
+            .pilot-mobile { display: block; }
+            .button-row .next-button { width: 100%; }
+            .sheet { padding: 20px 18px; }
+            .guide { padding: 0; }
+            .guide summary { padding: 14px 16px; font-size: 1.22rem; gap: 10px; }
+            .guide summary img, .guide summary .emoji { width: 34px; height: 34px; font-size: 1.45rem; }
+            .guide .inhalt { padding: 14px 16px 18px; }
+        }
+    </style>
+    <link rel="stylesheet" href="assets/styles/responsive-master.css?v=6">
+    <link rel="stylesheet" href="assets/tests/test-ui.css">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/app-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/app-180.png">
+    <meta name="theme-color" content="#f5a623">
+</head>
+<body class="more-page no-next">
+
+    <main class="start-page" aria-label="Küchenpilot Anleitung und Tipps">
+        <div class="hero-shell">
+            <div class="pilot-card pilot-desktop">
+                <img src="assets/figuren/pilot-daumen.png" alt="Küchenpilot mit Daumen hoch">
+            </div>
+
+            <div class="pilot-card pilot-mobile">
+                <img src="assets/figuren/pilot-daumen.png" alt="Küchenpilot mit Daumen hoch">
+            </div>
+
+            <section class="welcome-card">
+                <div class="card-main">
+                    <h1>So fliegt <span>der Pilot.</span></h1>
+                    <p>Die Anleitung für alle, die lieber kochen als Handbücher lesen. Tipp auf ein Thema, dann klappt es auf.</p>
+                </div>
+
+                <div class="button-row">
+                    <button class="next-button" type="button" onclick="history.length > 1 ? history.back() : location.href='index.html'" aria-label="Zurück">
+                        <span class="arrow" aria-hidden="true">←</span>
+                        <span>Zurück</span>
+                    </button>
+                </div>
+            </section>
+        </div>
+
+        <div class="content">
+
+            <section class="sheet intro" id="start">
+                <h2>In drei Schritten startklar</h2>
+                <ol>
+                    <li><b>Personen anlegen:</b> Wer isst bei euch mit? Dann passen Mengen und Ersatz-Zutaten.</li>
+                    <li><b>Vorrat anhaken:</b> Was ist schon da? Das muss nicht auf die Einkaufsliste.</li>
+                    <li><b>Wochenkorb füllen:</b> Rezepte auf die Tage legen – die Einkaufsliste schreibt sich von selbst.</li>
+                </ol>
+                <div class="hinweis-zeile">
+                    <p>Auf jeder Seite gibt es kleine <b>ⓘ</b>-Knöpfe mit einem kurzen Tipp.</p>
+                    <label class="schalter"><input type="checkbox" class="tipps-schalter" checked> ⓘ-Tipps anzeigen</label>
+                </div>
+            </section>
+
+            <details class="sheet guide" id="personen">
+                <summary><img src="assets/icons/klemmbrett.png" alt=""><span class="titel">Personen: Wer isst mit?<small>Namen, Allergien, Gäste</small></span></summary>
+                <div class="inhalt">
+                    <ol>
+                        <li>Öffne <a href="personen.html">Personen</a> und lege jede Person an, die regelmäßig mitisst. Kinder auch – sie brauchen kein eigenes Konto.</li>
+                        <li>Tipp auf einen <b>Namen</b>: Hier trägst du Allergien und Unverträglichkeiten ein (z. B. Laktose, Erdnüsse), die Ernährungsweise (vegetarisch, vegan) und die Portionsgröße.</li>
+                        <li>Mit <span class="knopf">Speichern</span> ist alles gemerkt. Wer nicht mehr mitisst: <span class="knopf">Person entfernen</span>.</li>
+                    </ol>
+                    <p>Wie viele Portionen gekocht werden, ergibt sich aus den angelegten Personen. Du musst nichts zählen.</p>
+                    <h3>Heute isst jemand nicht mit? Besuch kommt?</h3>
+                    <p>Auf Heute, im Wochenkorb und auf der Rezeptseite stehen die Namen als Knöpfe. <b>Tippe auf einen Namen, um ihn abzuwählen.</b> Gäste ohne Namen zählst du mit <span class="knopf">−</span> und <span class="knopf">+</span> dazu. Die Einkaufsliste rechnet automatisch mit.</p>
+                    <h3>Deine Küche</h3>
+                    <p>Unten auf der Personen-Seite sagst du, für wie viele Personen dein <b>Airfryer</b> reicht – oder dass du keinen hast. Dann bekommst du bei Airfryer-Rezepten passende Backofen-Werte dazu.</p>
+                    <p class="tipp">Mag jemand etwas einfach nicht (z. B. Paprika)? Trag es vorerst bei den Unverträglichkeiten ein, dann schlägt der Pilot Ersatz vor.</p>
+                </div>
+            </details>
+
+            <details class="sheet guide" id="rezepte">
+                <summary><img src="assets/icons/kochbesteck.png" alt=""><span class="titel">Rezepte<small>Suchen, umrechnen, Ersatz, kochen</small></span></summary>
+                <div class="inhalt">
+                    <ul>
+                        <li><b>Finden:</b> über die Kategorie-Kacheln oder mit <span class="knopf">🔍 Suchen</span> – auch nach einer Zutat („Was mach ich mit der Zucchini?“).</li>
+                        <li><b>Mengen:</b> Der Pilot rechnet jedes Rezept automatisch auf eure Runde um. Für mehr oder weniger Esser einfach <span class="knopf">−</span> oder <span class="knopf">+</span>. Umgerechnete Mengen in den Schritten sind <b style="color: var(--orange-dark)">orange</b>.</li>
+                        <li><b>Ersatz:</b> Verträgt jemand eine Zutat nicht, steht der Ersatz direkt daneben – meistens mit zwei Vorschlägen zur Auswahl.</li>
+                        <li><b>Kochen:</b> Tipp auf einen Schritt, um ihn abzuhaken. Am Ende <span class="knopf">Gekocht</span>: Die Zutaten werden vom Vorrat abgezogen.</li>
+                        <li><b>Airfryer:</b> Reicht dein Airfryer nicht für alle, stehen die Backofen-Werte in Klammern dabei.</li>
+                        <li><b>Einkaufen:</b> Mit <span class="knopf">Auf die Einkaufsliste</span> landen die Zutaten direkt auf deiner Liste.</li>
+                    </ul>
+                    <p class="tipp">Bei „Tipps vom Küchenpilot“ unten im Rezept steht oft der kleine Trick, der das Gericht rettet.</p>
+                </div>
+            </details>
+
+            <details class="sheet guide" id="eigene-rezepte">
+                <summary><span class="emoji" aria-hidden="true">✍️</span><span class="titel">Eigene Rezepte<small>Omas Klassiker und Funde aus dem Netz</small></span></summary>
+                <div class="inhalt">
+                    <ol>
+                        <li>Auf <a href="rezepte.html">Rezepte</a> oben auf <span class="knopf">+ Eigenes Rezept</span> tippen.</li>
+                        <li>Nur der <b>Name</b> ist Pflicht. Zutaten, Schritte, Kategorie und Zeit helfen beim Planen.</li>
+                        <li>Rezept im Internet gefunden? Den Text kopieren und bei <span class="knopf">Rezepttext einfügen</span> hineinkleben – der Pilot sortiert ihn in Zutaten und Schritte.</li>
+                        <li>Keine Lust abzutippen? <span class="knopf">Nur den Link merken</span> – dann öffnest du das Rezept später über <span class="knopf">Rezept auf der Seite öffnen</span>.</li>
+                    </ol>
+                    <p>Eigene Rezepte kannst du jederzeit <span class="knopf">Bearbeiten</span> oder <span class="knopf">Löschen</span>.</p>
+                </div>
+            </details>
+
+            <details class="sheet guide" id="heute">
+                <summary><img src="assets/icons/haus.png" alt=""><span class="titel">Heute<small>Was gibt's zu essen?</small></span></summary>
+                <div class="inhalt">
+                    <p>Heute zeigt dir ein Gericht für den Tag – am liebsten eins, für das du schon viel im Vorrat hast.</p>
+                    <ul>
+                        <li>Keine Lust drauf? <span class="knopf">Lieber etwas anderes</span> zeigt drei andere Vorschläge, mit <span class="knopf">Noch andere zeigen</span> geht's weiter.</li>
+                        <li>Mit <span class="knopf">Jetzt kochen</span> geht's direkt ins Rezept.</li>
+                        <li>Wer heute nicht mitisst, tippst du einfach weg. Das gilt nur für heute.</li>
+                    </ul>
+                </div>
+            </details>
+
+            <details class="sheet guide" id="wochenkorb">
+                <summary><img src="assets/icons/wochenkorb.png" alt=""><span class="titel">Wochenkorb<small>Die Woche planen</small></span></summary>
+                <div class="inhalt">
+                    <ol>
+                        <li>Mit <span class="knopf">‹</span> und <span class="knopf">›</span> wählst du die Woche.</li>
+                        <li>Bei einem Tag <span class="knopf">+ Rezept hinzufügen</span> tippen und ein Gericht aussuchen.</li>
+                        <li>Faul heute? <span class="knopf">Freie Tage aus dem Vorrat vorschlagen</span> füllt die leeren Tage mit Gerichten, für die du schon viel zu Hause hast.</li>
+                        <li>Unter jedem Gericht stehen die Namen: abwählen, wer an dem Tag nicht da ist, und Gäste mit <span class="knopf">+</span> dazuzählen.</li>
+                    </ol>
+                    <p>Von hier geht's mit <span class="knopf">Zur Einkaufsliste</span> direkt weiter. Neue Woche, neues Glück: <span class="knopf">Woche leeren</span>.</p>
+                    <p class="tipp">Gekochte Gerichte bekommen ein „✓ gekocht“ und landen nicht mehr auf der Einkaufsliste.</p>
+                </div>
+            </details>
+
+            <details class="sheet guide" id="einkauf">
+                <summary><img src="assets/icons/kiste.png" alt=""><span class="titel">Einkauf<small>Liste, abhaken, einräumen</small></span></summary>
+                <div class="inhalt">
+                    <ol>
+                        <li>Die Liste kommt von allein: alles aus dem Wochenkorb, <b>ohne</b> das, was schon im Vorrat ist. Sortiert nach Abteilungen wie im Laden.</li>
+                        <li>Im Laden abhaken, was im Wagen liegt. Was du doch noch hast: <span class="knopf">hab ich</span>.</li>
+                        <li>Eigene Sachen (Klopapier! Schokolade!) unten ins Feld <b>„Noch etwas dazu?“</b> tippen und die Abteilung wählen.</li>
+                        <li><b>„Zeit für Nachschub?“</b> erinnert dich an Dinge, die du regelmäßig kaufst. <span class="knopf">Auf die Liste</span> oder <span class="knopf">Hab noch</span>.</li>
+                        <li>Zu Hause <span class="knopf">In den Vorrat legen</span>. Bei neuen Sachen fragt der Pilot: <b>„Wohin räumst du das?“</b> Er schlägt einen Ort vor und merkt ihn sich fürs nächste Mal.</li>
+                    </ol>
+                    <p>Liste für jemand anderen? <span class="knopf">Liste kopieren</span> und per Nachricht verschicken.</p>
+                </div>
+            </details>
+
+            <details class="sheet guide" id="vorrat">
+                <summary><img src="assets/icons/regal.png" alt=""><span class="titel">Vorrat<small>Was ist schon an Bord?</small></span></summary>
+                <div class="inhalt">
+                    <p>Auf <a href="vorrat.html">Vorrat</a> ist ein typischer Grundvorrat schon angehakt – sortiert nach Abteilungen wie Kühlregal, Vorratsschrank oder Gewürze. Hak ab, was gerade fehlt. Mengen sind freiwillig.</p>
+                    <ul>
+                        <li>Unter jedem Lebensmittel sagst du mit <span class="knopf">📍 Ort ▾</span>, wo es steht.</li>
+                        <li>Fehlt etwas? Unten bei „Weitere Lebensmittel“ selbst <span class="knopf">Hinzufügen</span>.</li>
+                        <li>Vorschläge, die du nie brauchst, wegklicken mit ×. Zurückholen geht über „Entfernte Vorschläge zurückholen“.</li>
+                    </ul>
+                    <p>Der Vorrat pflegt sich fast von selbst: Einkaufen legt dazu, „Gekocht“ zieht ab.</p>
+                </div>
+            </details>
+
+            <details class="sheet guide" id="wo-steht-was">
+                <summary><img src="assets/icons/kompass.png" alt=""><span class="titel">Wo steht was?<small>Nie wieder das Paniermehl suchen</small></span></summary>
+                <div class="inhalt">
+                    <p>Auf <a href="wo-steht-was.html">Wo steht was?</a> hat jeder Ort bei dir zu Hause eine eigene Karte: Kühlschrank, Tiefkühl, Vorratsschrank …</p>
+                    <ul>
+                        <li><b>Umräumen:</b> Tipp auf ein Lebensmittel und wähle den neuen Ort.</li>
+                        <li><b>Eigene Orte:</b> Unter „Neuer Lagerort“ z. B. „Keller“ oder „Speisekammer“ <span class="knopf">Lagerort anlegen</span>. Orte lassen sich umbenennen und löschen.</li>
+                        <li><b>Gestrichelt</b> heißt: Das ist nur ein Vorschlag vom Piloten. Einmal antippen und bestätigen, dann ist es fest.</li>
+                    </ul>
+                    <p class="tipp">Praktisch für alle, die neu in deiner Küche sind – Besuch, Babysitter oder der Mann. 😉</p>
+                </div>
+            </details>
+
+            <details class="sheet guide" id="kalorien">
+                <summary><img src="assets/icons/apfel.png" alt=""><span class="titel">Was war auf dem Teller?<small>Essen eintragen, Kalorien im Blick</small></span></summary>
+                <div class="inhalt">
+                    <ol>
+                        <li>Unter „Eintragen“ ein Gericht <b>aus deinen Rezepten</b> wählen (Kalorien für 1 Portion sind schon drin) oder „Etwas anderes“ frei eintragen.</li>
+                        <li>Bei <b>„Wie viel davon?“</b>: 1 ist eine Portion, 0,5 eine halbe, 2 der Nachschlag. Kein Urteil, nur Zahlen.</li>
+                        <li>Oben siehst du, was heute zusammenkommt, unten „Die letzten 7 Tage“.</li>
+                    </ol>
+                    <p>Dein Tagesziel stellst du auf derselben Seite ein. Mit <span class="knopf">‹</span> <span class="knopf">›</span> blätterst du durch die Tage.</p>
+                </div>
+            </details>
+
+            <details class="sheet guide" id="abgleich">
+                <summary><span class="emoji" aria-hidden="true">☁️</span><span class="titel">Handy und PC abgleichen<small>Anmelden, Wolke, jemanden einladen</small></span></summary>
+                <div class="inhalt">
+                    <p>Ohne Anmeldung bleiben deine Daten nur in dem Browser, in dem du sie eingibst. Mit Anmeldung siehst du auf Handy, Tablet und PC dasselbe.</p>
+                    <h3>Anmelden</h3>
+                    <ol>
+                        <li>Oben in der Kopfkachel auf die <b>Wolke ☁️</b> tippen (oder auf „Mehr“ → <span class="knopf">Anmeldung und Einladungen</span>).</li>
+                        <li><span class="knopf">Mit Google anmelden</span> oder <span class="knopf">Mit E-Mail anmelden</span>. Beim ersten Mal mit E-Mail: „Neu hier? Konto anlegen“.</li>
+                        <li>Auf jedem Gerät mit <b>demselben</b> Konto anmelden. Fertig.</li>
+                    </ol>
+                    <p>Ein grüner Haken an der Wolke heißt: alles abgeglichen. Ein „!“ heißt: gerade kein Internet – der Pilot holt es nach, sobald es wieder da ist.</p>
+                    <p>Hattest du auf beiden Geräten schon Daten, fragt der Pilot einmal <b>„Welche Daten behalten?“</b>. Die andere Version wird vorsichtshalber gesichert.</p>
+                    <h3>Jemanden in den Haushalt holen</h3>
+                    <p>Damit dein Partner (oder deine Mitbewohnerin) dieselbe Einkaufsliste sieht:</p>
+                    <ol>
+                        <li>Du: Wolke ☁️ → <span class="knopf">Jemanden einladen</span>. Es erscheint ein Code mit 6 Zeichen, gültig für 2 Tage.</li>
+                        <li>Die andere Person: Küchenpilot öffnen, Wolke ☁️ → <span class="knopf">Einladungscode eingeben</span>, Code eintippen, anmelden.</li>
+                        <li>🎉 Jetzt seht ihr beide dieselben Personen, Vorräte, Wochenkorb und Einkaufsliste.</li>
+                    </ol>
+                    <h3>Eine andere Familie?</h3>
+                    <p>Freundinnen mit eigener Familie laden sich <b>nicht</b> ein, sondern melden sich mit ihrem eigenen Konto an. Dann hat jede Familie ihren eigenen Haushalt und ihre eigenen Daten – niemand sieht die Einkaufsliste der anderen.</p>
+                    <p class="tipp">Kinder brauchen kein Konto. Sie sind einfach Personen im Haushalt.</p>
+                </div>
+            </details>
+
+            <details class="sheet guide" id="knoepfe">
+                <summary><span class="emoji" aria-hidden="true">↻</span><span class="titel">Die Knöpfe oben rechts<small>Aktualisieren, Menü, Wolke</small></span></summary>
+                <div class="inhalt">
+                    <ul>
+                        <li><b>↻ Aktualisieren:</b> lädt die Seite neu. Hilft, wenn du auf einem anderen Gerät etwas geändert hast oder eine neue Version des Piloten da ist.</li>
+                        <li><b>☰ Menü:</b> bringt dich zu jedem Bereich, auch zu dieser Anleitung.</li>
+                        <li><b>☁️ Wolke:</b> Anmeldung und Abgleich (siehe oben).</li>
+                        <li><b>ⓘ</b> oben links: ein kurzer Tipp zur Seite. Ausblenden kannst du die ⓘ-Tipps hier oben oder auf „Mehr“.</li>
+                    </ul>
+                </div>
+            </details>
+
+            <details class="sheet guide" id="sicherung">
+                <summary><img src="assets/icons/stern.png" alt=""><span class="titel">Datensicherung<small>Für alle, die gern auf Nummer sicher gehen</small></span></summary>
+                <div class="inhalt">
+                    <p>Auf <a href="mehr.html">Mehr</a> kannst du mit <span class="knopf">Sicherung herunterladen</span> eine Datei mit allen deinen Daten speichern und mit <span class="knopf">Sicherung einspielen</span> zurückholen.</p>
+                    <p class="tipp">Bist du angemeldet, liegen deine Daten zusätzlich sicher in der Wolke. Eine Sicherungsdatei ab und zu schadet trotzdem nicht – vor allem, bevor du den Browser aufräumst.</p>
+                </div>
+            </details>
+
+            <details class="sheet guide" id="tipps">
+                <summary><img src="assets/icons/gluehbirne.png" alt=""><span class="titel">Tipps vom Piloten<small>Kleine Tricks für den Alltag</small></span></summary>
+                <div class="inhalt">
+                    <ul class="tipps-liste">
+                        <li><b>Aufs Handy legen wie eine App:</b> Seite im Browser öffnen, dann „Zum Startbildschirm hinzufügen“ (iPhone: Teilen-Symbol, Android: Menü ⋮). Der winkende Pilot wohnt dann neben deinen anderen Apps.</li>
+                        <li><b>Sonntags planen, die Woche genießen:</b> Wochenkorb füllen, Einkaufsliste kopieren, einmal einkaufen.</li>
+                        <li><b>Erst Vorrat, dann Liste:</b> Je ehrlicher der Vorrat, desto kürzer die Einkaufsliste.</li>
+                        <li><b>Resteverwertung:</b> „Freie Tage aus dem Vorrat vorschlagen“ findet Gerichte für das, was sowieso weg muss.</li>
+                        <li><b>Rezeptsuche nach Zutat:</b> Gib „Zucchini“ oder „Hackfleisch“ ein und schau, was dabei herauskommt.</li>
+                        <li><b>Gemeinsam einkaufen:</b> Wenn ihr im selben Haushalt angemeldet seid, sieht jeder sofort, was schon abgehakt ist. Kein doppelter Quark mehr.</li>
+                        <li><b>Etwas sieht komisch aus?</b> Erst mal ↻ oben rechts. Hilft fast immer.</li>
+                    </ul>
+                </div>
+            </details>
+        </div>
+    </main>
+
+    <script>
+        /* Schalter für die ⓘ-Tipps; tipps.js wird unten geladen und stellt KPTipps bereit. */
+        document.addEventListener('DOMContentLoaded', () => {
+            const schalter = document.querySelectorAll('.tipps-schalter');
+            function anzeigen() {
+                const aus = window.KPTipps ? KPTipps.aus() : false;
+                schalter.forEach(s => { s.checked = !aus; });
+            }
+            schalter.forEach(s => s.addEventListener('change', () => { if (window.KPTipps) KPTipps.setzeAus(!s.checked); }));
+            document.addEventListener('kp-tipps', anzeigen);
+            anzeigen();
+
+            /* Mit #abschnitt in der Adresse den passenden Abschnitt gleich aufklappen. */
+            function aufklappen() {
+                const ziel = location.hash && document.getElementById(location.hash.slice(1));
+                if (ziel && ziel.tagName === 'DETAILS') {
+                    ziel.open = true;
+                    ziel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }
+            window.addEventListener('hashchange', aufklappen);
+            aufklappen();
+        });
+    </script>
+
+    <script>if (/[?&]test=1/.test(location.search)) document.write('<script src="assets/tests/test-runner.js"><\/script>');</script>
+    <script>
+        if (window.KPTest && window.KPTest.enabled) {
+            KPTest.add('Anleitung hat aufklappbare Abschnitte', () => {
+                const n = document.querySelectorAll('details.guide').length;
+                return { ok: n >= 10, message: `${n} Abschnitte` };
+            });
+        }
+    </script>
+    <script src="assets/scripts/tipps.js?v=1"></script>
+    <script src="assets/scripts/menue.js?v=4"></script>
+</body>
+</html>
