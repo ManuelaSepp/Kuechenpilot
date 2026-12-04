@@ -27,7 +27,7 @@
             anker: 'start'
         },
         'personen.html': {
-            kopf: 'Trag hier alle ein, die bei euch mitessen, auch die Kinder. Tipp auf einen Namen für Allergien, Ernährung und Portionsgröße.',
+            kopf: 'Trag hier alle ein, die bei euch mitessen, auch die Kinder. Tipp auf einen Namen für Allergien, Ernährung und Portionsgröße: 100 % ist eine normale Portion, ein Kind z. B. 60 %.',
             anker: 'personen',
             extra: [{ such: 'h2', text: 'Deine Küche', tipp: 'Stell ein, für wie viele dein Airfryer reicht. Falls bei euch die Personenanzahl höher ist, zeige ich dir die Backofen-Werte.' }]
         },
