@@ -10,6 +10,8 @@
  *   KPPortionen.skaliereZutat(zutat, f)    -> neue Zutat mit umgerechneter menge/text (+ mengeWert)
  *   KPPortionen.skaliereRezept(rezept, ziel) -> Kopie des Rezepts mit umgerechneten Zutaten
  *   KPPortionen.parseMenge("1½") -> 1.5   KPPortionen.formatMenge(1.5) -> "1½"
+ *   KPPortionen.portionProzent(person)     -> Portionsgröße einer Person in % (50–150, Standard 100)
+ *   KPPortionen.wirksam(anzahl, ids)       -> Personenzahl mit eingerechneten Portionsgrößen (z. B. 2,1)
  *
  * Läuft im Browser (window.KPPortionen) und in Node (module.exports).
  */
@@ -120,9 +122,58 @@
         return `${anzahl} ${anzahl === 1 ? 'Person' : 'Personen'}`;
     }
 
+    /* ---------- Portionsgröße pro Person (Regler auf der Personen-Seite) ---------- */
+
+    const PORTION_MIN = 50;
+    const PORTION_MAX = 150;
+    const ALTE_GROESSEN = { 'Klein': 80, 'Normal': 100, 'Groß': 120 };
+
+    /* Portionsgröße einer gespeicherten Person in Prozent.
+       Ältere Angaben (Klein/Normal/Groß als dritte Auswahl) werden umgerechnet. */
+    function portionProzent(person) {
+        if (!person) return 100;
+        const wert = Number(person.portion);
+        if (person.portion != null && Number.isFinite(wert)) {
+            return Math.min(PORTION_MAX, Math.max(PORTION_MIN, Math.round(wert / 10) * 10));
+        }
+        const alt = Array.isArray(person.auswahl) && person.auswahl.length >= 5 ? person.auswahl[2] : '';
+        return ALTE_GROESSEN[alt] || 100;
+    }
+
+    function gespeichertePersonen() {
+        try {
+            const v = JSON.parse(root.localStorage.getItem('kuechenpilotPersonenDetails') || '[]');
+            return Array.isArray(v) ? v : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    /* Personenzahl mit Portionsgrößen: Benannte Personen zählen mit ihrem Prozentwert,
+       Gäste und weitere Personen mit 100 %. ids = Nummern der Personen, die mitessen.
+       Ohne ids zählen alle gespeicherten Personen. */
+    function wirksam(anzahl, ids, liste) {
+        anzahl = Number(anzahl) || 0;
+        if (!anzahl) return anzahl;
+        const personen = liste || gespeichertePersonen();
+        const nummern = Array.isArray(ids) ? ids : personen.map((_, i) => i);
+        const anteile = nummern.filter(i => i >= 0 && i < personen.length)
+            .map(i => portionProzent(personen[i]) / 100);
+        if (!anteile.length) return anzahl;
+        let wert;
+        if (anteile.length <= anzahl) {
+            wert = anzahl - anteile.length + anteile.reduce((a, b) => a + b, 0);
+        } else {
+            /* Weniger Personen eingestellt als ausgewählt: Durchschnitt nehmen. */
+            wert = anzahl * anteile.reduce((a, b) => a + b, 0) / anteile.length;
+        }
+        return Math.round(wert * 10) / 10;
+    }
+
     const api = {
         STANDARD_PERSONEN, basis, standard, faktor, parseMenge, formatMenge,
-        skaliereMenge, skaliereZutat, skaliereRezept, skaliereText, beschriftung
+        skaliereMenge, skaliereZutat, skaliereRezept, skaliereText, beschriftung,
+        PORTION_MIN, PORTION_MAX, portionProzent, wirksam
     };
 
     if (typeof module !== 'undefined' && module.exports) module.exports = api;

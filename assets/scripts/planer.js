@@ -225,6 +225,11 @@
     function factorFor(entry, recipe) {
         const menge = Number(entry.menge) || defaultMenge(recipe);
         const kp = portionen();
+        /* Personen-Rezepte: Portionsgrößen der Personen einrechnen (z. B. Kind 60 %). */
+        if (kp && kp.wirksam && planArt(recipe) === 'personen') {
+            const ids = Array.isArray(entry.personen) ? entry.personen : null;
+            return kp.faktor(recipe, kp.wirksam(menge, ids));
+        }
         if (kp) return kp.faktor(recipe, menge);
         return menge / (Number(recipe.portionen) || 1);
     }
