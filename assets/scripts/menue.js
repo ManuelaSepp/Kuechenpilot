@@ -1,6 +1,6 @@
 /*
  * Hamburger-Menü: erscheint oben rechts auf jeder Seite und zeigt alle Bereiche.
- * Einbinden vor </body>: <script src="assets/scripts/menue.js?v=1"></script>
+ * Einbinden vor </body>: <script src="assets/scripts/menue.js?v=3"></script>
  * Das Menü fügt sich selbst ein (Stil und Knopf), damit jede Seite gleich aussieht.
  */
 (function () {
@@ -56,6 +56,39 @@
             gap: 4px;
         }
         .kp-menu-button.kp-menu-in-hero span { width: 20px; height: 2.5px; }
+        .kp-reload-button {
+            position: fixed;
+            top: 14px;
+            right: 74px;
+            z-index: 1000;
+            width: 52px;
+            height: 52px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            border: 2px solid #f5a623;
+            border-radius: 16px;
+            background: #fffdf8;
+            box-shadow: 0 10px 22px rgba(166, 112, 34, 0.18);
+            color: #df8f12;
+            cursor: pointer;
+        }
+        .kp-reload-button svg { width: 24px; height: 24px; }
+        .kp-reload-button.kp-menu-in-hero {
+            position: absolute;
+            top: 12px;
+            right: 66px;
+            width: 46px;
+            height: 46px;
+        }
+        .kp-reload-button.kp-reload-allein { right: 12px; }
+        /* Platz oben in der Kachel, damit die Knöpfe nicht über der Überschrift liegen. */
+        .kp-hat-knoepfe { padding-top: 70px !important; }
+        .kp-reload-button:hover { background: #fff1d6; }
+        .kp-reload-button:focus-visible { outline: 3px solid rgba(245, 166, 35, 0.45); outline-offset: 2px; }
+        .kp-reload-button.kp-dreht svg { animation: kp-drehen 0.6s linear infinite; }
+        @keyframes kp-drehen { to { transform: rotate(360deg); } }
         .kp-menu-button:focus-visible { outline: 3px solid rgba(245, 166, 35, 0.45); outline-offset: 2px; }
         .kp-menu-layer {
             position: fixed;
@@ -137,13 +170,42 @@
         return zuordnung[name] || name;
     }
 
-    function bauen() {
-        /* Auf der Startseite ist kein Menü nötig, dort stehen alle Bereiche schon als Kacheln. */
-        if (aktuelleSeite() === 'index.html') return;
+    /* Gut sichtbarer Aktualisieren-Knopf (↻) oben rechts, neben dem Menü. */
+    function aktualisierenKnopf(kachel, allein) {
+        const knopf = document.createElement('button');
+        knopf.type = 'button';
+        knopf.className = 'kp-reload-button';
+        knopf.title = 'Seite aktualisieren';
+        knopf.setAttribute('aria-label', 'Seite aktualisieren');
+        knopf.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
+        if (allein) knopf.classList.add('kp-reload-allein');
+        if (kachel) {
+            knopf.classList.add('kp-menu-in-hero');
+            if (getComputedStyle(kachel).position === 'static') kachel.style.position = 'relative';
+            kachel.appendChild(knopf);
+        } else {
+            document.body.appendChild(knopf);
+        }
+        knopf.addEventListener('click', () => {
+            knopf.classList.add('kp-dreht');
+            location.reload();
+        });
+    }
 
+    function bauen() {
         const style = document.createElement('style');
         style.textContent = CSS;
         document.head.appendChild(style);
+
+        const kachel = document.querySelector('.welcome-card') || document.querySelector('.today-card') || document.querySelector('.hero-shell');
+        if (kachel) kachel.classList.add('kp-hat-knoepfe');
+
+        /* Auf der Startseite ist kein Menü nötig, dort stehen alle Bereiche schon als Kacheln. */
+        if (aktuelleSeite() === 'index.html') {
+            aktualisierenKnopf(kachel, true);
+            return;
+        }
+        aktualisierenKnopf(kachel, false);
 
         const knopf = document.createElement('button');
         knopf.type = 'button';
@@ -173,9 +235,7 @@
             </nav>
             <button type="button" class="kp-menu-close" aria-label="Menü schließen">Schließen</button>`;
 
-        /* Knopf direkt in den Kopfbereich setzen, damit er nah am Inhalt sitzt. */
         /* Knopf in die Kachel mit dem Text setzen, oben rechts. */
-        const kachel = document.querySelector('.welcome-card') || document.querySelector('.hero-shell');
         if (kachel) {
             knopf.classList.add('kp-menu-in-hero');
             if (getComputedStyle(kachel).position === 'static') kachel.style.position = 'relative';
