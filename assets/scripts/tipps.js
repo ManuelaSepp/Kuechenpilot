@@ -1,6 +1,6 @@
 /*
  * Kleine ⓘ-Knöpfe mit kurzen Tipps auf jeder Seite.
- * Einbinden vor </body>: <script src="assets/scripts/tipps.js?v=1"></script>
+ * Einbinden vor </body>: <script src="assets/scripts/tipps.js?v=2"></script>
  *
  * - Ein ⓘ oben links in der Kopfkachel erklärt die Seite.
  * - Weitere ⓘ stehen direkt neben einzelnen Überschriften (auch wenn sie erst später erscheinen).
@@ -23,20 +23,20 @@
     /* Seite → { kopf: Tipp zur ganzen Seite, anker: Abschnitt der Anleitung, extra: [{ such, text }] } */
     const TIPPS = {
         'index.html': {
-            kopf: 'Tipp einfach auf eine Kachel. Beim ersten Mal lohnt sich „Personen“: Dann passen Mengen und Ersatz-Zutaten automatisch zu euch.',
+            kopf: 'Tipp auf eine Kachel, um dorthin zu gehen. Beim ersten Mal: Leg unter „Personen“ an, wer bei euch mitisst, und trag Allergien ein. Dann rechne ich die Mengen für euch um und schlage Ersatz-Zutaten vor.',
             anker: 'start'
         },
         'personen.html': {
             kopf: 'Leg jede Person einmal an, die regelmäßig mitisst – Kinder auch, die brauchen kein eigenes Konto. Tipp auf einen Namen, um Allergien, Ernährungsform und Portionsgröße einzutragen.',
             anker: 'personen',
-            extra: [{ such: 'h2', text: 'Deine Küche', tipp: 'Sag mir, für wie viele dein Airfryer reicht. Wird es mehr, zeige ich dir bei Airfryer-Rezepten die Backofen-Werte dazu.' }]
+            extra: [{ such: 'h2', text: 'Deine Küche', tipp: 'Stell ein, für wie viele Personen dein Airfryer reicht. Kochst du für mehr Personen, zeige ich dir bei Airfryer-Rezepten zusätzlich die Backofen-Werte.' }]
         },
         'heute.html': {
-            kopf: 'Hier steht dein Gericht für heute. Gefällt es dir nicht, tipp auf „Lieber etwas anderes“. Tippe auf einen Namen, wenn jemand heute nicht mitisst – Gäste zählst du mit Plus und Minus dazu.',
+            kopf: 'Hier steht mein Vorschlag fürs Essen heute. Gefällt er dir nicht, tipp auf „Lieber etwas anderes“. Isst jemand heute nicht mit, tipp auf den Namen. Gäste zählst du mit Plus und Minus dazu.',
             anker: 'heute'
         },
         'wochenkorb.html': {
-            kopf: 'Plane hier deine Woche: „+ Rezept hinzufügen“ für einen Tag, oder lass freie Tage aus deinem Vorrat füllen. Unter jedem Gericht kannst du Namen abwählen und Gäste dazuzählen.',
+            kopf: 'Tipp bei einem Tag auf „+ Rezept hinzufügen“ und such ein Gericht aus. „Freie Tage aus dem Vorrat vorschlagen“ füllt leere Tage mit Gerichten, für die du schon viel da hast. Unter jedem Gericht tippst du Namen weg, die an dem Tag nicht mitessen, und zählst Gäste mit Plus dazu.',
             anker: 'wochenkorb'
         },
         'rezepte.html': {
@@ -52,12 +52,12 @@
             anker: 'eigene-rezepte'
         },
         'einkauf.html': {
-            kopf: 'Hier steht alles aus deinem Wochenkorb, ohne das, was du schon hast. Im Laden abhaken – danach „In den Vorrat legen“, dann weiß ich, was jetzt da ist.',
+            kopf: 'Hier stehen alle Zutaten aus deinem Wochenkorb, ohne das, was schon im Vorrat ist. Hak im Laden ab, was du gekauft hast. Zu Hause tippst du auf „In den Vorrat legen“, dann stehen die Sachen in deinem Vorrat.',
             anker: 'einkauf',
-            extra: [{ such: 'h2', text: 'Zeit für Nachschub?', tipp: 'Das kaufst du sonst regelmäßig. Noch genug da? Dann „Hab noch“, sonst „Auf die Liste“.' }]
+            extra: [{ such: 'h2', text: 'Zeit für Nachschub?', tipp: 'Hier erinnere ich dich an Dinge, die du regelmäßig kaufst. Ist noch genug da, tipp auf „Hab noch“. Sonst auf „Auf die Liste“.' }]
         },
         'vorrat.html': {
-            kopf: 'Ein typischer Grundvorrat ist schon angehakt – hak ab, was gerade fehlt. Unter jedem Lebensmittel kannst du mit „📍 Ort“ sagen, wo es steht.',
+            kopf: 'Ein typischer Grundvorrat ist schon angehakt. Nimm den Haken weg bei allem, was du gerade nicht da hast. Mit „📍 Ort“ unter einem Lebensmittel wählst du, wo es bei dir steht.',
             anker: 'vorrat'
         },
         'grundvorrat.html': {
@@ -65,12 +65,12 @@
             anker: 'vorrat'
         },
         'wo-steht-was.html': {
-            kopf: 'Jede Karte ist ein Ort bei dir zu Hause. Tipp auf ein Lebensmittel, um es umzuziehen. Gestrichelte sind nur mein Vorschlag.',
+            kopf: 'Jede Karte ist ein Ort bei dir zu Hause, z. B. Kühlschrank. Tipp auf ein Lebensmittel, um einen anderen Ort zu wählen. Gestrichelt umrandete Lebensmittel haben noch keinen festen Ort, da habe ich nur geraten. Antippen und Ort bestätigen.',
             anker: 'wo-steht-was',
             extra: [{ such: 'h2', text: 'Neuer Lagerort', tipp: 'Zum Beispiel „Keller“, „Speisekammer“ oder „Oma ihr Gefrierschrank“ – alles erlaubt.' }]
         },
         'kaloriengrab.html': {
-            kopf: 'Trag ein, was auf dem Teller war – aus deinen Rezepten oder frei. Bei „Wie viel davon?“ heißt 1 eine Portion, 0,5 eine halbe.',
+            kopf: 'Trag ein, was du gegessen hast: ein Gericht aus deinen Rezepten oder unter „Etwas anderes“ frei mit Kalorien. Bei „Wie viel davon?“ heißt 1 eine Portion, 0,5 eine halbe.',
             anker: 'kalorien',
             extra: [{ such: 'h2', text: 'Eintragen', tipp: 'Nachschlag zählt auch: einfach 1,5 oder 2 eintragen. Ich verrate es niemandem.' }]
         },
@@ -107,7 +107,7 @@
             width: min(100%, 460px); margin-bottom: 8px;
             padding: 20px 20px 16px; border: 2px solid #f5a623; border-radius: 22px;
             background: #fffdf8; box-shadow: 0 16px 36px rgba(166, 112, 34, 0.25);
-            color: #333; font-family: "Comfortaa", sans-serif; font-size: 1.02rem; line-height: 1.5;
+            color: #333; font-family: "Comfortaa", sans-serif; font-size: 1.02rem; line-height: 1.5; text-align: left;
         }
         @media (min-width: 761px) { .kp-tipp-layer { align-items: center; } }
         .kp-tipp-karte h2 { margin: 0 0 8px; font-family: "Architects Daughter", "Comfortaa", sans-serif; font-size: 1.35rem; color: #df8f12; }
