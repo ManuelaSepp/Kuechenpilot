@@ -262,6 +262,22 @@
             font-size: 1.02rem;
         }
 
+        .tipps-schalter-zeile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 14px;
+            font-family: "Comfortaa", sans-serif;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+        .tipps-schalter-zeile input {
+            width: 22px;
+            height: 22px;
+            accent-color: var(--orange);
+        }
+
         .facts {
             margin: 0;
             display: grid;
@@ -343,6 +359,15 @@
         </div>
 
         <div class="content">
+            <section class="sheet" aria-label="Anleitung und Tipps">
+                <h2>💡 Anleitung &amp; Tipps</h2>
+                <p>Wie geht was? Kurz erklärt, mit ein paar Tricks für den Alltag.</p>
+                <ul class="link-list">
+                    <li><a class="link-tile" href="anleitung.html"><img src="assets/icons/gluehbirne.png" alt=""><div><strong>Anleitung öffnen</strong><span>So fliegt der Pilot</span></div></a></li>
+                </ul>
+                <label class="tipps-schalter-zeile"><input type="checkbox" id="tippsSchalter" checked> Kleine ⓘ-Tipps auf den Seiten anzeigen</label>
+            </section>
+
             <section class="sheet" aria-label="Einstellungen">
                 <h2>Einstellungen</h2>
                 <p>Hier änderst du, was der Küchenpilot über euch weiß.</p>
@@ -355,7 +380,7 @@
 
             <section class="sheet" id="kpSyncPlatz" aria-label="Handy und PC abgleichen" hidden>
                 <h2>☁️ Handy und PC abgleichen</h2>
-                <p>Mit deinem Google-Konto siehst du auf allen Geräten dieselben Daten. Hier kannst du auch jemanden in deinen Haushalt einladen oder einen Einladungscode eingeben.</p>
+                <p>Mit deinem Konto (Google oder E-Mail) siehst du auf allen Geräten dieselben Daten. Hier kannst du auch jemanden in deinen Haushalt einladen oder einen Einladungscode eingeben.</p>
                 <div class="actions">
                     <button class="action-button" type="button" data-kp-sync-oeffnen>Anmeldung und Einladungen</button>
                 </div>
@@ -493,6 +518,15 @@
         });
 
         renderInfo();
+
+        /* Schalter für die kleinen ⓘ-Tipps (tipps.js wird weiter unten geladen). */
+        document.addEventListener('DOMContentLoaded', () => {
+            const schalter = $('tippsSchalter');
+            const anzeigen = () => { schalter.checked = !(window.KPTipps && KPTipps.aus()); };
+            schalter.addEventListener('change', () => { if (window.KPTipps) KPTipps.setzeAus(!schalter.checked); });
+            document.addEventListener('kp-tipps', anzeigen);
+            anzeigen();
+        });
     </script>
 
     <script>if (/[?&]test=1/.test(location.search)) document.write('<script src="assets/tests/test-runner.js"><\/script>');</script>
@@ -500,10 +534,11 @@
         if (window.KPTest && window.KPTest.enabled) {
             KPTest.add('Einstellungs-Links vorhanden', () => {
                 const n = document.querySelectorAll('.link-tile').length;
-                return { ok: n === 3, message: `${n} Links` };
+                return { ok: n === 4, message: `${n} Links` };
             });
         }
     </script>
-    <script src="assets/scripts/menue.js?v=3"></script>
+    <script src="assets/scripts/tipps.js?v=1"></script>
+    <script src="assets/scripts/menue.js?v=4"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 /*
  * Hamburger-Menü: erscheint oben rechts auf jeder Seite und zeigt alle Bereiche.
- * Einbinden vor </body>: <script src="assets/scripts/menue.js?v=3"></script>
+ * Einbinden vor </body>: <script src="assets/scripts/menue.js?v=4"></script>
  * Das Menü fügt sich selbst ein (Stil und Knopf), damit jede Seite gleich aussieht.
  */
 (function () {
@@ -16,7 +16,8 @@
         { href: 'wo-steht-was.html', titel: 'Wo steht was?', text: 'Deine Lagerorte zu Hause', icon: 'kompass.png' },
         { href: 'kaloriengrab.html', titel: 'Was war auf dem Teller?', text: 'Essen eintragen, Kalorien im Blick', icon: 'apfel.png' },
         { href: 'personen.html', titel: 'Personen', text: 'Personen und Vorlieben eintragen (optional)', icon: 'klemmbrett.png' },
-        { href: 'mehr.html', titel: 'Mehr', text: 'Einstellungen und Infos', icon: 'stern.png' }
+        { href: 'mehr.html', titel: 'Mehr', text: 'Einstellungen und Infos', icon: 'stern.png' },
+        { href: 'anleitung.html', titel: 'Anleitung & Tipps', text: 'So fliegt der Pilot', icon: 'gluehbirne.png' }
     ];
 
     const CSS = `
