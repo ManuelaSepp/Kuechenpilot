@@ -23,63 +23,63 @@
     /* Seite → { kopf: Tipp zur ganzen Seite, anker: Abschnitt der Anleitung, extra: [{ such, text }] } */
     const TIPPS = {
         'index.html': {
-            kopf: 'Tipp auf eine Kachel, um dorthin zu gehen. Beim ersten Mal: Leg unter „Personen“ an, wer bei euch mitisst, und trag Allergien ein. Dann rechne ich die Mengen für euch um und schlage Ersatz-Zutaten vor.',
+            kopf: 'Fang am besten bei „Personen“ an und trag ein, wer bei euch mitisst. Dann stimmen die Mengen.',
             anker: 'start'
         },
         'personen.html': {
-            kopf: 'Leg jede Person einmal an, die regelmäßig mitisst – Kinder auch, die brauchen kein eigenes Konto. Tipp auf einen Namen, um Allergien, Ernährungsform und Portionsgröße einzutragen.',
+            kopf: 'Trag hier alle ein, die bei euch mitessen, auch die Kinder. Tipp auf einen Namen für Allergien, Ernährung und Portionsgröße.',
             anker: 'personen',
-            extra: [{ such: 'h2', text: 'Deine Küche', tipp: 'Stell ein, für wie viele Personen dein Airfryer reicht. Kochst du für mehr Personen, zeige ich dir bei Airfryer-Rezepten zusätzlich die Backofen-Werte.' }]
+            extra: [{ such: 'h2', text: 'Deine Küche', tipp: 'Stell ein, für wie viele dein Airfryer reicht. Bei mehr Leuten zeige ich dir die Backofen-Werte.' }]
         },
         'heute.html': {
-            kopf: 'Hier steht mein Vorschlag fürs Essen heute. Gefällt er dir nicht, tipp auf „Lieber etwas anderes“. Isst jemand heute nicht mit, tipp auf den Namen. Gäste zählst du mit Plus und Minus dazu.',
+            kopf: 'Das ist mein Vorschlag für heute. Keine Lust drauf? Tipp auf „Lieber etwas anderes“.',
             anker: 'heute'
         },
         'wochenkorb.html': {
-            kopf: 'Tipp bei einem Tag auf „+ Rezept hinzufügen“ und such ein Gericht aus. „Freie Tage aus dem Vorrat vorschlagen“ füllt leere Tage mit Gerichten, für die du schon viel da hast. Unter jedem Gericht tippst du Namen weg, die an dem Tag nicht mitessen, und zählst Gäste mit Plus dazu.',
+            kopf: 'Tipp bei einem Tag auf „+ Rezept hinzufügen“. Wer an dem Tag nicht mitisst, tippst du unter dem Gericht weg.',
             anker: 'wochenkorb'
         },
         'rezepte.html': {
-            kopf: 'Stöbere über die Kategorien oder tipp auf „🔍 Suchen“ – auch nach einer Zutat. Mit „+ Eigenes Rezept“ kommen deine Lieblinge dazu.',
+            kopf: 'Such über die Kategorien oder mit „🔍 Suchen“, auch nach einer Zutat.',
             anker: 'rezepte',
             extra: [
-                { such: 'h2', text: 'Zutaten', tipp: 'Die Mengen sind schon für eure Runde umgerechnet. Verträgt jemand etwas nicht, steht der Ersatz gleich bei der Zutat.' },
-                { such: 'h2', text: 'Zubereitung', tipp: 'Tipp auf einen Schritt, um ihn abzuhaken. Orange Mengen sind schon umgerechnet. Fertig? Dann „Gekocht“ – ich ziehe die Zutaten vom Vorrat ab.' }
+                { such: 'h2', text: 'Zutaten', tipp: 'Die Mengen sind schon für euch umgerechnet. Ersatz für Allergien steht direkt bei der Zutat.' },
+                { such: 'h2', text: 'Zubereitung', tipp: 'Tipp auf einen Schritt, wenn er erledigt ist. Am Ende „Gekocht“, dann ziehe ich die Zutaten vom Vorrat ab.' }
             ]
         },
         'rezept-bearbeiten.html': {
-            kopf: 'Nur der Name ist Pflicht. Hast du ein Rezept im Netz gefunden, kopier den Text und füge ihn bei „Rezepttext einfügen“ ein – oder merk dir nur den Link.',
+            kopf: 'Nur der Name muss rein. Rezept im Internet gefunden? Text kopieren und bei „Rezepttext einfügen“ einfügen.',
             anker: 'eigene-rezepte'
         },
         'einkauf.html': {
-            kopf: 'Hier stehen alle Zutaten aus deinem Wochenkorb, ohne das, was schon im Vorrat ist. Hak im Laden ab, was du gekauft hast. Zu Hause tippst du auf „In den Vorrat legen“, dann stehen die Sachen in deinem Vorrat.',
+            kopf: 'Hier steht, was dir für den Wochenkorb noch fehlt. Nach dem Einkaufen tipp auf „In den Vorrat legen“.',
             anker: 'einkauf',
-            extra: [{ such: 'h2', text: 'Zeit für Nachschub?', tipp: 'Hier erinnere ich dich an Dinge, die du regelmäßig kaufst. Ist noch genug da, tipp auf „Hab noch“. Sonst auf „Auf die Liste“.' }]
+            extra: [{ such: 'h2', text: 'Zeit für Nachschub?', tipp: 'Das kaufst du sonst regelmäßig. Noch genug da? Dann „Hab noch“.' }]
         },
         'vorrat.html': {
-            kopf: 'Ein typischer Grundvorrat ist schon angehakt. Nimm den Haken weg bei allem, was du gerade nicht da hast. Mit „📍 Ort“ unter einem Lebensmittel wählst du, wo es bei dir steht.',
+            kopf: 'Was angehakt ist, hast du zu Hause. Nimm den Haken weg, wenn etwas fehlt.',
             anker: 'vorrat'
         },
         'grundvorrat.html': {
-            kopf: 'Hak an, was du fast immer im Haus hast. Das kommt dann nicht auf die Einkaufsliste.',
+            kopf: 'Hak an, was du fast immer zu Hause hast. Das kommt dann nicht auf die Einkaufsliste.',
             anker: 'vorrat'
         },
         'wo-steht-was.html': {
-            kopf: 'Jede Karte ist ein Ort bei dir zu Hause, z. B. Kühlschrank. Tipp auf ein Lebensmittel, um einen anderen Ort zu wählen. Gestrichelt umrandete Lebensmittel haben noch keinen festen Ort, da habe ich nur geraten. Antippen und Ort bestätigen.',
+            kopf: 'Tipp auf ein Lebensmittel, um seinen Platz zu ändern. Gestrichelt heißt: Den Platz habe ich nur geraten.',
             anker: 'wo-steht-was',
-            extra: [{ such: 'h2', text: 'Neuer Lagerort', tipp: 'Zum Beispiel „Keller“, „Speisekammer“ oder „Oma ihr Gefrierschrank“ – alles erlaubt.' }]
+            extra: [{ such: 'h2', text: 'Neuer Lagerort', tipp: 'Zum Beispiel „Keller“ oder „Speisekammer“. Alles erlaubt.' }]
         },
         'kaloriengrab.html': {
-            kopf: 'Trag ein, was du gegessen hast: ein Gericht aus deinen Rezepten oder unter „Etwas anderes“ frei mit Kalorien. Bei „Wie viel davon?“ heißt 1 eine Portion, 0,5 eine halbe.',
+            kopf: 'Trag ein, was du gegessen hast. Bei „Wie viel davon?“ ist 1 eine Portion, 0,5 eine halbe.',
             anker: 'kalorien',
-            extra: [{ such: 'h2', text: 'Eintragen', tipp: 'Nachschlag zählt auch: einfach 1,5 oder 2 eintragen. Ich verrate es niemandem.' }]
+            extra: [{ such: 'h2', text: 'Eintragen', tipp: 'Nachschlag gehabt? Trag 2 ein. Ich verrate es niemandem.' }]
         },
         'mehr.html': {
-            kopf: 'Hier findest du die Anleitung, das Abgleichen zwischen Handy und PC und deine Datensicherung.',
+            kopf: 'Hier findest du die Anleitung, die Anmeldung für Handy und PC und deine Datensicherung.',
             anker: 'abgleich'
         },
         'anleitung.html': {
-            kopf: 'Tipp auf eine Überschrift, um sie aufzuklappen. Die kleinen ⓘ findest du auch auf allen anderen Seiten.',
+            kopf: 'Tipp auf ein Thema, dann klappt es auf.',
             anker: 'start'
         }
     };
@@ -111,7 +111,8 @@
         }
         @media (min-width: 761px) { .kp-tipp-layer { align-items: center; } }
         .kp-tipp-karte h2 { margin: 0 0 8px; font-family: "Architects Daughter", "Comfortaa", sans-serif; font-size: 1.35rem; color: #df8f12; }
-        .kp-tipp-karte p { margin: 0 0 14px; }
+        .kp-tipp-karte p { margin: 0 0 14px; text-align: left !important; }
+        .kp-tipp-karte .kp-tipp-aus { text-align: left; }
         .kp-tipp-knoepfe { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
         .kp-tipp-ok {
             min-height: 46px; padding: 8px 20px; border: 2px solid #f5a623; border-radius: 14px;
