@@ -17,7 +17,14 @@
     'use strict';
 
     /* Öffentliche Web-Konfiguration aus der Firebase-Konsole (kein Geheimnis). null = Abgleich aus. */
-    const FIREBASE_CONFIG = null;
+    const FIREBASE_CONFIG = {
+        apiKey: 'AIzaSyCnMzYytQZ9odrv_PeyLFJmCotHsp-FEo8',
+        authDomain: 'kuechenpilot-aeb62.firebaseapp.com',
+        projectId: 'kuechenpilot-aeb62',
+        storageBucket: 'kuechenpilot-aeb62.firebasestorage.app',
+        messagingSenderId: '1096173161571',
+        appId: '1:1096173161571:web:253a2c295203f07d9e3c56'
+    };
 
     const SDK_VERSION = '10.12.2';
     const PREFIX = 'kuechenpilot';
