@@ -678,10 +678,10 @@
         </div>
     </dialog>
 
-    <script src="assets/scripts/portionen.js?v=2"></script>
+    <script src="assets/scripts/portionen.js?v=3"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=7"></script>
+    <script src="assets/scripts/planer.js?v=8"></script>
     <script>
         const P = window.KPPlaner;
         let week = P.currentWeek();
@@ -998,8 +998,13 @@
             KPTest.add('Mengen werden mit Personen umgerechnet', () => {
                 const r = KPPlaner.RECIPES.find(x => !x.portionsEinheit && Number(x.portionen) === 2);
                 if (!r) return { ok: true, message: 'kein passendes Rezept, übersprungen' };
-                const f = KPPlaner.factorFor({ menge: 4 }, r);
+                const f = KPPlaner.factorFor({ menge: 4, personen: [] }, r);
                 return { ok: f === 2, message: `Faktor ${f} für 4 Personen` };
+            });
+            KPTest.add('Portionsgrößen werden eingerechnet', () => {
+                const liste = [{ portion: 60 }, { portion: 100 }, { auswahl: ['', '', 'Groß', 'none', ''] }];
+                const w = KPPortionen.wirksam(4, [0, 1, 2], liste);
+                return { ok: w === 3.8, message: `60 % + 100 % + Groß (120 %) + 1 Gast = ${w}` };
             });
         }
     </script>

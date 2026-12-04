@@ -970,12 +970,12 @@
         <div class="recipe-area" id="detail" hidden></div>
     </main>
 
-    <script src="assets/scripts/portionen.js?v=2"></script>
+    <script src="assets/scripts/portionen.js?v=3"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
     <script src="assets/scripts/ersatz.js?v=2"></script>
     <script src="assets/scripts/airfryer.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=7"></script>
+    <script src="assets/scripts/planer.js?v=8"></script>
     <script>
         const DATA = window.KP_REZEPTE || { rezepte: [] };
         const RECIPES = DATA.rezepte;
@@ -1157,7 +1157,7 @@
             /* Personenzahl kann von der Heute-Seite mitkommen: #rezept/<id>/<anzahl> */
             const anzahl = standard && wunsch ? Math.min(20, Math.max(1, wunsch))
                 : (standard && personenRezept ? werZahl : standard);
-            current = { recipe: r, anzahl };
+            current = { recipe: r, anzahl, ids: personenRezept ? wer.ids : null };
             const werHtml = personenRezept ? `
                     <details class="wer-isst-mit" id="werIsstMit">
                         <summary>Wer isst mit? <span>${werZahl} ${werZahl === 1 ? 'Person' : 'Personen'}</span></summary>
@@ -1289,11 +1289,18 @@
                     } else {
                         KPErsatz.werIsstMitSpeichern(r.id, { ids, weitere });
                     }
+                    current.ids = ids;
                     werBox.querySelector('summary span').textContent = `${Math.max(1, ids.length + weitere)} ${ids.length + weitere === 1 ? 'Person' : 'Personen'}`;
                     setServings(Math.max(1, ids.length + weitere));
                 });
             }
             setServings(anzahl);
+        }
+
+        /* Personenzahl mit eingerechneten Portionsgrößen (Regler auf der Personen-Seite). */
+        function wirksameAnzahl(r, anzahl) {
+            if (!anzahl || !KPPortionen.basis(r).personen || !KPPortionen.wirksam) return anzahl;
+            return KPPortionen.wirksam(anzahl, current.ids);
         }
 
         /* Zutaten für die gewählte Anzahl umrechnen (Funktionen in assets/scripts/portionen.js). */
@@ -1307,11 +1314,12 @@
                 document.getElementById('servingsLess').disabled = anzahl <= 1;
                 document.getElementById('servingsMore').disabled = anzahl >= 20;
             }
-            const scaled = original ? KPPortionen.skaliereRezept(r, anzahl) : r;
+            const eff = original ? wirksameAnzahl(r, anzahl) : anzahl;
+            const scaled = original ? KPPortionen.skaliereRezept(r, eff) : r;
             document.getElementById('ingredientList').innerHTML = ingredientsHtml(scaled);
 
             /* Mengen in den Schritten ebenfalls umrechnen; abgehakte Schritte bleiben abgehakt. */
-            const f = original ? KPPortionen.faktor(r, anzahl) : 1;
+            const f = original ? KPPortionen.faktor(r, eff) : 1;
             document.querySelectorAll('#stepList li').forEach((li, i) => {
                 li.querySelector('span').innerHTML = KPPortionen.skaliereText(esc((r.schritte || [])[i] || ''), f,
                     neu => `<strong class="step-amount">${neu}</strong>`);
@@ -1334,8 +1342,11 @@
             }
 
             const note = document.getElementById('scaleNote');
-            note.hidden = !original || anzahl === original;
-            note.textContent = `Originalrezept für ${KPPortionen.beschriftung(r, original)}, hier umgerechnet auf ${KPPortionen.beschriftung(r, anzahl)}. Auch die Mengen in der Zubereitung sind angepasst.`;
+            note.hidden = !original || (anzahl === original && eff === anzahl);
+            const portionenText = eff !== anzahl
+                ? ` Mit euren Portionsgrößen sind das zusammen ${String(eff).replace('.', ',')} Portionen.`
+                : '';
+            note.textContent = `Originalrezept für ${KPPortionen.beschriftung(r, original)}, hier umgerechnet auf ${KPPortionen.beschriftung(r, anzahl)}.${portionenText} Auch die Mengen in der Zubereitung sind angepasst.`;
         }
 
         /* ---------- Gekocht: Vorrat abziehen ---------- */
@@ -1347,7 +1358,7 @@
             const box = document.getElementById('cookedResult');
             if (!P) return;
             const r = current.recipe;
-            const f = KPPortionen.basis(r).anzahl ? KPPortionen.faktor(r, current.anzahl) : 1;
+            const f = KPPortionen.basis(r).anzahl ? KPPortionen.faktor(r, wirksameAnzahl(r, current.anzahl)) : 1;
             cookedUndo = P.snapshot();
             const changes = P.removeFromStock(r, f);
             const day = P.markCooked(r.id);
@@ -1493,7 +1504,7 @@
         const knopf = e.target.closest('#shopButton');
         if (!knopf || !current || !current.recipe) return;
         const r = current.recipe;
-        const sc = current.anzahl ? KPPortionen.skaliereRezept(r, current.anzahl) : r;
+        const sc = current.anzahl ? KPPortionen.skaliereRezept(r, wirksameAnzahl(r, current.anzahl)) : r;
         const woche = KPPlaner.currentWeek();
         const st = KPPlaner.getShopState(woche);
         let neu = 0;

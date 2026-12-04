@@ -491,7 +491,7 @@
 .kitchen-hint{margin:14px 0 0;text-align:left;color:var(--muted);font-size:.95rem;}
 .person-sheet h2{margin:0 0 18px;color:var(--orange-dark);}
 .person-sheet label{display:block;margin-top:12px;}
-.person-sheet input:not([type="checkbox"]),
+.person-sheet input:not([type="checkbox"]):not([type="range"]),
 .person-sheet textarea,
 .person-sheet select{
  width:100%;
@@ -513,6 +513,17 @@
 }
 
 .person-options-grid label{margin-top:0;}
+.portion-field{grid-column:1/-1;}
+.portion-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
+.portion-value{font-family:'Architects Daughter',cursive;font-size:1.6rem;color:var(--orange-dark);min-width:84px;text-align:right;}
+.portion-range{width:100%;margin:8px 0 2px;height:30px;accent-color:var(--orange);background:transparent;-webkit-appearance:none;appearance:none;}
+.portion-range::-webkit-slider-runnable-track{height:10px;border-radius:999px;background:linear-gradient(90deg,#fff1d6,#f5a623);border:2px solid rgba(245,166,35,.35);}
+.portion-range::-moz-range-track{height:10px;border-radius:999px;background:linear-gradient(90deg,#fff1d6,#f5a623);border:2px solid rgba(245,166,35,.35);}
+.portion-range::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-12px;border-radius:50%;background:#fff;border:3px solid #e9a13b;box-shadow:0 2px 6px rgba(0,0,0,.18);}
+.portion-range::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid #e9a13b;box-shadow:0 2px 6px rgba(0,0,0,.18);}
+.portion-scale{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);}
+.portion-scale span:nth-child(2){font-weight:700;color:var(--orange-dark);}
+.portion-hint{text-align:left;margin:6px 0 0;font-size:.9rem;color:var(--muted);}
 .shake-details{grid-column:1/-1;}
 .shake-details[hidden]{display:none;}
 
@@ -636,6 +647,7 @@
 
     
 <script src="assets/scripts/airfryer.js?v=1"></script>
+<script src="assets/scripts/portionen.js?v=3"></script>
 <script>
 /* Die Personenzahl ergibt sich aus den gespeicherten Personen (mindestens 2 beim ersten Start). */
 let personCount=(()=>{try{const v=JSON.parse(localStorage.getItem('kuechenpilotPersonenDetails')||'[]');const n=Array.isArray(v)&&v.length?v.length:2;localStorage.setItem('kuechenpilotPersonen',JSON.stringify(n));return n;}catch(e){return 2;}})();
@@ -649,6 +661,11 @@ function addPerson(){
  sichereDetails();
  const karte=document.querySelectorAll('#personCards .person-sheet')[personCount-1];
  if(karte) karte.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function portionZeigen(regler){
+ const feld=regler.closest('.portion-field');
+ if(feld) feld.querySelector('.portion-value').textContent=regler.value+' %';
 }
 
 function toggleShakeDetails(select){
@@ -702,6 +719,7 @@ function sichereDetails(){
      name:(sheet.querySelector('.person-name')?.value||'').trim(),
      texte:[...sheet.querySelectorAll('input[type=text]:not([data-ersatz]), textarea:not([data-weitere])')].map(el=>el.value),
      auswahl:[...sheet.querySelectorAll('select')].map(el=>el.value),
+     portion:Number(sheet.querySelector('.portion-range')?.value)||100,
      ernaehrung:sheet.querySelectorAll('select')[1]?.value||'',
      allergien:[...sheet.querySelectorAll('input[type=checkbox]:checked')].map(el=>el.value),
      eigeneErsaetze:eigene,
@@ -718,7 +736,12 @@ function angabenEintragen(sheet, daten){
  sheet.querySelectorAll('input[type=text]:not([data-ersatz]), textarea:not([data-weitere])').forEach((el,i)=>{ if(daten.texte && daten.texte[i]!=null) el.value=daten.texte[i]; });
  const nameFeld=sheet.querySelector('.person-name');
  if(nameFeld && daten.name) nameFeld.value=daten.name;
- sheet.querySelectorAll('select').forEach((el,i)=>{ if(daten.auswahl && daten.auswahl[i]!=null) el.value=daten.auswahl[i]; });
+ /* Alte Daten: Die Portionsgröße war die dritte Auswahl (Klein/Normal/Groß). */
+ let auswahl=Array.isArray(daten.auswahl)?daten.auswahl.slice():[];
+ if(daten.portion==null && auswahl.length>=5) auswahl.splice(2,1);
+ sheet.querySelectorAll('select').forEach((el,i)=>{ if(auswahl[i]!=null) el.value=auswahl[i]; });
+ const regler=sheet.querySelector('.portion-range');
+ if(regler){ regler.value=KPPortionen.portionProzent(daten); portionZeigen(regler); }
  const alle=allergienUmstellen(daten.allergien);
  sheet.querySelectorAll('input[type=checkbox]').forEach(el=>{ el.checked=alle.includes(el.value); });
  sheet.querySelectorAll('[data-ersatz]').forEach(el=>{ el.value=(daten.eigeneErsaetze||{})[el.dataset.ersatz]||''; });
@@ -766,14 +789,16 @@ function renderPersonCards(){
          </select>
        </label>
 
-       <label>Portionsgröße
-         <select>
-           <option value="">Keine Angabe</option>
-           <option>Klein</option>
-           <option>Normal</option>
-           <option>Groß</option>
-         </select>
-       </label>
+       <div class="portion-field">
+         <div class="portion-head">
+           <span>Portionsgröße</span>
+           <output class="portion-value">100 %</output>
+         </div>
+         <input type="range" class="portion-range" min="50" max="150" step="10" value="100"
+                aria-label="Portionsgröße in Prozent" oninput="portionZeigen(this)">
+         <div class="portion-scale" aria-hidden="true"><span>50 %</span><span>100 %</span><span>150 %</span></div>
+         <p class="portion-hint">So viel isst diese Person im Vergleich zu einer normalen Portion.</p>
+       </div>
 
        <label>Shake-Nutzung
          <select class="shake-frequency" onchange="toggleShakeDetails(this)">
