@@ -29,7 +29,7 @@
         'personen.html': {
             kopf: 'Trag hier alle ein, die bei euch mitessen, auch die Kinder. Tipp auf einen Namen für Allergien, Ernährung und Portionsgröße.',
             anker: 'personen',
-            extra: [{ such: 'h2', text: 'Deine Küche', tipp: 'Stell ein, für wie viele dein Airfryer reicht. Bei mehr Leuten zeige ich dir die Backofen-Werte.' }]
+            extra: [{ such: 'h2', text: 'Deine Küche', tipp: 'Stell ein, für wie viele dein Airfryer reicht. Falls bei euch die Personenanzahl höher ist, zeige ich dir die Backofen-Werte.' }]
         },
         'heute.html': {
             kopf: 'Das ist mein Vorschlag für heute. Keine Lust drauf? Tipp auf „Lieber etwas anderes“.',
