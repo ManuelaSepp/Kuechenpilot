@@ -610,7 +610,11 @@
         .place-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; margin-bottom: 6px; }
         .place-head h2 { margin: 0; }
         .place-head h2 small { color: var(--muted); font-size: 1.1rem; font-weight: normal; }
-        .place-tools { display: flex; gap: 4px; }
+        .place-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+        .place-move { display: inline-flex; gap: 6px; margin-right: 4px; }
+        .move-button { width: 40px; height: 40px; border: 2px solid var(--orange); border-radius: 12px; background: #fff; color: var(--orange-dark); font-size: 1.2rem; font-weight: 700; cursor: pointer; display: inline-grid; place-items: center; padding: 0; }
+        .move-button:hover:not(:disabled), .move-button:focus-visible { background: var(--orange); color: #fff; outline: none; }
+        .move-button:disabled { opacity: .3; cursor: default; }
         .text-button { border: 0; background: none; padding: 6px 8px; color: var(--orange-dark); font-family: "Architects Daughter", cursive; font-size: 1.02rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
         .text-button:hover, .text-button:focus-visible { color: var(--text); outline: none; }
         .place-cat { margin: 16px 0 6px; color: #b06f0c; font-size: 1.12rem; }
@@ -695,7 +699,7 @@
     </main>
 
     <script src="assets/scripts/portionen.js?v=4"></script>
-    <script src="assets/scripts/planer.js?v=8"></script>
+    <script src="assets/scripts/planer.js?v=9"></script>
     <script>
         const P = window.KPPlaner;
         const C = P.CATEGORY_ORDER;
@@ -756,6 +760,10 @@
                     </form>` : `
                     <h2>${P.esc(ort)} <small>(${sachen.length})</small></h2>
                     <div class="place-tools">
+                        ${orte.length > 1 ? `<span class="place-move">
+                            <button class="move-button" type="button" data-move-up="${oi}" aria-label="${P.esc(ort)} nach oben schieben"${oi === 0 ? ' disabled' : ''}>↑</button>
+                            <button class="move-button" type="button" data-move-down="${oi}" aria-label="${P.esc(ort)} nach unten schieben"${oi === orte.length - 1 ? ' disabled' : ''}>↓</button>
+                        </span>` : ''}
                         <button class="text-button" type="button" data-rename="${oi}">Umbenennen</button>
                         ${orte.length > 1 ? `<button class="text-button" type="button" data-delete="${oi}">Löschen</button>` : ''}
                     </div>`;
@@ -791,7 +799,7 @@
                     ${rueckfrage}
                     ${inhalt}
                 </section>`;
-            }).join('') + (details.length ? `<p class="place-message place-hint">Gestrichelte Kästchen sind nur ein Vorschlag. Sobald du einen Platz wählst oder Einkäufe einräumst, merke ich ihn mir.</p>` : '');
+            }).join('') + (P.hatEigeneOrtReihenfolge() && orte.length > 1 ? `<p class="place-message"><button class="text-button" type="button" data-sort-abc>Orte wieder alphabetisch sortieren</button></p>` : '') + (details.length ? `<p class="place-message place-hint">Gestrichelte Kästchen sind nur ein Vorschlag. Sobald du einen Platz wählst oder Einkäufe einräumst, merke ich ihn mir.</p>` : '');
 
             const sel = listEl.querySelector('select[data-choose]');
             if (sel) sel.focus();
@@ -808,6 +816,19 @@
                 return;
             }
             const orte = P.getLagerorte();
+            const hoch = t.closest('[data-move-up]'), runter = t.closest('[data-move-down]');
+            if (hoch || runter) {
+                const i = +(hoch ? hoch.dataset.moveUp : runter.dataset.moveDown);
+                const ort = orte[i];
+                if (P.moveLagerort(ort, hoch ? -1 : 1)) {
+                    sag(`„${ort}“ ist eine Stelle nach ${hoch ? 'oben' : 'unten'} gerutscht.`);
+                    render();
+                    const neu = listEl.querySelector(`[data-move-${hoch ? 'up' : 'down'}="${i + (hoch ? -1 : 1)}"]`);
+                    if (neu && !neu.disabled) neu.focus();
+                }
+                return;
+            }
+            if (t.closest('[data-sort-abc]')) { P.sortLagerorteAlphabetisch(); sag('Die Orte stehen wieder von A bis Z.'); render(); return; }
             if (t.closest('[data-rename]')) { umbenennen = orte[+t.closest('[data-rename]').dataset.rename]; loeschen = null; render(); }
             else if (t.closest('[data-rename-cancel]')) { umbenennen = null; render(); }
             else if (t.closest('[data-delete]')) { loeschen = orte[+t.closest('[data-delete]').dataset.delete]; umbenennen = null; render(); }
