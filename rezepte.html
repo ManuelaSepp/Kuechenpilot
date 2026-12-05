@@ -973,7 +973,7 @@
     <script src="assets/scripts/portionen.js?v=4"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/ersatz.js?v=2"></script>
+    <script src="assets/scripts/ersatz.js?v=3"></script>
     <script src="assets/scripts/airfryer.js?v=1"></script>
     <script src="assets/scripts/planer.js?v=8"></script>
     <script>
@@ -1116,7 +1116,7 @@
                     ${g.items.map(z => {
                         const amount = [z.menge, z.einheit].filter(Boolean).join(' ');
                         const name = amount ? z.name : (z.name || z.text);
-                        const ersatz = window.KPErsatz && current ? KPErsatz.fuerZutat(z, KPErsatz.gewaehlte(current.recipe.id)) : [];
+                        const ersatz = window.KPErsatz && current ? KPErsatz.fuerZutat(z, KPErsatz.gewaehlte(current.recipe.id), current.recipe) : [];
                         const hinweis = ersatz.map(e => `${e.personen.join(', ')}: ${e.vorschlaege.join(' oder ')}`).join(' · ');
                         return `<li><span class="menge">${esc(amount)}</span><span>${esc(name)}${hinweis ? `<small class="ersatz-hinweis">Ersatz für ${esc(hinweis)}</small>` : ''}</span></li>`;
                     }).join('')}
