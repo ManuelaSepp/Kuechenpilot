@@ -607,6 +607,18 @@
         .place-link:hover, .place-link:focus-visible { border-style: solid; background: #fff3dd; outline: none; }
 
         .place-sections { display: grid; gap: 24px; }
+        /* Kleiner 📍-Knopf zum Umräumen: am PC in der Zeile vor dem ×, am Handy oben rechts neben dem ×. */
+        .stock-option[data-stock-name] { position: relative; grid-template-columns: minmax(0, 1fr) auto auto auto; }
+        .stock-option[data-stock-name] .remove-stock { order: 3; }
+        .place-line.is-compact { grid-column: auto; order: 2; margin: 0; }
+        @media (max-width: 760px) {
+            .stock-option[data-stock-name] { grid-template-columns: 1fr; }
+            .stock-option[data-stock-name] .remove-stock { position: absolute; right: 8px; top: 8px; }
+            .stock-option[data-stock-name] > .stock-item-check { padding-right: 84px; }
+            .place-line.is-compact { position: absolute; right: 46px; top: 8px; }
+        }
+        .place-line.is-compact .place-chip { width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 50%; font-size: 1rem; border-style: solid; border-color: transparent; background: transparent; }
+        .place-line.is-compact .place-chip:hover, .place-line.is-compact .place-chip:focus-visible { background: #fff3dd; border-color: var(--orange); }
         .place-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 4px; }
         .place-head h2 { margin: 0; }
         .place-head h2 small { color: var(--muted); font-size: 1.05rem; font-weight: normal; }
@@ -1201,15 +1213,16 @@
                 const gemerkt = P.getOrtFuer(name);
                 const ort = gemerkt || P.vorschlagOrt(name, categoryOf(row));
                 line.innerHTML = '';
+                line.classList.add('is-compact');
                 const chip = document.createElement('button');
                 chip.type = 'button';
                 chip.className = 'place-chip' + (gemerkt ? '' : ' is-guess');
-                chip.textContent = `📍 ${ort} ▾`;
-                chip.title = gemerkt ? 'Lagerort ändern' : 'Vorschlag – tippen zum Festlegen';
+                chip.textContent = '📍';
+                chip.title = `Umräumen (jetzt: ${ort})`;
                 chip.setAttribute('aria-label', `Lagerort für ${name}: ${ort}${gemerkt ? '' : ' (Vorschlag)'}. Ändern`);
                 chip.addEventListener('click', () => showSelect(row, line, ort));
                 line.appendChild(chip);
-                if (hinweis) {
+                if (hinweis && false) {
                     const ok = document.createElement('span');
                     ok.className = 'place-saved';
                     ok.textContent = hinweis;
@@ -1220,6 +1233,7 @@
             function showSelect(row, line, aktuell) {
                 const name = row.dataset.stockName;
                 line.innerHTML = '';
+                line.classList.remove('is-compact');
                 const sel = document.createElement('select');
                 sel.setAttribute('aria-label', `Lagerort für ${name}`);
                 P.getLagerorte().forEach(o => {
@@ -1248,6 +1262,7 @@
             function showNew(row, line) {
                 const name = row.dataset.stockName;
                 line.innerHTML = '';
+                line.classList.remove('is-compact');
                 const input = document.createElement('input');
                 input.type = 'text';
                 input.placeholder = 'z. B. Kühlschrank 2';
