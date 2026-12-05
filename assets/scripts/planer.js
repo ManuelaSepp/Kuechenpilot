@@ -132,6 +132,7 @@
     /* Vorschlag, solange noch kein Ort gemerkt ist: nach Abteilung. */
     const LAGER_VORSCHLAG = {
         'Fleisch & Fisch': 'Kühlschrank',
+        'Wurstwaren': 'Kühlschrank',
         'Kühlregal': 'Kühlschrank',
         'Tiefkühl': 'Tiefkühl'
     };
@@ -334,6 +335,7 @@
     const CAT = {
         gemuese: 'Obst & Gemüse',
         fleisch: 'Fleisch & Fisch',
+        wurst: 'Wurstwaren',
         kuehl: 'Kühlregal',
         brot: 'Brot & Backwaren',
         trocken: 'Vorratsschrank',
@@ -341,7 +343,7 @@
         tk: 'Tiefkühl',
         sonst: 'Sonstiges'
     };
-    const CATEGORY_ORDER = [CAT.gemuese, CAT.fleisch, CAT.kuehl, CAT.brot, CAT.trocken, CAT.gewuerz, CAT.tk, CAT.sonst];
+    const CATEGORY_ORDER = [CAT.gemuese, CAT.fleisch, CAT.wurst, CAT.kuehl, CAT.brot, CAT.trocken, CAT.gewuerz, CAT.tk, CAT.sonst];
 
     /*
      * Regeln: Suchmuster (auf normalisiertem Namen) → einheitlicher Name + Abteilung im Laden.
@@ -349,6 +351,21 @@
      */
     const RULES = [
         [/^(lauwarmes |kaltes |etwas )?wasser\b|gurkenwasser|dosieren|geschmack|belieben/, null],
+        /* Genauere Grundvorrat-Namen (vor den allgemeinen Regeln, damit z. B. Apfelessig kein Apfel wird). */
+        [/milchreis/, 'Milchreis', CAT.trocken],
+        [/paniermehl|panko/, 'Paniermehl', CAT.trocken],
+        [/kraeutertee|fruechtetee|gruener tee|schwarzer tee|\btee\b/, 'Tee', CAT.trocken],
+        [/kaffee/, 'Kaffee', CAT.trocken],
+        [/kokosmilch/, 'Kokosmilch', CAT.trocken],
+        [/kondensmilch/, 'Kondensmilch', CAT.trocken],
+        [/erdnussbutter/, 'Erdnussbutter', CAT.trocken],
+        [/kichererbsen/, 'Kichererbsen', CAT.trocken],
+        [/zitronenoel/, 'Zitronenöl', CAT.trocken],
+        [/essig|balsamico/, 'Essig', CAT.trocken],
+        [/gehackte tomaten|stueckige tomaten/, 'Dosentomaten', CAT.trocken],
+        [/penne|fusilli|rigatoni|farfalle|makkaroni|maccheroni/, 'Nudeln', CAT.trocken],
+        [/karotte/, 'Möhren', CAT.gemuese],
+        [/bierschinken/, 'Bierschinken', CAT.wurst],
         [/tk-lachs|lachs/, 'Lachs', CAT.fleisch],
         [/seelachs/, 'Seelachsfilet', CAT.fleisch],
         [/kabeljau/, 'Kabeljaufilet', CAT.fleisch],
@@ -588,7 +605,8 @@
                 'Fisch': () => false,
         'Gemüsemischung': () => false,
         'Beeren': () => false,
-        'Vorgekochte Reste': () => false
+        'Vorgekochte Reste': () => false,
+        'Tiefkühl-Beeren': () => false
     };
 
     /* Gespeicherte Vorrats-Einträge wie auf vorrat.html: [{ name, amount, unit, custom }] oder null. */
