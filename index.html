@@ -420,7 +420,7 @@
     <script>if (/[?&]test=1/.test(location.search)) document.write('<script src="assets/tests/test-runner.js"><\/script>');</script>
     <script>
     /* Weiter-Knopf: Schritte überspringen, die schon erledigt sind.
-       Personen angelegt → Personen-Seite überspringen.
+       Personen angelegt und „Alle erfasst?“ mit Ja beantwortet → Personen-Seite überspringen.
        Vorrat schon angehakt → auch Grundvorrat überspringen, direkt zu Heute.
        Personen und Vorrat bleiben über die Kacheln und das Menü erreichbar. */
     function kpHatDaten(key){
@@ -429,7 +429,9 @@
     }
     function kpWeiter(){
         let ziel = 'personen.html';
-        if (kpHatDaten('kuechenpilotPersonenDetails')) {
+        let fertig = false;
+        try { fertig = JSON.parse(localStorage.getItem('kuechenpilotPersonenFertig') || 'false') === true; } catch (e) {}
+        if (fertig && kpHatDaten('kuechenpilotPersonenDetails')) {
             ziel = (kpHatDaten('kuechenpilotGrundvorrat') || kpHatDaten('kuechenpilotGrundvorratDetails')) ? 'heute.html' : 'grundvorrat.html';
         }
         location.href = ziel;
