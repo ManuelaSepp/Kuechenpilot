@@ -595,6 +595,18 @@
  .shake-details{grid-column:auto;}
 }
 
+
+/* Rückfrage „Sind alle Personen erfasst?“ */
+.fertig-frage[hidden]{display:none!important;}
+.fertig-frage{position:fixed;inset:0;z-index:1003;display:grid;place-items:center;padding:16px;background:rgba(51,36,10,.38);}
+.fertig-box{width:min(100%,440px);background:#fffdf8;border-radius:24px;box-shadow:0 16px 36px rgba(166,112,34,.25);padding:26px 22px 20px;text-align:center;}
+.fertig-box h2{font-family:"Architects Daughter",sans-serif;color:#df8f12;font-size:1.6rem;margin:0 0 8px;}
+.fertig-box p{margin:0 0 18px;color:#555;}
+.fertig-knoepfe{display:grid;gap:10px;}
+.fertig-knoepfe button{font-family:"Architects Daughter",sans-serif;font-size:1.2rem;min-height:54px;border:2px solid #f5a623;border-radius:18px;background:#fff;color:#df8f12;cursor:pointer;}
+.fertig-knoepfe button.ja{background:#f5a623;color:#fff;}
+.fertig-knoepfe button:hover,.fertig-knoepfe button:focus-visible{background:#df8f12;color:#fff;outline:none;}
+.fertig-spaeter{margin-top:12px;background:none;border:0;color:#777;text-decoration:underline;font:inherit;font-size:.95rem;cursor:pointer;}
 </style>
     <link rel="stylesheet" href="assets/styles/responsive-master.css?v=6">
     <link rel="stylesheet" href="assets/tests/test-ui.css">
@@ -634,7 +646,7 @@
                     <span>Zurück</span>
                 </button>
 
-                <button class="next-button" type="button" onclick="location.href='grundvorrat.html'" aria-label="Weiter zum Grundvorrat">
+                <button class="next-button" type="button" onclick="weiterZumVorrat()" aria-label="Weiter zum Grundvorrat">
                     <span>Weiter</span>
                     <span class="arrow" aria-hidden="true">→</span>
                 </button>
@@ -643,9 +655,42 @@
         </div>
 
         <section id="personCards" class="person-cards" hidden></section>
+
+        <div class="fertig-frage" id="fertigFrage" hidden role="dialog" aria-modal="true" aria-labelledby="fertigTitel">
+            <div class="fertig-box">
+                <h2 id="fertigTitel">Alle an Bord?</h2>
+                <p id="fertigText">Hast du alle Personen erfasst, die bei euch mitessen? Dann springe ich beim nächsten Start direkt weiter.</p>
+                <div class="fertig-knoepfe">
+                    <button type="button" class="ja" onclick="personenFertig(true)">Ja, alle erfasst</button>
+                    <button type="button" onclick="personenFertig(false)">Nein, da fehlt noch jemand</button>
+                </div>
+                <button type="button" class="fertig-spaeter" onclick="location.href='grundvorrat.html'">Später ergänzen, erst mal weiter</button>
+            </div>
+        </div>
     </main>
 
     
+<script>
+/* Weiter: einmal fragen, ob alle Personen erfasst sind. Bei „Ja“ merkt sich die App das
+   (kuechenpilotPersonenFertig) und die Startseite überspringt die Personen künftig. */
+function weiterZumVorrat(){
+  let anzahl=0, fertig=false;
+  try{ const v=JSON.parse(localStorage.getItem('kuechenpilotPersonenDetails')||'[]'); anzahl=Array.isArray(v)?v.length:0; }catch(e){}
+  try{ fertig=JSON.parse(localStorage.getItem('kuechenpilotPersonenFertig')||'false')===true; }catch(e){}
+  if(!anzahl || fertig){ location.href='grundvorrat.html'; return; }
+  document.getElementById('fertigText').textContent = (anzahl===1?'1 Person ist':anzahl+' Personen sind')+' angelegt. Sind das alle, die bei euch mitessen? Dann springe ich beim nächsten Start direkt weiter.';
+  document.getElementById('fertigFrage').hidden=false;
+  document.querySelector('#fertigFrage .ja').focus();
+}
+function personenFertig(ja){
+  if(ja){ try{ localStorage.setItem('kuechenpilotPersonenFertig','true'); }catch(e){} location.href='grundvorrat.html'; return; }
+  document.getElementById('fertigFrage').hidden=true;
+  const plus=[...document.querySelectorAll('button')].find(b=>/Person hinzufügen/.test(b.textContent));
+  if(plus){ plus.scrollIntoView({behavior:'smooth',block:'center'}); plus.focus({preventScroll:true}); }
+}
+document.getElementById('fertigFrage').addEventListener('click',e=>{ if(e.target.id==='fertigFrage') e.currentTarget.hidden=true; });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.getElementById('fertigFrage').hidden=true; });
+</script>
 <script src="assets/scripts/airfryer.js?v=1"></script>
 <script src="assets/scripts/portionen.js?v=4"></script>
 <script>
