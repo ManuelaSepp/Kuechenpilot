@@ -614,8 +614,9 @@
         @media (max-width: 760px) {
             .stock-option[data-stock-name] { grid-template-columns: 1fr; }
             .stock-option[data-stock-name] .remove-stock { position: absolute; right: 8px; top: 8px; }
-            .stock-option[data-stock-name] > .stock-item-check { padding-right: 130px; }
-            .place-line.is-compact { position: absolute; right: 46px; top: 8px; }
+            .stock-option[data-stock-name] > .stock-item-check { padding-right: 104px; }
+            .place-line.is-compact { position: absolute; right: 40px; top: 10px; }
+            .place-line.is-compact .place-chip { height: 30px; padding: 0 8px; font-size: 0.88rem; }
         }
         .place-line.is-compact .place-chip { height: 32px; padding: 0 10px; justify-content: center; border-radius: 999px; font-size: 0.98rem; border-style: solid; color: var(--orange-dark); white-space: nowrap; }
         .place-line.is-compact .place-chip:hover, .place-line.is-compact .place-chip:focus-visible { background: #fff3dd; border-color: var(--orange); }
@@ -629,6 +630,10 @@
         .move-button:disabled { opacity: .3; cursor: default; }
         .text-button { border: 0; background: none; padding: 6px 8px; color: var(--orange-dark); font-family: "Architects Daughter", cursive; font-size: 1.02rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
         .text-button:hover, .text-button:focus-visible { color: var(--text); outline: none; }
+        /* Nicht angehakt: nur die Zeile mit dem Namen, ohne Menge – so bleibt die lange Liste kurz. */
+        .stock-option.is-inactive .stock-quantity { display: none; }
+        .stock-option[data-stock-name] .stock-item-check span { hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; }
+        .place-group { margin: 12px 0 6px; color: var(--muted); font-family: "Architects Daughter", cursive; font-size: 1.02rem; font-weight: normal; }
         .place-cat { margin: 16px 0 8px; color: #b06f0c; font-family: "Architects Daughter", cursive; font-size: 1.15rem; }
         .place-empty { margin: 6px 0 0; max-width: none; text-align: left; font-size: 1.02rem; color: var(--muted); }
         .place-confirm { margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: #fff3dd; }
@@ -689,21 +694,59 @@
             <div id="placeSections" class="place-sections" aria-live="polite"></div>
             <section class="stock-sheet">
                 <h2>Obst &amp; Gemüse</h2>
-                <p>Frisches Gemüse und Obst, das du oft brauchst.</p>
+                <p>Frisches Obst und Gemüse, das du oft da hast.</p>
                 <div class="stock-grid">
                     <label class="stock-option"><input type="checkbox" name="stock" value="Kartoffeln" checked><span>Kartoffeln</span></label>
                     <label class="stock-option"><input type="checkbox" name="stock" value="Zwiebeln" checked><span>Zwiebeln</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="rote Zwiebeln"><span>rote Zwiebeln</span></label>
                     <label class="stock-option"><input type="checkbox" name="stock" value="Knoblauch" checked><span>Knoblauch</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Ingwer"><span>Ingwer</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Karotten" checked><span>Karotten</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Salat"><span>Salat</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Tomaten"><span>Tomaten</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Gurken"><span>Gurken</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Paprika"><span>Paprika</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Frühlingszwiebeln"><span>Frühlingszwiebeln</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Äpfel" checked><span>Äpfel</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Birnen"><span>Birnen</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Bananen"><span>Bananen</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Trauben"><span>Trauben</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Beeren"><span>Beeren</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Melonen"><span>Melonen</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Kiwi"><span>Kiwi</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Zitronen" checked><span>Zitronen</span></label>
                 </div>
             </section>
 
             <section class="stock-sheet">
                 <h2>Fleisch &amp; Fisch</h2>
-                <p>Frisch oder aus dem Gefrierfach.</p>
+                <p>Frisch vom Metzger oder aus dem Kühlregal.</p>
                 <div class="stock-grid">
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Fleisch" checked><span>Fleisch</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Geflügel" checked><span>Geflügel</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Fisch" checked><span>Fisch</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Hackfleisch" checked><span>Hackfleisch</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Gulaschfleisch"><span>Gulaschfleisch</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Suppenfleisch"><span>Suppenfleisch</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Putenschnitzel"><span>Putenschnitzel</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Schnitzel"><span>Schnitzel</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Rouladen"><span>Rouladen</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Schweinebraten"><span>Schweinebraten</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Hähnchenbrust" checked><span>Hähnchenbrust</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Speckwürfel"><span>Speckwürfel</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Kabeljau"><span>Kabeljau</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Lachs"><span>Lachs</span></label>
+                </div>
+            </section>
+
+            <section class="stock-sheet">
+                <h2>Wurstwaren</h2>
+                <p>Aufschnitt und Würstchen.</p>
+                <div class="stock-grid">
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Leberwurst"><span>Leberwurst</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Salami"><span>Salami</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Bierschinken"><span>Bierschinken</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Schinken"><span>Schinken</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Wiener"><span>Wiener</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Weißwürste"><span>Weißwürste</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Bratwürste"><span>Bratwürste</span></label>
                 </div>
             </section>
 
@@ -713,15 +756,20 @@
                 <div class="stock-grid">
                     <label class="stock-option"><input type="checkbox" name="stock" value="Eier" checked><span>Eier</span></label>
                     <label class="stock-option"><input type="checkbox" name="stock" value="Milch" checked><span>Milch</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Pflanzendrink" checked><span>Pflanzendrink</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Pflanzendrink"><span>Pflanzendrink</span></label>
                     <label class="stock-option"><input type="checkbox" name="stock" value="Butter" checked><span>Butter</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Margarine" checked><span>Margarine</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Käse" checked><span>Käse</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Margarine"><span>Margarine</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Reibekäse" checked><span>Reibekäse</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Parmesan"><span>Parmesan</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Feta"><span>Feta</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Mozzarella"><span>Mozzarella</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Frischkäse" checked><span>Frischkäse</span></label>
                     <label class="stock-option"><input type="checkbox" name="stock" value="Joghurt" checked><span>Joghurt</span></label>
                     <label class="stock-option"><input type="checkbox" name="stock" value="Quark" checked><span>Quark</span></label>
                     <label class="stock-option"><input type="checkbox" name="stock" value="Sahne" checked><span>Sahne</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Kochcreme" checked><span>Kochcreme</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Zitronensaft" checked><span>Zitronensaft</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Schmand"><span>Schmand</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Crème fraîche"><span>Crème fraîche</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Kochcreme"><span>Kochcreme</span></label>
                 </div>
             </section>
 
@@ -730,7 +778,10 @@
                 <p>Brot und Brötchen.</p>
                 <div class="stock-grid">
                     <label class="stock-option"><input type="checkbox" name="stock" value="Brot" checked><span>Brot</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Brötchen" checked><span>Brötchen</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Brötchen"><span>Brötchen</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Toastbrot" checked><span>Toastbrot</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Knäckebrot"><span>Knäckebrot</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Wraps"><span>Wraps</span></label>
                 </div>
             </section>
 
@@ -738,54 +789,109 @@
                 <h2>Vorratsschrank</h2>
                 <p>Haltbare Grundlagen.</p>
                 <div class="stock-grid">
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Mehl" checked><span>Mehl</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Zucker" checked><span>Zucker</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Haferflocken" checked><span>Haferflocken</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Nudeln" checked><span>Nudeln</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Reis" checked><span>Reis</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Hülsenfrüchte" checked><span>Hülsenfrüchte</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Paniermehl" checked><span>Paniermehl</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Backpulver" checked><span>Backpulver</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Honig" checked><span>Honig</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Dosentomaten" checked><span>Dosentomaten</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Tomatenmark" checked><span>Tomatenmark</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Speiseöl" checked><span>Speiseöl</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Essig" checked><span>Essig</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Sojasauce" checked><span>Sojasauce</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Senf" checked><span>Senf</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Ketchup" checked><span>Ketchup</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Mayonnaise" checked><span>Mayonnaise</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Marmelade" checked><span>Marmelade</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Gemüsebrühe" checked><span>Gemüsebrühe</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Kaffee" checked><span>Kaffee</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Tee" checked><span>Tee</span></label>
+                    <label class="stock-option" data-gruppe="Mehl & Backen"><input type="checkbox" name="stock" value="Weizenmehl Type 405" checked><span>Weizenmehl Type 405</span></label>
+                    <label class="stock-option" data-gruppe="Mehl & Backen"><input type="checkbox" name="stock" value="Weizenmehl Type 550"><span>Weizenmehl Type 550</span></label>
+                    <label class="stock-option" data-gruppe="Mehl & Backen"><input type="checkbox" name="stock" value="Dinkelmehl Type 630"><span>Dinkelmehl Type 630</span></label>
+                    <label class="stock-option" data-gruppe="Mehl & Backen"><input type="checkbox" name="stock" value="Vollkornmehl"><span>Vollkornmehl</span></label>
+                    <label class="stock-option" data-gruppe="Mehl & Backen"><input type="checkbox" name="stock" value="Speisestärke" checked><span>Speisestärke</span></label>
+                    <label class="stock-option" data-gruppe="Mehl & Backen"><input type="checkbox" name="stock" value="Zucker" checked><span>Zucker</span></label>
+                    <label class="stock-option" data-gruppe="Mehl & Backen"><input type="checkbox" name="stock" value="brauner Zucker"><span>brauner Zucker</span></label>
+                    <label class="stock-option" data-gruppe="Mehl & Backen"><input type="checkbox" name="stock" value="Puderzucker"><span>Puderzucker</span></label>
+                    <label class="stock-option" data-gruppe="Mehl & Backen"><input type="checkbox" name="stock" value="Vanillezucker" checked><span>Vanillezucker</span></label>
+                    <label class="stock-option" data-gruppe="Mehl & Backen"><input type="checkbox" name="stock" value="Backpulver" checked><span>Backpulver</span></label>
+                    <label class="stock-option" data-gruppe="Mehl & Backen"><input type="checkbox" name="stock" value="Natron"><span>Natron</span></label>
+                    <label class="stock-option" data-gruppe="Mehl & Backen"><input type="checkbox" name="stock" value="Trockenhefe"><span>Trockenhefe</span></label>
+                    <label class="stock-option" data-gruppe="Mehl & Backen"><input type="checkbox" name="stock" value="Backkakao"><span>Backkakao</span></label>
+                    <label class="stock-option" data-gruppe="Öl & Essig"><input type="checkbox" name="stock" value="Sonnenblumenöl" checked><span>Sonnenblumenöl</span></label>
+                    <label class="stock-option" data-gruppe="Öl & Essig"><input type="checkbox" name="stock" value="Rapsöl"><span>Rapsöl</span></label>
+                    <label class="stock-option" data-gruppe="Öl & Essig"><input type="checkbox" name="stock" value="Olivenöl" checked><span>Olivenöl</span></label>
+                    <label class="stock-option" data-gruppe="Öl & Essig"><input type="checkbox" name="stock" value="Sesamöl"><span>Sesamöl</span></label>
+                    <label class="stock-option" data-gruppe="Öl & Essig"><input type="checkbox" name="stock" value="Zitronenöl"><span>Zitronenöl</span></label>
+                    <label class="stock-option" data-gruppe="Öl & Essig"><input type="checkbox" name="stock" value="Balsamico" checked><span>Balsamico</span></label>
+                    <label class="stock-option" data-gruppe="Öl & Essig"><input type="checkbox" name="stock" value="Weißweinessig"><span>Weißweinessig</span></label>
+                    <label class="stock-option" data-gruppe="Öl & Essig"><input type="checkbox" name="stock" value="Apfelessig"><span>Apfelessig</span></label>
+                    <label class="stock-option" data-gruppe="Nudeln, Reis & Co."><input type="checkbox" name="stock" value="Spaghetti" checked><span>Spaghetti</span></label>
+                    <label class="stock-option" data-gruppe="Nudeln, Reis & Co."><input type="checkbox" name="stock" value="Penne" checked><span>Penne</span></label>
+                    <label class="stock-option" data-gruppe="Nudeln, Reis & Co."><input type="checkbox" name="stock" value="Lasagneplatten"><span>Lasagneplatten</span></label>
+                    <label class="stock-option" data-gruppe="Nudeln, Reis & Co."><input type="checkbox" name="stock" value="Basmatireis" checked><span>Basmatireis</span></label>
+                    <label class="stock-option" data-gruppe="Nudeln, Reis & Co."><input type="checkbox" name="stock" value="Risottoreis"><span>Risottoreis</span></label>
+                    <label class="stock-option" data-gruppe="Nudeln, Reis & Co."><input type="checkbox" name="stock" value="Milchreis"><span>Milchreis</span></label>
+                    <label class="stock-option" data-gruppe="Nudeln, Reis & Co."><input type="checkbox" name="stock" value="Couscous"><span>Couscous</span></label>
+                    <label class="stock-option" data-gruppe="Nudeln, Reis & Co."><input type="checkbox" name="stock" value="Bulgur"><span>Bulgur</span></label>
+                    <label class="stock-option" data-gruppe="Nudeln, Reis & Co."><input type="checkbox" name="stock" value="Paniermehl" checked><span>Paniermehl</span></label>
+                    <label class="stock-option" data-gruppe="Dosen & Gläser"><input type="checkbox" name="stock" value="gehackte Tomaten" checked><span>gehackte Tomaten</span></label>
+                    <label class="stock-option" data-gruppe="Dosen & Gläser"><input type="checkbox" name="stock" value="passierte Tomaten" checked><span>passierte Tomaten</span></label>
+                    <label class="stock-option" data-gruppe="Dosen & Gläser"><input type="checkbox" name="stock" value="Tomatenmark" checked><span>Tomatenmark</span></label>
+                    <label class="stock-option" data-gruppe="Dosen & Gläser"><input type="checkbox" name="stock" value="Kichererbsen"><span>Kichererbsen</span></label>
+                    <label class="stock-option" data-gruppe="Dosen & Gläser"><input type="checkbox" name="stock" value="Kidneybohnen"><span>Kidneybohnen</span></label>
+                    <label class="stock-option" data-gruppe="Dosen & Gläser"><input type="checkbox" name="stock" value="weiße Bohnen"><span>weiße Bohnen</span></label>
+                    <label class="stock-option" data-gruppe="Dosen & Gläser"><input type="checkbox" name="stock" value="rote Linsen"><span>rote Linsen</span></label>
+                    <label class="stock-option" data-gruppe="Dosen & Gläser"><input type="checkbox" name="stock" value="Mais"><span>Mais</span></label>
+                    <label class="stock-option" data-gruppe="Dosen & Gläser"><input type="checkbox" name="stock" value="Kokosmilch"><span>Kokosmilch</span></label>
+                    <label class="stock-option" data-gruppe="Dosen & Gläser"><input type="checkbox" name="stock" value="Thunfisch"><span>Thunfisch</span></label>
+                    <label class="stock-option" data-gruppe="Soßen & Würzen"><input type="checkbox" name="stock" value="Gemüsebrühe" checked><span>Gemüsebrühe</span></label>
+                    <label class="stock-option" data-gruppe="Soßen & Würzen"><input type="checkbox" name="stock" value="Sojasauce" checked><span>Sojasauce</span></label>
+                    <label class="stock-option" data-gruppe="Soßen & Würzen"><input type="checkbox" name="stock" value="Senf" checked><span>Senf</span></label>
+                    <label class="stock-option" data-gruppe="Soßen & Würzen"><input type="checkbox" name="stock" value="Ketchup" checked><span>Ketchup</span></label>
+                    <label class="stock-option" data-gruppe="Soßen & Würzen"><input type="checkbox" name="stock" value="Mayonnaise" checked><span>Mayonnaise</span></label>
+                    <label class="stock-option" data-gruppe="Frühstück, Kaffee & Tee"><input type="checkbox" name="stock" value="Müsli"><span>Müsli</span></label>
+                    <label class="stock-option" data-gruppe="Frühstück, Kaffee & Tee"><input type="checkbox" name="stock" value="Granola"><span>Granola</span></label>
+                    <label class="stock-option" data-gruppe="Frühstück, Kaffee & Tee"><input type="checkbox" name="stock" value="Cornflakes"><span>Cornflakes</span></label>
+                    <label class="stock-option" data-gruppe="Frühstück, Kaffee & Tee"><input type="checkbox" name="stock" value="Haferflocken" checked><span>Haferflocken</span></label>
+                    <label class="stock-option" data-gruppe="Frühstück, Kaffee & Tee"><input type="checkbox" name="stock" value="Zwieback"><span>Zwieback</span></label>
+                    <label class="stock-option" data-gruppe="Frühstück, Kaffee & Tee"><input type="checkbox" name="stock" value="Honig" checked><span>Honig</span></label>
+                    <label class="stock-option" data-gruppe="Frühstück, Kaffee & Tee"><input type="checkbox" name="stock" value="Marmelade" checked><span>Marmelade</span></label>
+                    <label class="stock-option" data-gruppe="Frühstück, Kaffee & Tee"><input type="checkbox" name="stock" value="Nussaufstrich"><span>Nussaufstrich</span></label>
+                    <label class="stock-option" data-gruppe="Frühstück, Kaffee & Tee"><input type="checkbox" name="stock" value="Erdnussbutter"><span>Erdnussbutter</span></label>
+                    <label class="stock-option" data-gruppe="Frühstück, Kaffee & Tee"><input type="checkbox" name="stock" value="Ahornsirup"><span>Ahornsirup</span></label>
+                    <label class="stock-option" data-gruppe="Frühstück, Kaffee & Tee"><input type="checkbox" name="stock" value="Rosinen"><span>Rosinen</span></label>
+                    <label class="stock-option" data-gruppe="Frühstück, Kaffee & Tee"><input type="checkbox" name="stock" value="Trinkkakao"><span>Trinkkakao</span></label>
+                    <label class="stock-option" data-gruppe="Frühstück, Kaffee & Tee"><input type="checkbox" name="stock" value="Kondensmilch"><span>Kondensmilch</span></label>
+                    <label class="stock-option" data-gruppe="Frühstück, Kaffee & Tee"><input type="checkbox" name="stock" value="Kaffeebohnen"><span>Kaffeebohnen</span></label>
+                    <label class="stock-option" data-gruppe="Frühstück, Kaffee & Tee"><input type="checkbox" name="stock" value="gemahlener Kaffee" checked><span>gemahlener Kaffee</span></label>
+                    <label class="stock-option" data-gruppe="Frühstück, Kaffee & Tee"><input type="checkbox" name="stock" value="schwarzer Tee" checked><span>schwarzer Tee</span></label>
+                    <label class="stock-option" data-gruppe="Frühstück, Kaffee & Tee"><input type="checkbox" name="stock" value="grüner Tee"><span>grüner Tee</span></label>
+                    <label class="stock-option" data-gruppe="Frühstück, Kaffee & Tee"><input type="checkbox" name="stock" value="Kräutertee"><span>Kräutertee</span></label>
+                    <label class="stock-option" data-gruppe="Frühstück, Kaffee & Tee"><input type="checkbox" name="stock" value="Früchtetee"><span>Früchtetee</span></label>
                 </div>
             </section>
 
             <section class="stock-sheet">
                 <h2>Gewürze &amp; Kräuter</h2>
-                <p>Salz, Pfeffer und Co.</p>
+                <p>Fürs Gewürzregal.</p>
                 <div class="stock-grid">
                     <label class="stock-option"><input type="checkbox" name="stock" value="Salz" checked><span>Salz</span></label>
                     <label class="stock-option"><input type="checkbox" name="stock" value="Pfeffer" checked><span>Pfeffer</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Paprikapulver edelsüß" checked><span>Paprikapulver edelsüß</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Paprikapulver geräuchert"><span>Paprikapulver geräuchert</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Chiliflocken"><span>Chiliflocken</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Curry" checked><span>Curry</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Kreuzkümmel"><span>Kreuzkümmel</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Kurkuma"><span>Kurkuma</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Zimt" checked><span>Zimt</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Muskat" checked><span>Muskat</span></label>
                     <label class="stock-option"><input type="checkbox" name="stock" value="Oregano" checked><span>Oregano</span></label>
                     <label class="stock-option"><input type="checkbox" name="stock" value="Thymian" checked><span>Thymian</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Paprikapulver" checked><span>Paprikapulver</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Curry" checked><span>Curry</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Kreuzkümmel" checked><span>Kreuzkümmel</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Basilikum"><span>Basilikum</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Rosmarin"><span>Rosmarin</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Lorbeerblätter"><span>Lorbeerblätter</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Italienische Kräuter" checked><span>Italienische Kräuter</span></label>
                 </div>
             </section>
 
             <section class="stock-sheet">
                 <h2>Tiefkühl</h2>
-                <p>Reserven für schnelle Gerichte.</p>
+                <p>Aus dem Gefrierfach.</p>
                 <div class="stock-grid">
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Gemüsemischung" checked><span>Gemüsemischung</span></label>
                     <label class="stock-option"><input type="checkbox" name="stock" value="Erbsen" checked><span>Erbsen</span></label>
                     <label class="stock-option"><input type="checkbox" name="stock" value="Spinat" checked><span>Spinat</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Beeren" checked><span>Beeren</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Tiefgekühlte Kräuter" checked><span>Tiefgekühlte Kräuter</span></label>
-                    <label class="stock-option"><input type="checkbox" name="stock" value="Vorgekochte Reste" checked><span>Vorgekochte Reste</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Brokkoli"><span>Brokkoli</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Gemüsemischung" checked><span>Gemüsemischung</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Tiefkühl-Beeren"><span>Tiefkühl-Beeren</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Kräuter" checked><span>Kräuter</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Fischfilet"><span>Fischfilet</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Pommes"><span>Pommes</span></label>
+                    <label class="stock-option"><input type="checkbox" name="stock" value="Vorgekochte Reste"><span>Vorgekochte Reste</span></label>
                 </div>
             </section>
 
@@ -916,7 +1022,23 @@
             
             'Fisch': 'g',
             
-            'Vorgekochte Reste': 'Portion'
+            'Vorgekochte Reste': 'Portion',
+            'Karotten': 'Stück', 'rote Zwiebeln': 'Stück', 'Ingwer': 'g', 'Hackfleisch': 'g', 'Gulaschfleisch': 'g', 'Suppenfleisch': 'g',
+            'Hähnchenbrust': 'g', 'Speckwürfel': 'g', 'Kabeljau': 'g', 'Lachs': 'g', 'Leberwurst': 'g', 'Salami': 'g', 'Bierschinken': 'g', 'Schinken': 'g',
+            'Reibekäse': 'g', 'Parmesan': 'g', 'Feta': 'g', 'Mozzarella': 'Stück', 'Frischkäse': 'g', 'Schmand': 'g', 'Crème fraîche': 'g',
+            'Toastbrot': 'Packung', 'Knäckebrot': 'Packung', 'Wraps': 'Packung',
+            'Weizenmehl Type 405': 'g', 'Weizenmehl Type 550': 'g', 'Dinkelmehl Type 630': 'g', 'Vollkornmehl': 'g', 'Speisestärke': 'g',
+            'brauner Zucker': 'g', 'Puderzucker': 'g', 'Vanillezucker': 'Päckchen', 'Natron': 'Päckchen', 'Trockenhefe': 'Päckchen', 'Backkakao': 'g',
+            'Sonnenblumenöl': 'ml', 'Rapsöl': 'ml', 'Olivenöl': 'ml', 'Sesamöl': 'ml', 'Zitronenöl': 'ml', 'Balsamico': 'ml', 'Weißweinessig': 'ml', 'Apfelessig': 'ml',
+            'Spaghetti': 'g', 'Penne': 'g', 'Lasagneplatten': 'Packung', 'Basmatireis': 'g', 'Risottoreis': 'g', 'Milchreis': 'g', 'Couscous': 'g', 'Bulgur': 'g',
+            'gehackte Tomaten': 'Dose', 'passierte Tomaten': 'Packung', 'Kichererbsen': 'Dose', 'Kidneybohnen': 'Dose', 'weiße Bohnen': 'Dose', 'rote Linsen': 'g',
+            'Mais': 'Dose', 'Kokosmilch': 'Dose', 'Thunfisch': 'Dose',
+            'Müsli': 'g', 'Granola': 'g', 'Cornflakes': 'g', 'Zwieback': 'Packung', 'Nussaufstrich': 'Glas', 'Erdnussbutter': 'Glas', 'Ahornsirup': 'ml',
+            'Rosinen': 'g', 'Trinkkakao': 'g', 'Kondensmilch': 'Dose', 'Kaffeebohnen': 'g', 'gemahlener Kaffee': 'g',
+            'schwarzer Tee': 'Packung', 'grüner Tee': 'Packung', 'Kräutertee': 'Packung', 'Früchtetee': 'Packung',
+            'Paprikapulver edelsüß': 'g', 'Paprikapulver geräuchert': 'g', 'Chiliflocken': 'g', 'Kurkuma': 'g', 'Zimt': 'g', 'Muskat': 'g',
+            'Basilikum': 'g', 'Rosmarin': 'g', 'Lorbeerblätter': 'Stück', 'Italienische Kräuter': 'g',
+            'Brokkoli': 'g', 'Tiefkühl-Beeren': 'g', 'Kräuter': 'g', 'Fischfilet': 'g', 'Pommes': 'g'
         };
 
         let selectedNames = null;
@@ -1051,6 +1173,7 @@
             row.dataset.order = String(order);
             const heimat = oldLabel.closest('.stock-sheet');
             row.dataset.cat = heimat ? heimat.querySelector('h2').textContent.trim() : '';
+            if (oldLabel.dataset.gruppe) row.dataset.gruppe = oldLabel.dataset.gruppe;
             oldLabel.replaceWith(row);
             if (removedNames.includes(box.value)) hideStandardRow(row);
         });
@@ -1091,9 +1214,12 @@
             customStockList.appendChild(buildRow(detail.name, box, detail, true));
         }
 
+        /* Eigene Einträge – und alte Grundvorrat-Namen, die es in der Liste nicht mehr gibt
+           (z. B. „Mehl“ statt „Weizenmehl Type 405“), damit nichts verloren geht. */
+        const standardNames = new Set(standardBoxes.map(box => box.value));
         storedDetails
-            .filter(item => item && item.custom && item.name)
-            .forEach(item => addCustomRow(item));
+            .filter(item => item && item.name && !standardNames.has(item.name))
+            .forEach(item => addCustomRow(Object.assign({}, item, { custom: true })));
 
         function getStockRows() {
             return [...document.querySelectorAll('.stock-option[data-stock-name]')];
@@ -1189,7 +1315,7 @@
     </script>
 
     <script src="assets/scripts/portionen.js?v=4"></script>
-    <script src="assets/scripts/planer.js?v=9"></script>
+    <script src="assets/scripts/planer.js?v=10"></script>
     <script>
         /* Lagerort pro Lebensmittel: gleiche Daten wie auf „Wo steht was?“ (kuechenpilotLagerorte). */
         (function () {
@@ -1300,6 +1426,7 @@
             const form = document.getElementById('stockForm');
             const weitere = document.getElementById('customStockList').closest('.stock-sheet');
             let umbenennen = null, loeschen = null, hinweis = '';
+            const GRUPPEN = ['Mehl & Backen', 'Öl & Essig', 'Nudeln, Reis & Co.', 'Dosen & Gläser', 'Soßen & Würzen', 'Frühstück, Kaffee & Tee'];
 
             /* Die alten Abteilungs-Karten werden nur noch als Quelle gebraucht. */
             const alteKarten = [...form.querySelectorAll('.stock-sheet')].filter(k => k !== weitere && !k.closest('#placeSections'));
@@ -1363,16 +1490,29 @@
                     const kats = [...P.CATEGORY_ORDER];
                     sachen.forEach(r => { const c = categoryOf(r); if (!kats.includes(c)) kats.push(c); });
                     kats.forEach(cat => {
-                        const drin = sachen.filter(r => categoryOf(r) === cat)
-                            .sort((a, b) => a.dataset.stockName.localeCompare(b.dataset.stockName, 'de'));
+                        const drin = sachen.filter(r => categoryOf(r) === cat);
                         if (!drin.length) return;
                         const h = document.createElement('h3');
                         h.className = 'place-cat';
                         h.textContent = cat;
-                        const grid = document.createElement('div');
-                        grid.className = 'stock-grid';
-                        drin.forEach(r => grid.appendChild(r));
-                        karte.append(h, grid);
+                        karte.appendChild(h);
+                        /* Innerhalb der Abteilung: erst die Gruppen (Mehl & Backen, Öl & Essig …), dann A–Z. */
+                        const gruppen = [...new Set(drin.map(r => r.dataset.gruppe || ''))]
+                            .sort((a, b) => (a ? GRUPPEN.indexOf(a) : 99) - (b ? GRUPPEN.indexOf(b) : 99));
+                        gruppen.forEach(g => {
+                            const teil = drin.filter(r => (r.dataset.gruppe || '') === g)
+                                .sort((a, b) => a.dataset.stockName.localeCompare(b.dataset.stockName, 'de'));
+                            if (g || gruppen.length > 1) {
+                                const h4 = document.createElement('h4');
+                                h4.className = 'place-group';
+                                h4.textContent = g || 'Sonstiges';
+                                karte.appendChild(h4);
+                            }
+                            const grid = document.createElement('div');
+                            grid.className = 'stock-grid';
+                            teil.forEach(r => grid.appendChild(r));
+                            karte.appendChild(grid);
+                        });
                     });
                     bereich.appendChild(karte);
                 });
