@@ -42,7 +42,8 @@
     }
 
     /* ---------- Lagerorte zu Hause (getrennt von den Supermarkt-Abteilungen) ----------
-     * kuechenpilotLagerorte: { orte: ["Kühlschrank", …], zuordnung: { "<normalisiert>": "Ort" } }
+     * kuechenpilotLagerorte: { orte: ["Kühlschrank", …], zuordnung: { "<normalisiert>": "Ort" }, eigeneReihenfolge: true|false }
+     * Orte stehen alphabetisch, bis jemand sie selbst verschiebt (dann gilt die gespeicherte Reihenfolge). 
      * Der Ort wird pro Artikel gemerkt, nicht pro Einkauf. */
     const LAGER_KEY = 'kuechenpilotLagerorte';
     const LAGER_STANDARD = ['Kühlschrank', 'Vorratsschrank', 'Tiefkühl', 'Keller'];
@@ -51,11 +52,38 @@
         const v = readJson(LAGER_KEY, null);
         const orte = v && Array.isArray(v.orte) && v.orte.length ? v.orte : LAGER_STANDARD.slice();
         const zuordnung = v && v.zuordnung && typeof v.zuordnung === 'object' ? v.zuordnung : {};
-        return { orte, zuordnung };
+        const eigeneReihenfolge = !!(v && v.eigeneReihenfolge);
+        return { orte, zuordnung, eigeneReihenfolge };
     }
 
     function getLagerorte() {
-        return leseLager().orte;
+        const lager = leseLager();
+        return lager.eigeneReihenfolge ? lager.orte.slice() : lager.orte.slice().sort((a, b) => a.localeCompare(b, 'de'));
+    }
+
+    function hatEigeneOrtReihenfolge() {
+        return leseLager().eigeneReihenfolge;
+    }
+
+    /* Ort eine Stelle nach oben (-1) oder unten (+1) schieben. Ab dann gilt die eigene Reihenfolge. */
+    function moveLagerort(ort, richtung) {
+        const lager = leseLager();
+        const orte = getLagerorte();
+        const i = orte.indexOf(ort);
+        const j = i + richtung;
+        if (i < 0 || j < 0 || j >= orte.length) return false;
+        [orte[i], orte[j]] = [orte[j], orte[i]];
+        lager.orte = orte;
+        lager.eigeneReihenfolge = true;
+        writeJson(LAGER_KEY, lager);
+        return true;
+    }
+
+    /* Zurück zur alphabetischen Reihenfolge. */
+    function sortLagerorteAlphabetisch() {
+        const lager = leseLager();
+        lager.eigeneReihenfolge = false;
+        writeJson(LAGER_KEY, lager);
     }
 
     function addLagerort(name) {
@@ -998,7 +1026,7 @@
         KEYS, RECIPES, BY_ID, CATEGORY_ORDER,
         readJson, writeJson, esc, normalize,
         getPersonen, setPersonen,
-        getLagerorte, addLagerort, getOrtFuer, setOrtFuer, renameLagerort, removeLagerort, vorschlagOrt,
+        getLagerorte, addLagerort, moveLagerort, hatEigeneOrtReihenfolge, sortLagerorteAlphabetisch, getOrtFuer, setOrtFuer, renameLagerort, removeLagerort, vorschlagOrt,
         isoDate, parseIso, mondayOf, currentWeek, setWeek, shiftWeek, weekDays, weekLabel,
         getPlan, savePlan, planArt, defaultMenge, factorFor, mengeLabel, weekEntries,
         parseNumber, classify, splitList, getStock, findStock,
