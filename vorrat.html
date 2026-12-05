@@ -606,6 +606,27 @@
         .place-link small { color: var(--muted); font-family: "Comfortaa", sans-serif; font-size: 0.95rem; }
         .place-link:hover, .place-link:focus-visible { border-style: solid; background: #fff3dd; outline: none; }
 
+        .place-sections { display: grid; gap: 24px; }
+        .place-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 4px; }
+        .place-head h2 { margin: 0; }
+        .place-head h2 small { color: var(--muted); font-size: 1.05rem; font-weight: normal; }
+        .place-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+        .place-move { display: inline-flex; gap: 6px; margin-right: 4px; }
+        .move-button { width: 40px; height: 40px; border: 2px solid var(--orange); border-radius: 12px; background: #fff; color: var(--orange-dark); font-size: 1.2rem; font-weight: 700; cursor: pointer; display: inline-grid; place-items: center; padding: 0; }
+        .move-button:hover:not(:disabled), .move-button:focus-visible { background: var(--orange); color: #fff; outline: none; }
+        .move-button:disabled { opacity: .3; cursor: default; }
+        .text-button { border: 0; background: none; padding: 6px 8px; color: var(--orange-dark); font-family: "Architects Daughter", cursive; font-size: 1.02rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+        .text-button:hover, .text-button:focus-visible { color: var(--text); outline: none; }
+        .place-cat { margin: 16px 0 8px; color: #b06f0c; font-family: "Architects Daughter", cursive; font-size: 1.15rem; }
+        .place-empty { margin: 6px 0 0; max-width: none; text-align: left; font-size: 1.02rem; color: var(--muted); }
+        .place-confirm { margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: #fff3dd; }
+        .place-confirm p { margin: 0 0 8px; max-width: none; text-align: left; font-size: 1rem; }
+        .place-rename, .place-new { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%; }
+        .place-rename input, .place-new input { flex: 1 1 200px; height: 44px; border: 2px solid rgba(245, 166, 35, 0.45); border-radius: 12px; background: #fff; color: var(--text); font: inherit; font-size: 1rem; padding: 6px 10px; }
+        .place-sheet-new { border-style: dashed; background: #fffaf0; }
+        .place-note { margin: 0; max-width: none; text-align: center; color: var(--orange-dark); font-size: 1.02rem; min-height: 1.4em; }
+        .stock-option.is-moved { animation: kpMoved 1.6s ease; }
+        @keyframes kpMoved { 0%, 40% { box-shadow: 0 0 0 4px rgba(245, 166, 35, .55); } 100% { box-shadow: none; } }
         .place-line { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: -2px 0 2px 30px; }
         .stock-option.is-inactive .place-line { display: none; }
         .place-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1.5px solid rgba(245, 166, 35, 0.45); border-radius: 999px; background: #fffaf0; color: var(--orange-dark); font-family: "Architects Daughter", cursive; font-size: 0.98rem; cursor: pointer; }
@@ -637,7 +658,7 @@
         <section class="welcome-card">
             <div class="card-main">
                 <h1>Was ist im <span>Vorrat?</span></h1>
-                <p>Ein typischer Grundvorrat ist bereits ausgewählt. Was ihr gerade nicht da habt, hakst du ab, was ihr nie braucht, wirfst du mit × raus. Mengen kannst du angeben, musst du aber nicht.</p>
+                <p>Hier steht alles nach Ort sortiert: wo es bei dir steht, dann wie im Supermarkt, dann von A bis Z. Was ihr gerade nicht da habt, hakst du ab, was ihr nie braucht, wirfst du mit × raus. Mengen kannst du angeben, musst du aber nicht.</p>
             </div>
 
             <div class="button-row double intro-actions">
@@ -654,7 +675,7 @@
         </div>
 
         <form id="stockForm" class="stock-form">
-            <a class="place-link" href="wo-steht-was.html"><span>Wo steht was?</span> <small>Lagerorte zu Hause ansehen</small> <span aria-hidden="true">→</span></a>
+            <div id="placeSections" class="place-sections" aria-live="polite"></div>
             <section class="stock-sheet">
                 <h2>Obst &amp; Gemüse</h2>
                 <p>Frisches Gemüse und Obst, das du oft brauchst.</p>
@@ -1017,6 +1038,8 @@
 
             const row = buildRow(box.value, box, detail);
             row.dataset.order = String(order);
+            const heimat = oldLabel.closest('.stock-sheet');
+            row.dataset.cat = heimat ? heimat.querySelector('h2').textContent.trim() : '';
             oldLabel.replaceWith(row);
             if (removedNames.includes(box.value)) hideStandardRow(row);
         });
@@ -1038,9 +1061,11 @@
                 const box = row.querySelector('input[type="checkbox"]');
                 box.checked = true;
                 syncRowState(row);
+                if (window.kpVorratOrdnen) { customStockList.appendChild(row); return; }
                 const next = [...grid.children].find(el => Number(el.dataset.order) > Number(row.dataset.order));
                 grid.insertBefore(row, next || null);
             });
+            if (window.kpVorratOrdnen) window.kpVorratOrdnen();
             customStockMessage.textContent = 'Alle Vorschläge sind wieder da.';
             updateToggleLabel();
             updateHiddenInfo();
@@ -1162,6 +1187,7 @@
             const NEU = '__neu__';
 
             function categoryOf(row) {
+                if (row.dataset.cat && P.CATEGORY_ORDER.includes(row.dataset.cat)) return row.dataset.cat;
                 const sheet = row.closest('.stock-sheet');
                 const h2 = sheet && sheet.querySelector('h2');
                 const cat = h2 ? h2.textContent.trim() : '';
@@ -1211,6 +1237,7 @@
                     if (sel.value === NEU) return showNew(row, line);
                     P.setOrtFuer(name, sel.value);
                     showChip(row, line, 'gemerkt');
+                    ordnen(row);
                 });
                 sel.addEventListener('blur', () => {
                     setTimeout(() => { if (line.contains(sel) && document.activeElement !== sel) showChip(row, line); }, 150);
@@ -1237,6 +1264,7 @@
                     P.setOrtFuer(name, echt);
                     document.querySelectorAll('.place-line').forEach(l => { if (l !== line && l.querySelector('.place-chip')) showChip(l.closest('.stock-option'), l); });
                     showChip(row, line, 'gemerkt');
+                    ordnen(row);
                 };
                 ok.addEventListener('click', fertig);
                 input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fertig(); } if (e.key === 'Escape') showChip(row, line); });
@@ -1252,6 +1280,188 @@
                 showChip(row, line);
             }
 
+
+            /* ---------- Eine Liste: erst Ort, dann Supermarkt-Abteilung, dann A–Z ---------- */
+            const bereich = document.getElementById('placeSections');
+            const form = document.getElementById('stockForm');
+            const weitere = document.getElementById('customStockList').closest('.stock-sheet');
+            let umbenennen = null, loeschen = null, hinweis = '';
+
+            /* Die alten Abteilungs-Karten werden nur noch als Quelle gebraucht. */
+            const alteKarten = [...form.querySelectorAll('.stock-sheet')].filter(k => k !== weitere && !k.closest('#placeSections'));
+
+            function alleZeilen() {
+                return [...form.querySelectorAll('.stock-option[data-stock-name]')];
+            }
+
+            function ortVon(row) {
+                return P.getOrtFuer(row.dataset.stockName) || P.vorschlagOrt(row.dataset.stockName, categoryOf(row));
+            }
+
+            function knopf(text, attr, extra = '') {
+                return `<button class="text-button" type="button" ${attr} ${extra}>${text}</button>`;
+            }
+
+            function ordnen(markieren) {
+                const zeilen = alleZeilen();
+                const orte = P.getLagerorte();
+                const proOrt = new Map(orte.map(o => [o, []]));
+                zeilen.forEach(r => {
+                    const o = ortVon(r);
+                    if (!proOrt.has(o)) proOrt.set(o, []);
+                    proOrt.get(o).push(r);
+                });
+                /* Zeilen kurz in Sicherheit bringen, dann Karten neu bauen. */
+                const parken = document.createDocumentFragment();
+                zeilen.forEach(r => parken.appendChild(r));
+                bereich.innerHTML = '';
+                orte.forEach((ort, oi) => {
+                    const sachen = proOrt.get(ort) || [];
+                    const karte = document.createElement('section');
+                    karte.className = 'stock-sheet place-sheet';
+                    const kopf = umbenennen === ort ? `
+                        <div class="place-rename">
+                            <input type="text" value="${P.esc(ort)}" aria-label="Neuer Name für ${P.esc(ort)}" data-rename-input>
+                            <button class="add-stock-button" type="button" data-rename-save="${oi}">Speichern</button>
+                            ${knopf('Abbrechen', 'data-rename-cancel')}
+                        </div>` : `
+                        <h2>${P.esc(ort)} <small>(${sachen.length})</small></h2>
+                        <div class="place-tools">
+                            ${orte.length > 1 ? `<span class="place-move">
+                                <button class="move-button" type="button" data-move-up="${oi}" aria-label="${P.esc(ort)} nach oben schieben"${oi === 0 ? ' disabled' : ''}>↑</button>
+                                <button class="move-button" type="button" data-move-down="${oi}" aria-label="${P.esc(ort)} nach unten schieben"${oi === orte.length - 1 ? ' disabled' : ''}>↓</button>
+                            </span>` : ''}
+                            ${knopf('Umbenennen', `data-rename="${oi}"`)}
+                            ${orte.length > 1 ? knopf('Löschen', `data-delete="${oi}"`) : ''}
+                        </div>`;
+                    karte.innerHTML = `<div class="place-head">${kopf}</div>` + (loeschen === ort ? `
+                        <div class="place-confirm">
+                            <p>„${P.esc(ort)}“ wirklich löschen?${sachen.length ? ' Die Sachen darin bekommen wieder ihren vorgeschlagenen Platz.' : ''}</p>
+                            <button class="add-stock-button" type="button" data-delete-yes="${oi}">Ja, löschen</button>
+                            ${knopf('Nein', 'data-delete-no')}
+                        </div>` : '');
+                    if (!sachen.length) {
+                        const leer = document.createElement('p');
+                        leer.className = 'place-empty';
+                        leer.textContent = 'Noch nichts hier. Tippe bei einem Lebensmittel auf 📍, um es hierher zu räumen.';
+                        karte.appendChild(leer);
+                    }
+                    const kats = [...P.CATEGORY_ORDER];
+                    sachen.forEach(r => { const c = categoryOf(r); if (!kats.includes(c)) kats.push(c); });
+                    kats.forEach(cat => {
+                        const drin = sachen.filter(r => categoryOf(r) === cat)
+                            .sort((a, b) => a.dataset.stockName.localeCompare(b.dataset.stockName, 'de'));
+                        if (!drin.length) return;
+                        const h = document.createElement('h3');
+                        h.className = 'place-cat';
+                        h.textContent = cat;
+                        const grid = document.createElement('div');
+                        grid.className = 'stock-grid';
+                        drin.forEach(r => grid.appendChild(r));
+                        karte.append(h, grid);
+                    });
+                    bereich.appendChild(karte);
+                });
+
+                const neu = document.createElement('section');
+                neu.className = 'stock-sheet place-sheet-new';
+                neu.innerHTML = `
+                    <h2>Neuer Lagerort</h2>
+                    <div class="place-new">
+                        <input type="text" id="newPlaceName" placeholder="z. B. Keller oder Speisekammer" aria-label="Name des neuen Lagerorts">
+                        <button class="add-stock-button" type="button" data-new-place>Lagerort anlegen</button>
+                    </div>
+                    ${P.hatEigeneOrtReihenfolge() && orte.length > 1 ? `<p class="place-note">${knopf('Orte wieder alphabetisch sortieren', 'data-sort-abc')}</p>` : ''}
+                    <p class="place-note" aria-live="polite">${P.esc(hinweis)}</p>`;
+                bereich.appendChild(neu);
+                hinweis = '';
+
+                document.querySelectorAll('.place-line').forEach(l => { if (l.querySelector('.place-chip')) showChip(l.closest('.stock-option'), l); });
+                if (markieren && markieren.isConnected) {
+                    markieren.classList.remove('is-moved');
+                    void markieren.offsetWidth;
+                    markieren.classList.add('is-moved');
+                    markieren.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+                const ren = bereich.querySelector('[data-rename-input]');
+                if (ren) { ren.focus(); ren.select(); }
+            }
+
+            function neuerOrt() {
+                const input = document.getElementById('newPlaceName');
+                const name = input.value.trim();
+                if (!name) { input.focus(); return; }
+                const vorher = P.getLagerorte().length;
+                P.addLagerort(name);
+                hinweis = P.getLagerorte().length > vorher ? `„${name}“ ist angelegt.` : `Einen Lagerort „${name}“ gibt es schon.`;
+                ordnen();
+            }
+
+            function umbenennenSpeichern(oi) {
+                const alt = P.getLagerorte()[oi];
+                const neu = bereich.querySelector('[data-rename-input]').value.trim();
+                if (!neu) return;
+                if (neu === alt || P.renameLagerort(alt, neu)) {
+                    umbenennen = null;
+                    ordnen();
+                } else {
+                    hinweis = `Einen Lagerort „${neu}“ gibt es schon.`;
+                    ordnen();
+                }
+            }
+
+            bereich.addEventListener('click', e => {
+                const t = e.target;
+                const orte = P.getLagerorte();
+                const hoch = t.closest('[data-move-up]'), runter = t.closest('[data-move-down]');
+                if (hoch || runter) {
+                    const i = +(hoch ? hoch.dataset.moveUp : runter.dataset.moveDown);
+                    if (P.moveLagerort(orte[i], hoch ? -1 : 1)) {
+                        ordnen();
+                        const ziel = bereich.querySelector(`[data-move-${hoch ? 'up' : 'down'}="${i + (hoch ? -1 : 1)}"]`);
+                        if (ziel && !ziel.disabled) ziel.focus({ preventScroll: true });
+                        const karte = ziel && ziel.closest('.stock-sheet');
+                        if (karte) karte.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                    return;
+                }
+                if (t.closest('[data-sort-abc]')) { P.sortLagerorteAlphabetisch(); hinweis = 'Die Orte stehen wieder von A bis Z.'; ordnen(); return; }
+                if (t.closest('[data-new-place]')) { neuerOrt(); return; }
+                if (t.closest('[data-rename]')) { umbenennen = orte[+t.closest('[data-rename]').dataset.rename]; loeschen = null; ordnen(); return; }
+                if (t.closest('[data-rename-cancel]')) { umbenennen = null; ordnen(); return; }
+                if (t.closest('[data-rename-save]')) { umbenennenSpeichern(+t.closest('[data-rename-save]').dataset.renameSave); return; }
+                if (t.closest('[data-delete]')) { loeschen = orte[+t.closest('[data-delete]').dataset.delete]; umbenennen = null; ordnen(); return; }
+                if (t.closest('[data-delete-no]')) { loeschen = null; ordnen(); return; }
+                if (t.closest('[data-delete-yes]')) {
+                    const ort = orte[+t.closest('[data-delete-yes]').dataset.deleteYes];
+                    if (P.removeLagerort(ort)) hinweis = `„${ort}“ ist gelöscht.`;
+                    loeschen = null;
+                    ordnen();
+                }
+            });
+
+            bereich.addEventListener('keydown', e => {
+                if (e.key !== 'Enter') return;
+                if (e.target.id === 'newPlaceName') { e.preventDefault(); neuerOrt(); }
+                else if (e.target.matches('[data-rename-input]')) { e.preventDefault(); umbenennenSpeichern(P.getLagerorte().indexOf(umbenennen)); }
+                else if (e.key === 'Escape') { umbenennen = null; ordnen(); }
+            });
+
+            /* Neu hinzugefügte eigene Lebensmittel gleich an ihren Ort räumen. */
+            new MutationObserver(muts => {
+                const dazu = muts.flatMap(m => [...m.addedNodes]).find(n => n.nodeType === 1 && n.matches('.stock-option'));
+                if (!dazu) return;
+                setTimeout(() => {
+                    ordnen(dazu);
+                    const msg = document.getElementById('customStockMessage');
+                    if (msg && /hinzugefügt/.test(msg.textContent)) msg.textContent = `${dazu.dataset.stockName} steht jetzt unter „${ortVon(dazu)}“.`;
+                }, 0);
+            }).observe(document.getElementById('customStockList'), { childList: true });
+
+            ordnen();
+            alteKarten.forEach(k => k.remove());
+            window.kpVorratOrdnen = () => ordnen();
+
             document.querySelectorAll('.stock-option[data-stock-name]').forEach(addLine);
             new MutationObserver(() => document.querySelectorAll('.stock-option[data-stock-name]').forEach(addLine))
                 .observe(document.getElementById('stockForm'), { childList: true, subtree: true });
@@ -1260,6 +1470,6 @@
 
     <script>if (/[?&]test=1/.test(location.search)) document.write('<script src="assets/tests/test-runner.js"><\/script>');</script>
     <script src="assets/scripts/tipps.js?v=3"></script>
-    <script src="assets/scripts/menue.js?v=5"></script>
+    <script src="assets/scripts/menue.js?v=6"></script>
 </body>
 </html>
