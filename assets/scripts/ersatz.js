@@ -398,29 +398,29 @@
     }
 
     function anzeigeText(a, streng) {
-        if (a.laktose) return `${a.t} (nur bei Laktose-Unverträglichkeit)`;
+        if (a.laktose) return `${a.t} (nicht bei Milch-Allergie)`;
         if (a.unv && streng) return `${a.t} (nicht bei Allergie)`;
         return a.t;
     }
 
-    /* Ersatz für eine Zutat, nur für die übergebenen Personen (Standard: alle).
+    /* Ersatz für eine Zutat. Es wird EIN Gericht für alle gekocht: Darum gibt es eine gemeinsame Liste
+     * mit Vorschlägen, die für alle übergebenen Personen passen (Standard: alle).
      * rezept (optional) hilft, den passenden Ersatz für die Verwendung zu finden.
-     * Ergebnis: [{ grund, personen: [Namen], vorschlaege: [...] }] */
+     * Ergebnis: [] (kein Ersatz nötig) oder [{ vorschlaege: [...] }] */
     function fuerZutat(zutat, liste, rezept) {
         const text = [zutat.name, zutat.text].filter(Boolean).join(' ');
-        const gruppen = new Map();
         const nehmen = liste || personen();
+        const alle = nehmen.map(p => ({ p, gemieden: gemiedenVon(p) }));
+        const kandidaten = [];
+        let noetig = false;
 
-        const eintrag = (grund, name, vorschlaege) => {
-            if (!vorschlaege.length) return;
-            const key = grund + '|' + vorschlaege.join('|');
-            if (!gruppen.has(key)) gruppen.set(key, { grund, personen: [], vorschlaege });
-            const g = gruppen.get(key);
-            if (!g.personen.includes(name)) g.personen.push(name);
+        const dazu = (a, streng, eigen) => {
+            const vorhanden = kandidaten.find(k => k.t === a.t);
+            if (vorhanden) { vorhanden.streng = vorhanden.streng || streng; return; }
+            kandidaten.push({ ...a, streng, eigen: !!eigen });
         };
 
-        nehmen.forEach(p => {
-            const gemieden = gemiedenVon(p);
+        alle.forEach(({ p, gemieden }) => {
             const schonGezeigt = new Set();
             gemieden.forEach(({ e, grund, streng }) => {
                 if (!e.muster.test(text)) return;
@@ -428,26 +428,27 @@
                 const schluessel = grund + '|' + (e.kat || e.name);
                 if (schonGezeigt.has(schluessel)) return;
                 schonGezeigt.add(schluessel);
-
-                const ctx = kontext(e, text, rezept);
-                /* Erst die sicheren Vorschläge, dann verwandte oder laktosefreie; höchstens zwei. */
-                const passend = variante(e, ctx)
-                    .filter(a => !fuerPersonVerboten(p, a.t, gemieden))
-                    .sort((a, b) => Number(!!(a.unv || a.laktose)) - Number(!!(b.unv || b.laktose)))
-                    .slice(0, 2)
-                    .map(a => anzeigeText(a, streng));
+                noetig = true;
                 const eigen = e.kat && (p.eigeneErsaetze || {})[e.kat];
-                let vorschlaege = eigen ? [`${eigen} (dein eigener Ersatz)`, ...passend.slice(0, 1)] : passend;
-                if (!vorschlaege.length) vorschlaege = ['weglassen oder selbst ersetzen (kein passender Vorschlag)'];
-                eintrag(grund, p.name, vorschlaege);
+                if (eigen) dazu({ t: String(eigen).trim() }, false, true);
+                variante(e, kontext(e, text, rezept)).forEach(a => dazu(a, streng));
             });
             if (/vegetarisch|vegan/.test(p.ernaehrung) && FLEISCH.test(text)) {
-                const vegan = /vegan/.test(p.ernaehrung);
-                const vorschlaege = ['Tofu', 'Kichererbsen'].filter(v => !fuerPersonVerboten(p, v, gemieden));
-                eintrag('Ernährungsform', p.name, vorschlaege.length ? vorschlaege : [vegan ? 'Linsen' : 'Halloumi']);
+                noetig = true;
+                ['Tofu', 'Kichererbsen', /vegan/.test(p.ernaehrung) ? 'Linsen' : 'Halloumi'].forEach(t => dazu({ t }, false));
             }
         });
-        return [...gruppen.values()];
+        if (!noetig) return [];
+
+        /* Nur, was für alle am Tisch passt. Eigene Ersätze zuerst, dann die sicheren, dann verwandte/laktosefreie. */
+        const rang = k => k.eigen ? 0 : (k.unv || k.laktose ? 2 : 1);
+        const vorschlaege = kandidaten
+            .filter(k => alle.every(({ p, gemieden }) => !fuerPersonVerboten(p, k.t, gemieden)))
+            .map((k, i) => ({ k, i }))
+            .sort((a, b) => rang(a.k) - rang(b.k) || a.i - b.i)
+            .slice(0, 2)
+            .map(({ k }) => k.eigen ? `${k.t} (dein eigener Ersatz)` : anzeigeText(k, k.streng));
+        return [{ vorschlaege: vorschlaege.length ? vorschlaege : ['weglassen oder selbst ersetzen (kein passender Vorschlag)'] }];
     }
 
     window.KPErsatz = { fuerZutat, unvertraeglichkeiten, personen, werIsstMit, werIsstMitSpeichern, gewaehlte, LISTE, REGELN: LISTE };
