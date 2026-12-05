@@ -612,11 +612,14 @@
         .stock-option[data-stock-name] .remove-stock { order: 3; }
         .place-line.is-compact { grid-column: auto; order: 2; margin: 0; }
         @media (max-width: 760px) {
-            .stock-option[data-stock-name] { grid-template-columns: 1fr; }
-            .stock-option[data-stock-name] .remove-stock { position: absolute; right: 8px; top: 8px; }
-            .stock-option[data-stock-name] > .stock-item-check { padding-right: 104px; }
-            .place-line.is-compact { position: absolute; right: 40px; top: 10px; }
-            .place-line.is-compact .place-chip { height: 30px; padding: 0 8px; font-size: 0.88rem; }
+            /* Handy: Name | Wohin? | × in einer Zeile (ohne Überlappen), Menge darunter. */
+            .stock-option[data-stock-name] { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 6px; font-size: 1rem; padding-right: 6px; }
+            .stock-option[data-stock-name] > .stock-item-check { grid-column: 1; grid-row: 1; padding-right: 0; }
+            .stock-option[data-stock-name] > .place-line.is-compact { grid-column: 2; grid-row: 1; position: static; margin: 0; }
+            .stock-option[data-stock-name] > .remove-stock { grid-column: 3; grid-row: 1; position: static; width: 28px; height: 28px; font-size: 1.1rem; }
+            .stock-option[data-stock-name] > .stock-quantity { grid-column: 1 / -1; grid-row: 2; }
+            .stock-option[data-stock-name] > .place-line:not(.is-compact) { grid-column: 1 / -1; grid-row: 3; }
+            .stock-option .place-line.is-compact .place-chip { height: 26px; padding: 0 8px; font-size: 0.82rem; line-height: 1; border-width: 1px; }
         }
         .place-line.is-compact .place-chip { height: 32px; padding: 0 10px; justify-content: center; border-radius: 999px; font-size: 0.98rem; border-style: solid; color: var(--orange-dark); white-space: nowrap; }
         .place-line.is-compact .place-chip:hover, .place-line.is-compact .place-chip:focus-visible { background: #fff3dd; border-color: var(--orange); }
@@ -632,7 +635,10 @@
         .text-button:hover, .text-button:focus-visible { color: var(--text); outline: none; }
         /* Nicht angehakt: nur die Zeile mit dem Namen, ohne Menge – so bleibt die lange Liste kurz. */
         .stock-option.is-inactive .stock-quantity { display: none; }
-        .stock-option[data-stock-name] .stock-item-check span { hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; }
+        .stock-option[data-stock-name] .stock-item-check span { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
+        .place-save { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 14px; }
+        .place-save .add-stock-button { min-height: 44px; padding: 6px 22px; }
+        .place-saved-note { color: #3c8d40; font-family: "Architects Daughter", cursive; font-size: 1.05rem; }
         .place-group { margin: 12px 0 6px; color: var(--muted); font-family: "Architects Daughter", cursive; font-size: 1.02rem; font-weight: normal; }
         .place-cat { margin: 16px 0 8px; color: #b06f0c; font-family: "Architects Daughter", cursive; font-size: 1.15rem; }
         .place-empty { margin: 6px 0 0; max-width: none; text-align: left; font-size: 1.02rem; color: var(--muted); }
@@ -1292,8 +1298,8 @@
             });
         });
 
-        document.getElementById('stockForm').addEventListener('submit', event => {
-            event.preventDefault();
+        /* Speichern ohne die Seite zu verlassen (Knopf in jeder Ort-Karte) und beim „Speichern & weiter“. */
+        function vorratSpeichern() {
             const details = getStockRows()
                 .filter(row => row.querySelector('input[type="checkbox"]').checked)
                 .map(row => ({
@@ -1306,6 +1312,12 @@
             localStorage.setItem('kuechenpilotGrundvorrat', JSON.stringify(details.map(item => item.name)));
             localStorage.setItem(REMOVED_KEY, JSON.stringify(hiddenRows.map(h => h.row.dataset.stockName)));
             localStorage.setItem('kuechenpilotGrundvorratDetails', JSON.stringify(details));
+        }
+        window.kpVorratSpeichern = vorratSpeichern;
+
+        document.getElementById('stockForm').addEventListener('submit', event => {
+            event.preventDefault();
+            vorratSpeichern();
             location.href = 'heute.html';
         });
 
@@ -1514,6 +1526,10 @@
                             karte.appendChild(grid);
                         });
                     });
+                    const fuss = document.createElement('div');
+                    fuss.className = 'place-save';
+                    fuss.innerHTML = `<span class="place-saved-note" aria-live="polite"></span><button class="add-stock-button" type="button" data-save>Speichern</button>`;
+                    karte.appendChild(fuss);
                     bereich.appendChild(karte);
                 });
 
@@ -1577,6 +1593,15 @@
                         const karte = ziel && ziel.closest('.stock-sheet');
                         if (karte) karte.scrollIntoView({ behavior: 'smooth', block: 'start' });
                     }
+                    return;
+                }
+                const speichern = t.closest('[data-save]');
+                if (speichern) {
+                    if (window.kpVorratSpeichern) window.kpVorratSpeichern();
+                    const note = speichern.parentElement.querySelector('.place-saved-note');
+                    note.textContent = '✓ Gespeichert';
+                    clearTimeout(note._t);
+                    note._t = setTimeout(() => { note.textContent = ''; }, 2500);
                     return;
                 }
                 if (t.closest('[data-sort-abc]')) { P.sortLagerorteAlphabetisch(); hinweis = 'Die Orte stehen wieder von A bis Z.'; ordnen(); return; }
