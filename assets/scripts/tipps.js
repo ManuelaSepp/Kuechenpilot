@@ -57,8 +57,12 @@
             extra: [{ such: 'h2', text: 'Zeit für Nachschub?', tipp: 'Das kaufst du sonst regelmäßig. Noch genug da? Dann „Hab noch“.' }]
         },
         'vorrat.html': {
-            kopf: 'Was angehakt ist, hast du zu Hause. Nimm den Haken weg, wenn etwas fehlt.',
-            anker: 'vorrat'
+            kopf: 'Haken heißt: ist da. Mit „Wohin?“ räumst du etwas an einen anderen Ort.',
+            anker: 'vorrat',
+            extra: [
+                { such: 'h2', text: 'Neuer Lagerort', tipp: 'Zum Beispiel „Keller“ oder „Speisekammer“. Mit ↑ ↓ an jeder Karte änderst du die Reihenfolge.' },
+                { such: 'h2', text: 'Weitere Lebensmittel', tipp: 'Fehlt etwas? Hier eintragen, es landet gleich am passenden Ort.' }
+            ]
         },
         'grundvorrat.html': {
             kopf: 'Hak an, was du fast immer zu Hause hast. Das kommt dann nicht auf die Einkaufsliste.',
