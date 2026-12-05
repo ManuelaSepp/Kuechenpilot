@@ -614,10 +614,10 @@
         @media (max-width: 760px) {
             .stock-option[data-stock-name] { grid-template-columns: 1fr; }
             .stock-option[data-stock-name] .remove-stock { position: absolute; right: 8px; top: 8px; }
-            .stock-option[data-stock-name] > .stock-item-check { padding-right: 84px; }
+            .stock-option[data-stock-name] > .stock-item-check { padding-right: 130px; }
             .place-line.is-compact { position: absolute; right: 46px; top: 8px; }
         }
-        .place-line.is-compact .place-chip { width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 50%; font-size: 1rem; border-style: solid; border-color: transparent; background: transparent; }
+        .place-line.is-compact .place-chip { height: 32px; padding: 0 10px; justify-content: center; border-radius: 999px; font-size: 0.98rem; border-style: solid; color: var(--orange-dark); white-space: nowrap; }
         .place-line.is-compact .place-chip:hover, .place-line.is-compact .place-chip:focus-visible { background: #fff3dd; border-color: var(--orange); }
         .place-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 4px; }
         .place-head h2 { margin: 0; }
@@ -640,7 +640,6 @@
         .stock-option.is-moved { animation: kpMoved 1.6s ease; }
         @keyframes kpMoved { 0%, 40% { box-shadow: 0 0 0 4px rgba(245, 166, 35, .55); } 100% { box-shadow: none; } }
         .place-line { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: -2px 0 2px 30px; }
-        .stock-option.is-inactive .place-line { display: none; }
         .place-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1.5px solid rgba(245, 166, 35, 0.45); border-radius: 999px; background: #fffaf0; color: var(--orange-dark); font-family: "Architects Daughter", cursive; font-size: 0.98rem; cursor: pointer; }
         .place-chip.is-guess { border-style: dashed; color: var(--muted); }
         .place-chip:hover, .place-chip:focus-visible { background: #fff3dd; outline: none; border-color: var(--orange); }
@@ -1217,7 +1216,7 @@
                 const chip = document.createElement('button');
                 chip.type = 'button';
                 chip.className = 'place-chip' + (gemerkt ? '' : ' is-guess');
-                chip.textContent = '📍';
+                chip.textContent = 'Wohin?';
                 chip.title = `Umräumen (jetzt: ${ort})`;
                 chip.setAttribute('aria-label', `Lagerort für ${name}: ${ort}${gemerkt ? '' : ' (Vorschlag)'}. Ändern`);
                 chip.addEventListener('click', () => showSelect(row, line, ort));
@@ -1358,7 +1357,7 @@
                     if (!sachen.length) {
                         const leer = document.createElement('p');
                         leer.className = 'place-empty';
-                        leer.textContent = 'Noch nichts hier. Tippe bei einem Lebensmittel auf 📍, um es hierher zu räumen.';
+                        leer.textContent = 'Noch nichts hier. Tippe bei einem Lebensmittel auf „Wohin?“, um es hierher zu räumen.';
                         karte.appendChild(leer);
                     }
                     const kats = [...P.CATEGORY_ORDER];
