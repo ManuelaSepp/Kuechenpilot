@@ -394,7 +394,7 @@
             </div>
 
             <div class="button-row">
-                <button class="next-button" onclick="location.href='personen.html'" aria-label="Weiter zur nächsten Seite">
+                <button class="next-button" onclick="kpWeiter()" aria-label="Weiter zur nächsten Seite">
                     <span>Weiter</span>
                     <span class="arrow" aria-hidden="true">→</span>
                 </button>
@@ -418,6 +418,23 @@
     </main>
 
     <script>if (/[?&]test=1/.test(location.search)) document.write('<script src="assets/tests/test-runner.js"><\/script>');</script>
+    <script>
+    /* Weiter-Knopf: Schritte überspringen, die schon erledigt sind.
+       Personen angelegt → Personen-Seite überspringen.
+       Vorrat schon angehakt → auch Grundvorrat überspringen, direkt zu Heute.
+       Personen und Vorrat bleiben über die Kacheln und das Menü erreichbar. */
+    function kpHatDaten(key){
+        try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return Array.isArray(v) && v.length > 0; }
+        catch (e) { return false; }
+    }
+    function kpWeiter(){
+        let ziel = 'personen.html';
+        if (kpHatDaten('kuechenpilotPersonenDetails')) {
+            ziel = (kpHatDaten('kuechenpilotGrundvorrat') || kpHatDaten('kuechenpilotGrundvorratDetails')) ? 'heute.html' : 'grundvorrat.html';
+        }
+        location.href = ziel;
+    }
+    </script>
     <script src="assets/scripts/tipps.js?v=3"></script>
     <script src="assets/scripts/menue.js?v=5"></script>
 </body>
