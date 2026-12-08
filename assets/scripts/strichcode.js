@@ -98,6 +98,36 @@
         return (c && c.category) || 'Sonstiges';
     }
 
+    /* Abteilung aus den Kategorien von Open Food Facts (genaueste zuerst), sonst null */
+    const ABT = P.CATEGORY_ORDER; // Obst & Gemüse, Fleisch & Fisch, Wurstwaren, Kühlregal, Brot & Backwaren, Vorratsschrank, Gewürze & Kräuter, Tiefkühl, Sonstiges
+    const ABT_REGELN = [
+        [/tiefkuehl|tiefgekuehlt|frozen|surgel/, 'Tiefkühl'],
+        [/wurst|wuerst|salami|schinken|aufschnitt|sausage|\bham\b|hams|mortadella|bacon|speck|cold cuts|charcuterie|leberwurst|mettwurst/, 'Wurstwaren'],
+        [/schokolade|chocolate|suessigkeit|sweets|snack|keks|biscuit|cookie|chips|muesli|cereal|getreideflocken/, 'Vorratsschrank'],
+        [/fleisch|\bmeat|gefluegel|poultry|haehnchen|chicken|\bfisch|\bfish|seafood|meeresfruechte/, 'Fleisch & Fisch'],
+        [/kaese|cheese|joghurt|yog(h)?urt|quark|\bmilch\b|^milch|milk|butter|sahne|\bcream|dairy|milchprodukt|molkerei|\beier\b|\beggs?\b|tofu|pudding|dessert/, 'Kühlregal'],
+        [/\bbrot|bread|backwaren|broetchen|toast|kuchen|cake|baker/, 'Brot & Backwaren'],
+        [/gewuerz|spice|kraeuter|herb|condiment|\bsalz\b|\bsalt\b/, 'Gewürze & Kräuter'],
+        [/getraenk|beverage|drink|saft|juice|wasser|water|bier|beer|wein|wine/, 'Sonstiges'],
+        [/obst|gemuese|fruit|vegetable|salat|salad|kartoffel|potato/, 'Obst & Gemüse'],
+        [/nudel|pasta|teigware|reis|rice|konserve|canned|mehl|flour|zucker|sugar|oel|\boil|essig|vinegar|sauce|sosse|huelsenfr|legume|cereal|kaffee|coffee|tee\b|\btea\b|brotaufstrich|spread|honig|honey|marmelade|jam/, 'Vorratsschrank']
+    ];
+    function abteilungAusOff(sorten) {
+        const norm = s => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/-/g, ' ');
+        for (let i = sorten.length - 1; i >= 0; i--) {
+            const s = norm(sorten[i]);
+            const treffer = ABT_REGELN.find(([re]) => re.test(s));
+            if (treffer) return treffer[1];
+        }
+        return null;
+    }
+    function abteilungFuer(eintrag) {
+        return (eintrag && eintrag.cat && ABT.includes(eintrag.cat) && eintrag.cat) || kategorie(eintrag.name);
+    }
+    function abteilungsAuswahl(attr, aktuell, label) {
+        return `<select ${attr} aria-label="${esc(label)}">${ABT.map(a => `<option${a === aktuell ? ' selected' : ''}>${esc(a)}</option>`).join('')}</select>`;
+    }
+
     /* Vorrat-Eintrag zu einem Namen finden (Index in details) */
     function findeIndex(details, name) {
         const k = P.normalize(name);
@@ -109,8 +139,8 @@
         return f ? f.index : -1;
     }
 
-    function wohinVorschlag(name) {
-        return P.getOrtFuer(name) || P.vorschlagOrt(name, kategorie(name));
+    function wohinVorschlag(name, cat) {
+        return P.getOrtFuer(name) || P.vorschlagOrt(name, cat || kategorie(name));
     }
 
     /* ---------- Open Food Facts ---------- */
@@ -138,6 +168,7 @@
                 titel: [marke && !name.toLowerCase().includes(marke.toLowerCase()) ? marke : '', name, t(p.quantity)].filter(Boolean).join(' '),
                 name: name || marke,
                 sorte,
+                cat: abteilungAusOff(sorten),
                 menge: mengeAus(p.quantity)
             };
         } catch (e) {
@@ -307,7 +338,10 @@
 .sc-list li .anz{font-weight:bold;color:var(--orange-dark);white-space:nowrap}
 .sc-list li .mini{width:30px;height:30px;border-radius:50%;border:2px solid rgba(245,166,35,.6);background:#fff;color:var(--orange-dark);font-size:1rem;cursor:pointer;flex:none;padding:0}
 .sc-list.ueber li{flex-wrap:wrap}
-.sc-list.ueber select{flex:1 1 100%;height:40px;font-size:.95rem}
+.sc-list.ueber .nm{flex:1 1 calc(100% - 50px);font-weight:bold}
+.sc-list.ueber .sc-wahl{flex:1 1 120px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sc-list.ueber .sc-wahl small{font-family:"Architects Daughter",cursive;font-size:.9rem;color:var(--orange-dark)}
+.sc-list.ueber select{width:100%;height:40px;font-size:.92rem;padding:4px 6px}
 .sc-leer{color:var(--muted,#555);font-size:.9rem;padding:8px 2px}
 .sc-miss{background:#fffaf0;border:2px dashed rgba(245,166,35,.55);border-radius:14px;padding:8px 10px;margin-top:10px}
 .sc-miss p{text-align:left!important;margin:0!important}
@@ -413,14 +447,25 @@
             <div class="sc-found"><div class="pic">${off ? '🛒' : '❓'}</div><div class="t">${off ? esc(off.titel) : `Strichcode ${esc(code)}`}<small>${off ? 'aus der freien Datenbank Open Food Facts' : 'steht nicht in Open Food Facts (passiert bei kleinen Marken)'}</small></div></div>
             <div class="sc-field"><label for="scName">${off ? 'Heißt bei dir' : 'Was ist das?'}</label>
             <input type="text" id="scName" list="scNamen" autocomplete="off" value="${esc(vorschlag)}" placeholder="z. B. Bergkäse"></div>
+            <div class="sc-field"><label for="scAbt">Abteilung</label>${abteilungsAuswahl('id="scAbt"', (off && off.cat) || kategorie(vorschlag || ''), 'Abteilung')}</div>
             <datalist id="scNamen">${alleNamen().map(n => `<option value="${esc(n)}">`).join('')}</datalist>
             <p class="sc-note">Ich merke mir den Code. Beim nächsten Mal weiß ich es sofort.</p>
             <div class="sc-act"><button type="button" class="sec" data-ab>${esc(titel)}</button><button type="button" class="main" data-ok>Weiter →</button></div>`);
         const input = $('#scName');
+        const abt = $('#scAbt');
+        let abtSelbst = false;
+        abt.addEventListener('change', () => { abtSelbst = true; });
+        /* Name geändert → Abteilung neu vorschlagen, solange sie nicht selbst gewählt wurde */
+        input.addEventListener('change', () => {
+            if (abtSelbst) return;
+            const c = P.classify(input.value.trim());
+            if (off && off.cat) abt.value = off.cat;
+            else if (c && c.category) abt.value = c.category;
+        });
         const ok = () => {
             const name = input.value.trim();
             if (!name) { input.focus(); return; }
-            const eintrag = { name, menge: off ? off.menge : null, off: off ? off.titel : '' };
+            const eintrag = { name, cat: abt.value, menge: off ? off.menge : null, off: off ? off.titel : '' };
             codeMerken(code, eintrag);
             fertig(eintrag);
         };
@@ -499,7 +544,7 @@
             const r = runde();
             const da = r.find(x => x.code === code) || r.find(x => P.normalize(x.name) === P.normalize(eintrag.name));
             if (da) da.anzahl += 1;
-            else r.unshift({ code, name: eintrag.name, menge: eintrag.menge || null, anzahl: 1 });
+            else r.unshift({ code, name: eintrag.name, cat: abteilungFuer(eintrag), menge: eintrag.menge || null, anzahl: 1 });
             rundeSpeichern(r);
         };
         const gefunden = code => {
@@ -526,22 +571,34 @@
         const ek = einkaufOffen();
         const rest = ek.offen.filter(o => !r.some(x => passtZu(x.name, o.name)));
         zeigen(`<h3>Alles <span>gescannt?</span></h3>
-            ${r.length ? `<p>Hier ist dein Einkauf. Tippe auf einen Ort, wenn etwas woanders hin soll.</p>
+            ${r.length ? `<p>Hier ist dein Einkauf. Passt eine Abteilung oder ein Ort nicht, wähle einfach einen anderen.</p>
             <ul class="sc-list ueber">${r.map((x, i) => {
-                const vor = wohinVorschlag(x.name);
+                const cat = x.cat || kategorie(x.name);
+                const vor = wohinVorschlag(x.name, cat);
                 return `<li><span class="anz">${x.anzahl}×</span><span class="nm">${esc(x.name)}</span>
-                    <select data-ort="${i}" aria-label="Wohin mit ${esc(x.name)}?">${orte.map(o => `<option${o === vor ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></li>`;
+                    <span class="sc-wahl"><small>Abteilung</small>${abteilungsAuswahl(`data-abt="${i}"`, cat, `Abteilung für ${x.name}`)}</span>
+                    <span class="sc-wahl"><small>Wohin?</small><select data-ort="${i}" aria-label="Wohin mit ${esc(x.name)}?">${orte.map(o => `<option${o === vor ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></span></li>`;
             }).join('')}</ul>` : '<p>Du hast noch nichts gescannt.</p>'}
             ${rest.length && r.length ? `<div class="sc-miss"><p>Auf der Einkaufsliste steht noch: <b>${rest.map(o => esc(o.name)).join(', ')}</b>. Das bleibt dort stehen.</p></div>` : ''}
             <div class="sc-act"><button type="button" class="sec" data-weiter>Weiter scannen</button><button type="button" class="main" data-ein${r.length ? '' : ' disabled'}>Einräumen ✓</button></div>
             ${r.length ? '<div class="sc-act"><button type="button" class="sec" data-verwerfen>Alles verwerfen</button></div>' : ''}`);
         $('[data-weiter]').addEventListener('click', () => scanRunde());
+        sheet.querySelectorAll('[data-abt]').forEach(s => s.addEventListener('change', () => {
+            const i = s.dataset.abt;
+            const ort = sheet.querySelector(`[data-ort="${i}"]`);
+            if (ort && !P.getOrtFuer(r[i].name)) ort.value = P.vorschlagOrt(r[i].name, s.value);
+        }));
         const verwerfen = $('[data-verwerfen]');
         if (verwerfen) verwerfen.addEventListener('click', () => { rundeSpeichern([]); schliessen(); });
         const ein = $('[data-ein]');
         if (ein && r.length) ein.addEventListener('click', () => {
             const ziele = {};
             sheet.querySelectorAll('[data-ort]').forEach(s => { ziele[s.dataset.ort] = s.value; });
+            sheet.querySelectorAll('[data-abt]').forEach(s => { r[Number(s.dataset.abt)].cat = s.value; });
+            /* gewählte Abteilung pro Strichcode merken */
+            const c = codes();
+            r.forEach(x => { if (x.code && c[x.code]) c[x.code].cat = x.cat; });
+            P.writeJson(CODES_KEY, c);
             const n = inDenVorrat(r, ziele, ek);
             rundeSpeichern([]);
             schliessen(`${n} ${n === 1 ? 'Sache' : 'Sachen'} eingeräumt. 🎉`);
@@ -568,6 +625,7 @@
                     d.amount = zahl((hat || 0) + dazu);
                     if (!d.unit) d.unit = 'Packung';
                 }
+                if (d.custom && x.cat) d.cat = x.cat;
                 if (ziele[i]) P.setOrtFuer(d.name, ziele[i]);
             } else {
                 const neu = { name: x.name, custom: !standard.has(x.name) };
@@ -578,7 +636,7 @@
                 } else {
                     neu.amount = String(x.anzahl); neu.unit = 'Packung';
                 }
-                if (neu.custom) neu.cat = kategorie(x.name);
+                if (neu.custom) neu.cat = x.cat || kategorie(x.name);
                 details.push(neu);
                 weg = weg.filter(n => n !== x.name);
                 if (ziele[i]) P.setOrtFuer(x.name, ziele[i]);
