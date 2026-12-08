@@ -654,6 +654,18 @@
         /* Eigene Einträge sind entweder Text (alt) oder { text, kat } (mit gewählter Abteilung). */
         function eigenText(e) { return typeof e === 'string' ? e : e.text; }
         function eigenKategorie(e) { return (typeof e === 'object' && e.kat) || OWN_CATEGORY; }
+        /* Menge, die beim Nachkaufen-Fragen im Vorrat eingegeben wurde */
+        function eigenMenge(e) {
+            return typeof e === 'object' && e.menge ? { amount: Number(e.menge), unit: e.einheit || 'Stück' } : null;
+        }
+        function gleicherArtikel(a, b) {
+            const na = P.normalize(a), nb = P.normalize(b);
+            if (na === nb) return true;
+            /* „Rinderhackfleisch“ ↔ „Hackfleisch“: gleiche Sache, genauer benannt */
+            if (nb.length > 3 && na.endsWith(nb) || na.length > 3 && nb.endsWith(na)) return true;
+            const ca = P.classify(a), cb = P.classify(b);
+            return !!(ca && cb && ca.name === cb.name);
+        }
 
         function plural(n, one, many) {
             return `${n} ${n === 1 ? one : many}`;
@@ -666,6 +678,10 @@
                 parts.push(`Im Vorrat: ${s.amount} ${s.unit} – reicht nicht ganz`);
             }
             if (item.recipes.length) parts.push(`für ${item.recipes.join(', ')}`);
+            if (item.vonDir) {
+                const was = item.vonDir.map(v => [v.name !== item.name ? v.name : '', v.menge ? P.formatAmount(v.menge) : ''].filter(Boolean).join(' ')).filter(Boolean);
+                parts.push(was.length ? `auch von dir notiert: ${was.join(', ')}` : 'auch von dir notiert');
+            }
             return parts.join(' · ');
         }
 
@@ -689,7 +705,15 @@
 
             state.eigene.forEach((eintrag, i) => {
                 const text = eigenText(eintrag);
-                buy.push({ key: `eigen:${i}:${P.normalize(text)}`, name: text, category: eigenKategorie(eintrag), amounts: [], recipes: [], own: i });
+                const menge = eigenMenge(eintrag);
+                /* Steht es schon für ein Rezept auf der Liste? Dann nicht doppelt zeigen, sondern zusammenlegen. */
+                const treffer = buy.find(it => it.own === undefined && gleicherArtikel(it.name, text));
+                if (treffer) {
+                    treffer.vonDir = treffer.vonDir || [];
+                    treffer.vonDir.push({ name: text, menge });
+                    return;
+                }
+                buy.push({ key: `eigen:${i}:${P.normalize(text)}`, name: text, category: eigenKategorie(eintrag), amounts: menge ? [menge] : [], recipes: [], own: i });
             });
 
             const toStore = buy.filter(i => i.own === undefined && state.gekauft.includes(i.key) && !state.eingeraeumt.includes(i.key));
