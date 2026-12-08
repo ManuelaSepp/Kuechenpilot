@@ -229,20 +229,36 @@
     const kamera = {
         stream: null, video: null, lesen: null, laeuft: false, timer: null, onCode: null,
         zuletzt: null, zuletztZeit: 0,
-        async start(video, onCode, onFehler) {
-            this.video = video; this.onCode = onCode;
+        async holen(einfach) {
+            return navigator.mediaDevices.getUserMedia({
+                video: einfach ? { facingMode: 'environment' } : { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                audio: false
+            });
+        },
+        laeuftStream() {
+            return !!this.stream && this.stream.getVideoTracks().some(t => t.readyState === 'live');
+        },
+        async start(video, onCode, onFehler, versuch) {
+            versuch = versuch || 0;
+            this.video = video; this.onCode = onCode; this.onFehler = onFehler;
             this.zuletztZeit = Date.now(); // derselbe Code noch im Bild zählt nicht neu
+            clearTimeout(this.wache);
             try {
-                if (!this.stream) {
-                    this.stream = await navigator.mediaDevices.getUserMedia({
-                        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-                        audio: false
-                    });
+                if (navigator.permissions && navigator.permissions.query) {
+                    const st = await navigator.permissions.query({ name: 'camera' }).catch(() => null);
+                    if (st && st.state === 'denied') { onFehler({ name: 'NotAllowedError' }); return; }
                 }
-                video.srcObject = this.stream;
+                if (!this.laeuftStream()) {
+                    if (this.stream) this.stream.getTracks().forEach(t => t.stop());
+                    this.stream = await this.holen(versuch > 0);
+                }
                 video.setAttribute('playsinline', '');
+                video.setAttribute('autoplay', '');
                 video.muted = true;
-                await video.play();
+                video.srcObject = this.stream;
+                /* play() hängt auf manchen Handys – nicht darauf warten */
+                const p = video.play();
+                if (p && p.catch) p.catch(() => {});
                 if (!this.lesen) this.lesen = await leser();
             } catch (e) {
                 onFehler(e);
@@ -250,6 +266,18 @@
             }
             this.laeuft = true;
             this.schleife();
+            /* Wächter: bleibt das Bild schwarz, Kamera einmal neu holen, sonst Hinweis */
+            this.wache = setTimeout(() => {
+                if (!this.laeuft || this.video !== video || !document.contains(video)) return;
+                if (video.videoWidth > 0 && video.readyState >= 2) return;
+                if (versuch < 1) {
+                    this.stopp();
+                    this.start(video, onCode, onFehler, versuch + 1);
+                } else {
+                    this.stopp();
+                    onFehler({ name: 'Schwarz' });
+                }
+            }, 4000);
         },
         schleife() {
             if (!this.laeuft) return;
@@ -270,7 +298,7 @@
                 weiter();
             }).catch(weiter);
         },
-        pause() { this.laeuft = false; clearTimeout(this.timer); },
+        pause() { this.laeuft = false; clearTimeout(this.timer); clearTimeout(this.wache); },
         weiter() { if (!this.laeuft && this.stream) { this.laeuft = true; this.schleife(); } },
         stopp() {
             this.pause();
@@ -279,6 +307,14 @@
             if (this.video) this.video.srcObject = null;
         }
     };
+
+    /* Kamera freigeben, wenn die Seite in den Hintergrund geht; beim Zurückkommen neu starten */
+    document.addEventListener('visibilitychange', () => {
+        if (!kamera.video || !document.contains(kamera.video)) return;
+        if (document.hidden) { const lief = kamera.laeuft; kamera.stopp(); kamera.warAn = lief; }
+        else if (kamera.warAn) { kamera.warAn = false; kamera.start(kamera.video, kamera.onCode, kamera.onFehler); }
+    });
+    window.addEventListener('pagehide', () => kamera.stopp());
 
     /* ---------- Oberfläche ---------- */
 
@@ -397,9 +433,22 @@
         const cam = $('.sc-cam');
         if (!cam) return;
         const grund = e && e.name === 'NotAllowedError'
-            ? 'Die Kamera ist für diese Seite nicht erlaubt. Du kannst das in den Browser-Einstellungen ändern oder die Zahlen unter dem Strichcode eintippen.'
-            : 'Die Kamera lässt sich hier nicht öffnen. Tippe die Zahlen unter dem Strichcode ein.';
-        cam.outerHTML = `<div class="sc-miss"><p>${esc(grund)}</p></div>`;
+            ? 'Die Kamera ist für den Küchenpilot nicht erlaubt. Im Browser: oben auf das Schloss tippen und die Kamera erlauben. Als App auf dem Startbildschirm: in den Handy-Einstellungen unter Apps beim Browser (z. B. Samsung Internet) die Kamera erlauben. Oder tippe die Zahlen unter dem Strichcode ein.'
+            : e && (e.name === 'Schwarz' || e.name === 'NotReadableError' || e.name === 'AbortError')
+                ? 'Die Kamera bleibt schwarz. Meist benutzt gerade etwas anderes die Kamera, zum Beispiel der Küchenpilot in einem zweiten Tab oder die Kamera-App. Schließ das und versuch es nochmal.'
+                : 'Die Kamera lässt sich hier nicht öffnen. Tippe die Zahlen unter dem Strichcode ein.';
+        const video = cam.querySelector('video');
+        const box = document.createElement('div');
+        box.className = 'sc-miss';
+        box.innerHTML = `<p>${esc(grund)}</p><div class="sc-act"><button type="button" class="sec" data-neu>Kamera neu starten</button></div>`;
+        cam.style.display = 'none';
+        cam.after(box);
+        box.querySelector('[data-neu]').addEventListener('click', () => {
+            box.remove();
+            cam.style.display = '';
+            kamera.stopp();
+            kamera.start(video, kamera.onCode, kameraFehler);
+        });
     }
     function toast(text) {
         const t = $('.sc-toast');
