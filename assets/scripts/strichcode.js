@@ -88,7 +88,7 @@
         let best = '';
         alleNamen().forEach(n => {
             const k = P.normalize(n);
-            if (k.length > 2 && new RegExp(`(^|\\s)${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(p) && k.length > P.normalize(best).length) best = n;
+            if (k.length > 2 && new RegExp(`(^|\\s)${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`).test(p) && k.length > P.normalize(best).length) best = n;
         });
         return best || produkt;
     }
@@ -119,18 +119,25 @@
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 7000);
         try {
-            const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_de,generic_name_de,brands,quantity`;
+            const felder = 'product_name,product_name_de,abbreviated_product_name,generic_name,generic_name_de,product_name_en,brands,quantity,categories';
+            const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${felder}`;
             const r = await fetch(url, { signal: ctrl.signal });
             if (!r.ok) return null;
             const j = await r.json();
             const p = j && j.status === 1 && j.product;
             if (!p) return null;
-            const name = (p.product_name_de || p.product_name || p.generic_name_de || '').trim();
-            if (!name) return null;
-            const marke = (p.brands || '').split(',')[0].trim();
+            const t = v => (v || '').trim();
+            /* Sorte: die genaueste Kategorie (steht meist zuletzt), ohne "de:"/"en:" */
+            const sorten = t(p.categories).split(',').map(s => s.replace(/^[a-z]{2}:/, '').trim()).filter(Boolean);
+            const sorte = sorten.length ? sorten[sorten.length - 1] : '';
+            const name = t(p.product_name_de) || t(p.product_name) || t(p.generic_name_de) || t(p.generic_name)
+                || t(p.abbreviated_product_name) || t(p.product_name_en) || sorte;
+            const marke = t(p.brands).split(',')[0].trim();
+            if (!name && !marke) return null;
             return {
-                titel: [marke && !name.toLowerCase().includes(marke.toLowerCase()) ? marke : '', name, p.quantity || ''].filter(Boolean).join(' '),
-                name,
+                titel: [marke && !name.toLowerCase().includes(marke.toLowerCase()) ? marke : '', name, t(p.quantity)].filter(Boolean).join(' '),
+                name: name || marke,
+                sorte,
                 menge: mengeAus(p.quantity)
             };
         } catch (e) {
@@ -400,7 +407,8 @@
     async function codeLernen(code, titel, fertig, abbrechen) {
         zeigen(`<h3>Moment …</h3><p>Ich schaue nach, was das ist.</p>`);
         const off = await offHolen(code);
-        const vorschlag = off ? namenVorschlag(off.name) : '';
+        let vorschlag = off ? namenVorschlag(off.name) : '';
+        if (off && off.sorte && vorschlag === off.name) { const s = namenVorschlag(off.sorte); if (s !== off.sorte) vorschlag = s; }
         zeigen(`<h3>${off ? 'Gefunden! 🎉' : `Den kenne ich <span>noch nicht</span>`}</h3>
             <div class="sc-found"><div class="pic">${off ? '🛒' : '❓'}</div><div class="t">${off ? esc(off.titel) : `Strichcode ${esc(code)}`}<small>${off ? 'aus der freien Datenbank Open Food Facts' : 'steht nicht in Open Food Facts (passiert bei kleinen Marken)'}</small></div></div>
             <div class="sc-field"><label for="scName">${off ? 'Heißt bei dir' : 'Was ist das?'}</label>
