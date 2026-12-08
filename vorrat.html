@@ -1081,7 +1081,7 @@
         }
 
         if (!selectedNames && storedDetails.length) {
-            selectedNames = new Set(storedDetails.map(item => item.name));
+            selectedNames = new Set(storedDetails.filter(item => item.checked !== false).map(item => item.name));
         }
 
         const detailByName = new Map(
@@ -1314,17 +1314,19 @@
 
         /* Speichern ohne die Seite zu verlassen (Knopf in jeder Ort-Karte) und beim „Speichern & weiter“. */
         function vorratSpeichern() {
+            /* Eigene Einträge ohne Haken bleiben gespeichert (checked: false), damit sie nicht verschwinden. */
             const details = getStockRows()
-                .filter(row => row.querySelector('input[type="checkbox"]').checked)
+                .filter(row => row.querySelector('input[type="checkbox"]').checked || row.dataset.custom === 'true')
                 .map(row => ({
                     name: row.dataset.stockName,
                     amount: row.querySelector('.stock-amount').value.trim(),
                     unit: row.querySelector('.stock-unit').value,
                     custom: row.dataset.custom === 'true',
-                    ...(row.dataset.custom === 'true' && row.dataset.cat ? { cat: row.dataset.cat } : {})
+                    ...(row.dataset.custom === 'true' && row.dataset.cat ? { cat: row.dataset.cat } : {}),
+                    ...(row.querySelector('input[type="checkbox"]').checked ? {} : { checked: false })
                 }));
 
-            localStorage.setItem('kuechenpilotGrundvorrat', JSON.stringify(details.map(item => item.name)));
+            localStorage.setItem('kuechenpilotGrundvorrat', JSON.stringify(details.filter(item => item.checked !== false).map(item => item.name)));
             localStorage.setItem(REMOVED_KEY, JSON.stringify(hiddenRows.map(h => h.row.dataset.stockName)));
             localStorage.setItem('kuechenpilotGrundvorratDetails', JSON.stringify(details));
         }
@@ -1345,7 +1347,7 @@
     <script src="assets/scripts/portionen.js?v=4"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=11"></script>
+    <script src="assets/scripts/planer.js?v=12"></script>
     <script>
         /* Lagerort pro Lebensmittel: gleiche Daten wie auf „Wo steht was?“ (kuechenpilotLagerorte). */
         (function () {
@@ -1735,7 +1737,7 @@
     <script>if (/[?&]test=1/.test(location.search)) document.write('<script src="assets/tests/test-runner.js"><\/script>');</script>
     <script src="assets/scripts/tipps.js?v=6"></script>
     <script src="assets/scripts/menue.js?v=6"></script>
-    <script src="assets/scripts/strichcode.js?v=5"></script>
+    <script src="assets/scripts/strichcode.js?v=6"></script>
     <script src="assets/scripts/nachkaufen.js?v=1"></script>
 </body>
 </html>

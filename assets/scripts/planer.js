@@ -618,11 +618,19 @@
             details = Array.isArray(names) ? names.map(name => ({ name })) : null;
         }
         if (!details) return null;
-        return details.filter(d => d && typeof d.name === 'string' && d.name.trim());
+        /* checked: false = eigener Eintrag, gerade nicht da (bleibt in der Liste stehen) */
+        return details.filter(d => d && typeof d.name === 'string' && d.name.trim() && d.checked !== false);
     }
 
+    /* Eigene Einträge, die hier nicht mehr vorkommen (aufgebraucht, abgehakt), bleiben als „nicht da“ erhalten,
+       damit sie im Vorrat nicht verschwinden. */
     function saveStockDetails(details) {
-        writeJson(KEYS.vorratDetails, details);
+        const neu = new Set(details.map(d => d.name));
+        const alt = readJson(KEYS.vorratDetails, null);
+        const behalten = (Array.isArray(alt) ? alt : [])
+            .filter(d => d && d.custom && typeof d.name === 'string' && !neu.has(d.name))
+            .map(d => Object.assign({}, d, { checked: false }));
+        writeJson(KEYS.vorratDetails, details.map(d => { const c = Object.assign({}, d); delete c.checked; return c; }).concat(behalten));
         writeJson(KEYS.vorrat, details.map(d => d.name));
     }
 

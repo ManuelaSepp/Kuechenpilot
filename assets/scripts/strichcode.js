@@ -121,14 +121,11 @@
     }
 
     /* Vorrat-Eintrag zu einem Namen finden (Index in details) */
+    /* Nur der genaue Name zählt: „Tee italienische Limone“ ist nicht „schwarzer Tee“.
+       Den Namen hat man beim ersten Scannen selbst gewählt (Vorschlag aus dem Vorrat). */
     function findeIndex(details, name) {
         const k = P.normalize(name);
-        const direkt = details.findIndex(d => P.normalize(d.name) === k);
-        if (direkt >= 0) return direkt;
-        const cls = P.classify(name);
-        if (!cls) return -1;
-        const f = P.findStock({ name: cls.name, group: cls.group, category: cls.category }, P.getStock(details));
-        return f ? f.index : -1;
+        return details.findIndex(d => P.normalize(d.name) === k);
     }
 
     function wohinVorschlag(name, cat) {
