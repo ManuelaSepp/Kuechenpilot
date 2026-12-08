@@ -1,8 +1,7 @@
 /*
- * Strichcode scannen auf der Vorrat-Seite (Testphase).
+ * Strichcode scannen auf der Vorrat-Seite.
  *
- * Sichtbar nur auf Geräten, auf denen einmal vorrat.html?scannen=1 aufgerufen wurde
- * (Merker kpScannen in localStorage, wird NICHT abgeglichen; ?scannen=0 schaltet aus).
+ * Seit 08.12.2026 für alle sichtbar (vorher Test mit ?scannen=1).
  *
  * - „📷 Einräumen“: Scan-Runde. Alles nacheinander scannen, gleicher Code = Anzahl +1,
  *   zum Schluss „Alles gescannt?“ mit Wohin?-Vorschlag, dann alles auf einmal in den Vorrat.
@@ -20,14 +19,7 @@
     const FLASH_KEY = 'kpScanMeldung';
     const ZXING_SRC = 'assets/scripts/vendor/zxing.min.js';
 
-    const q = new URLSearchParams(location.search).get('scannen');
-    try {
-        if (q === '1') localStorage.setItem(FLAG, '1');
-        if (q === '0') localStorage.removeItem(FLAG);
-    } catch (e) { /* egal */ }
-    let an = false;
-    try { an = localStorage.getItem(FLAG) === '1'; } catch (e) { /* egal */ }
-    if (!an) return;
+    try { localStorage.removeItem(FLAG); } catch (e) { /* alter Test-Merker, nicht mehr nötig */ }
 
     const P = window.KPPlaner;
     if (!P) return;
