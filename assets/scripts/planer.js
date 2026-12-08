@@ -386,6 +386,7 @@
         [/knoblauchpulver/, 'Knoblauchpulver', CAT.gewuerz, 'gewuerz'],
         [/currypulver|^curry/, 'Currypulver', CAT.gewuerz, 'gewuerz'],
         [/cayenne/, 'Cayennepfeffer', CAT.gewuerz, 'gewuerz'],
+        [/pfefferbeisser/, 'Pfefferbeißer', CAT.wurst],
         [/pfeffer/, 'Pfeffer', CAT.gewuerz],
         [/meersalz|^salz/, 'Salz', CAT.gewuerz],
         [/muskat/, 'Muskat', CAT.gewuerz, 'gewuerz'],
