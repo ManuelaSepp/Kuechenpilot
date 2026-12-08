@@ -57,7 +57,7 @@
             extra: [{ such: 'h2', text: 'Zeit für Nachschub?', tipp: 'Das kaufst du sonst regelmäßig. Noch genug da? Dann „Hab noch“.' }]
         },
         'vorrat.html': {
-            kopf: 'Haken heißt: ist da. Mit „Wohin?“ räumst du etwas an einen anderen Ort.',
+            kopf: 'Haken heißt: ist da. Mit „+ Ergänzen“ trägst du direkt an einem Ort etwas nach, mit „Wohin?“ räumst du um.',
             anker: 'vorrat',
             extra: [
                 { such: 'h2', text: 'Neuer Lagerort', tipp: 'Zum Beispiel „Keller“ oder „Speisekammer“. Mit ↑ ↓ an jeder Karte änderst du die Reihenfolge.' },

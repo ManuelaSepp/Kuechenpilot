@@ -657,6 +657,19 @@
         .place-line select, .place-line input { height: 36px; min-width: 0; flex: 1 1 150px; border: 2px solid rgba(245, 166, 35, 0.45); border-radius: 10px; background: #fff; color: var(--text); font: inherit; font-size: 0.95rem; padding: 4px 8px; }
         .place-line .place-ok { padding: 4px 12px; min-height: 36px; font-size: 0.95rem; }
         .place-saved { color: var(--orange-dark); font-size: 0.9rem; }
+        /* „+ Ergänzen“ direkt in der Ort-Karte */
+        .add-here-button { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 3px 14px; border: 2px solid var(--orange); border-radius: 999px; background: #fff3dd; color: var(--orange-dark); font-family: "Architects Daughter", cursive; font-size: 1.02rem; cursor: pointer; }
+        .add-here-button:hover, .add-here-button:focus-visible { background: var(--orange); color: #fff; outline: none; }
+        .place-add { margin: 10px 0 4px; padding: 12px 14px; border-radius: 16px; background: #fffaf0; border: 2px dashed rgba(245, 166, 35, 0.55); }
+        .place-add-title { margin: 0 0 8px; max-width: none; text-align: left; color: var(--orange-dark); font-family: "Architects Daughter", cursive; font-size: 1.08rem; }
+        .place-add-grid { display: grid; grid-template-columns: minmax(160px, 1fr) 80px 110px minmax(150px, 190px); gap: 8px 10px; align-items: end; }
+        .place-add-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; margin-top: 10px; }
+        .place-add-msg { margin: 6px 0 0; max-width: none; text-align: left; color: #3c8d40; font-size: 0.98rem; min-height: 1.3em; }
+        @media (max-width: 620px) {
+            .place-add-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+            .place-add-grid .custom-name, .place-add-grid .place-add-cat { grid-column: 1 / -1; }
+            .place-add-actions .add-stock-button { flex: 1 1 auto; }
+        }
 </style>
     <link rel="stylesheet" href="assets/styles/responsive-master.css?v=6">
     <link rel="stylesheet" href="assets/tests/test-ui.css">
@@ -1132,6 +1145,7 @@
             row.className = 'stock-option custom-stock-option';
             row.dataset.stockName = name;
             row.dataset.custom = String(isCustom);
+            if (detail.cat) row.dataset.cat = detail.cat;
 
             const checkLabel = document.createElement('label');
             checkLabel.className = 'stock-item-check';
@@ -1306,7 +1320,8 @@
                     name: row.dataset.stockName,
                     amount: row.querySelector('.stock-amount').value.trim(),
                     unit: row.querySelector('.stock-unit').value,
-                    custom: row.dataset.custom === 'true'
+                    custom: row.dataset.custom === 'true',
+                    ...(row.dataset.custom === 'true' && row.dataset.cat ? { cat: row.dataset.cat } : {})
                 }));
 
             localStorage.setItem('kuechenpilotGrundvorrat', JSON.stringify(details.map(item => item.name)));
@@ -1314,6 +1329,7 @@
             localStorage.setItem('kuechenpilotGrundvorratDetails', JSON.stringify(details));
         }
         window.kpVorratSpeichern = vorratSpeichern;
+        window.kpVorratNeu = detail => { addCustomRow(detail); updateToggleLabel(); };
 
         document.getElementById('stockForm').addEventListener('submit', event => {
             event.preventDefault();
@@ -1437,7 +1453,7 @@
             const bereich = document.getElementById('placeSections');
             const form = document.getElementById('stockForm');
             const weitere = document.getElementById('customStockList').closest('.stock-sheet');
-            let umbenennen = null, loeschen = null, hinweis = '';
+            let umbenennen = null, loeschen = null, hinweis = '', ergaenzen = null, ergaenzenMsg = '', ergaenzenFokus = false;
             const GRUPPEN = ['Mehl & Backen', 'Öl & Essig', 'Nudeln, Reis & Co.', 'Dosen & Gläser', 'Soßen & Würzen', 'Frühstück, Kaffee & Tee'];
 
             /* Die alten Abteilungs-Karten werden nur noch als Quelle gebraucht. */
@@ -1484,6 +1500,7 @@
                                 <button class="move-button" type="button" data-move-up="${oi}" aria-label="${P.esc(ort)} nach oben schieben"${oi === 0 ? ' disabled' : ''}>↑</button>
                                 <button class="move-button" type="button" data-move-down="${oi}" aria-label="${P.esc(ort)} nach unten schieben"${oi === orte.length - 1 ? ' disabled' : ''}>↓</button>
                             </span>` : ''}
+                            <button class="add-here-button" type="button" data-add-here="${oi}" aria-label="Lebensmittel in ${P.esc(ort)} ergänzen">+ Ergänzen</button>
                             ${knopf('Umbenennen', `data-rename="${oi}"`)}
                             ${orte.length > 1 ? knopf('Löschen', `data-delete="${oi}"`) : ''}
                         </div>`;
@@ -1492,7 +1509,7 @@
                             <p>„${P.esc(ort)}“ wirklich löschen?${sachen.length ? ' Die Sachen darin bekommen wieder ihren vorgeschlagenen Platz.' : ''}</p>
                             <button class="add-stock-button" type="button" data-delete-yes="${oi}">Ja, löschen</button>
                             ${knopf('Nein', 'data-delete-no')}
-                        </div>` : '');
+                        </div>` : '') + (ergaenzen === ort ? ergaenzenFormular(ort) : '');
                     if (!sachen.length) {
                         const leer = document.createElement('p');
                         leer.className = 'place-empty';
@@ -1555,6 +1572,60 @@
                 }
                 const ren = bereich.querySelector('[data-rename-input]');
                 if (ren) { ren.focus(); ren.select(); }
+                if (ergaenzenFokus) {
+                    ergaenzenFokus = false;
+                    const f = bereich.querySelector('[data-add-name]');
+                    if (f) f.focus({ preventScroll: true });
+                }
+            }
+
+            /* „+ Ergänzen“: kleines Formular oben in der Ort-Karte. */
+            function ergaenzenFormular(ort) {
+                const einheiten = [...document.getElementById('customStockUnit').options].map(o => `<option>${P.esc(o.value)}</option>`).join('');
+                const abteilungen = P.CATEGORY_ORDER.map(c => `<option>${P.esc(c)}</option>`).join('');
+                return `
+                    <div class="place-add">
+                        <p class="place-add-title">Neu in „${P.esc(ort)}“</p>
+                        <div class="place-add-grid">
+                            <label class="custom-field custom-name"><span>Lebensmittel</span>
+                                <input type="text" autocomplete="off" placeholder="z. B. Couscous" data-add-name></label>
+                            <label class="custom-field"><span>Menge</span>
+                                <input type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 2" data-add-amount></label>
+                            <label class="custom-field"><span>Einheit</span>
+                                <select data-add-unit>${einheiten}</select></label>
+                            <label class="custom-field place-add-cat"><span>Abteilung</span>
+                                <select data-add-cat><option value="">sucht die App aus</option>${abteilungen}</select></label>
+                        </div>
+                        <div class="place-add-actions">
+                            ${knopf('Fertig', 'data-add-close')}
+                            <button class="add-stock-button" type="button" data-add-save>Hinzufügen</button>
+                        </div>
+                        <p class="place-add-msg" aria-live="polite">${P.esc(ergaenzenMsg)}</p>
+                    </div>`;
+            }
+
+            function ergaenzenSpeichern() {
+                const box = bereich.querySelector('.place-add');
+                if (!box) return;
+                const feld = box.querySelector('[data-add-name]');
+                const name = feld.value.trim();
+                const msg = box.querySelector('.place-add-msg');
+                if (!name) { msg.textContent = 'Bitte gib zuerst ein Lebensmittel ein.'; feld.focus(); return; }
+                const gibtEs = alleZeilen().find(r => r.dataset.stockName.toLocaleLowerCase('de') === name.toLocaleLowerCase('de'));
+                if (gibtEs) { msg.textContent = `${gibtEs.dataset.stockName} steht schon unter „${ortVon(gibtEs)}“.`; feld.focus(); return; }
+                P.setOrtFuer(name, ergaenzen);
+                ergaenzenMsg = `✓ ${name} ist jetzt in „${ergaenzen}“.`;
+                ergaenzenFokus = true;
+                const cat = box.querySelector('[data-add-cat]').value;
+                window.kpVorratNeu({
+                    name,
+                    amount: box.querySelector('[data-add-amount]').value.trim(),
+                    unit: box.querySelector('[data-add-unit]').value,
+                    cat: cat || undefined,
+                    custom: true,
+                    checked: true
+                });
+                if (window.kpVorratSpeichern) window.kpVorratSpeichern();
             }
 
             function neuerOrt() {
@@ -1604,6 +1675,17 @@
                     note._t = setTimeout(() => { note.textContent = ''; }, 2500);
                     return;
                 }
+                if (t.closest('[data-add-here]')) {
+                    const ort = orte[+t.closest('[data-add-here]').dataset.addHere];
+                    ergaenzen = ergaenzen === ort ? null : ort;
+                    ergaenzenMsg = '';
+                    ergaenzenFokus = !!ergaenzen;
+                    umbenennen = null; loeschen = null;
+                    ordnen();
+                    return;
+                }
+                if (t.closest('[data-add-save]')) { ergaenzenSpeichern(); return; }
+                if (t.closest('[data-add-close]')) { ergaenzen = null; ergaenzenMsg = ''; ordnen(); return; }
                 if (t.closest('[data-sort-abc]')) { P.sortLagerorteAlphabetisch(); hinweis = 'Die Orte stehen wieder von A bis Z.'; ordnen(); return; }
                 if (t.closest('[data-new-place]')) { neuerOrt(); return; }
                 if (t.closest('[data-rename]')) { umbenennen = orte[+t.closest('[data-rename]').dataset.rename]; loeschen = null; ordnen(); return; }
@@ -1622,6 +1704,7 @@
             bereich.addEventListener('keydown', e => {
                 if (e.key !== 'Enter') return;
                 if (e.target.id === 'newPlaceName') { e.preventDefault(); neuerOrt(); }
+                else if (e.target.closest('.place-add') && e.target.matches('input')) { e.preventDefault(); ergaenzenSpeichern(); }
                 else if (e.target.matches('[data-rename-input]')) { e.preventDefault(); umbenennenSpeichern(P.getLagerorte().indexOf(umbenennen)); }
                 else if (e.key === 'Escape') { umbenennen = null; ordnen(); }
             });
@@ -1648,7 +1731,7 @@
     </script>
 
     <script>if (/[?&]test=1/.test(location.search)) document.write('<script src="assets/tests/test-runner.js"><\/script>');</script>
-    <script src="assets/scripts/tipps.js?v=4"></script>
+    <script src="assets/scripts/tipps.js?v=5"></script>
     <script src="assets/scripts/menue.js?v=6"></script>
 </body>
 </html>
