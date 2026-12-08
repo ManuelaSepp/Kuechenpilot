@@ -1343,6 +1343,9 @@
     </script>
 
     <script src="assets/scripts/portionen.js?v=4"></script>
+    <script>/* Strichcode-Test: Rezepte nur laden, wenn Scannen an ist (für die Einkaufsliste) */
+        try { if (/[?&]scannen=1/.test(location.search) || (localStorage.getItem('kpScannen') === '1' && !/[?&]scannen=0/.test(location.search))) document.write('<script src="data/rezepte.js"><\/script><script src="assets/scripts/eigene-rezepte.js?v=1"><\/script>'); } catch (e) {}
+    </script>
     <script src="assets/scripts/planer.js?v=10"></script>
     <script>
         /* Lagerort pro Lebensmittel: gleiche Daten wie auf „Wo steht was?“ (kuechenpilotLagerorte). */
@@ -1733,5 +1736,6 @@
     <script>if (/[?&]test=1/.test(location.search)) document.write('<script src="assets/tests/test-runner.js"><\/script>');</script>
     <script src="assets/scripts/tipps.js?v=5"></script>
     <script src="assets/scripts/menue.js?v=6"></script>
+    <script src="assets/scripts/strichcode.js?v=1"></script>
 </body>
 </html>
