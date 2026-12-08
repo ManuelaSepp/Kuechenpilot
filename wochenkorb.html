@@ -833,8 +833,21 @@
          * Vorschläge für freie Tage: Hauptgerichte ohne Wiederholung.
          * Ist ein Vorrat gespeichert, kommen zuerst Rezepte, für die schon viel da ist.
          */
-        function rankedPool(exclude) {
+        /* Vorrat + was schon auf der Einkaufsliste steht (kommt sowieso ins Haus) – nur fürs Sortieren */
+        function vorratMitListe() {
             const stock = P.getStock();
+            const state = P.getShopState(week);
+            const extra = state.eigene.map(e => {
+                const name = typeof e === 'string' ? e : e.text;
+                const cls = P.classify(name);
+                return { index: -1, name, canonical: cls ? cls.name : name, amount: null, unit: '', custom: true };
+            });
+            if (!extra.length) return stock;
+            return (stock || []).concat(extra);
+        }
+
+        function rankedPool(exclude) {
+            const stock = vorratMitListe();
             const pool = P.RECIPES
                 .filter(r => r.kategorie === 'Hauptgericht' && !exclude.has(r.id))
                 .map(r => ({ r, cov: P.stockCoverage(r, stock), zufall: Math.random() }));
@@ -904,8 +917,9 @@
             });
             /* mit Vorrat: Rezepte, für die schon viel da ist, nach oben */
             const stock = P.getStock();
-            const rows = list.map(r => ({ r, cov: stock ? P.stockCoverage(r, stock) : null }));
-            if (stock) rows.sort((a, b) => (b.cov.total ? b.cov.have / b.cov.total : 0) - (a.cov.total ? a.cov.have / a.cov.total : 0));
+            const mitListe = vorratMitListe();
+            const rows = list.map(r => ({ r, cov: stock ? P.stockCoverage(r, stock) : null, sortCov: mitListe ? P.stockCoverage(r, mitListe) : null }));
+            if (mitListe) rows.sort((a, b) => (b.sortCov.total ? b.sortCov.have / b.sortCov.total : 0) - (a.sortCov.total ? a.sortCov.have / a.sortCov.total : 0));
             pickerList.innerHTML = rows.length ? rows.map(({ r, cov }) => {
                 const meta = [r.kategorie];
                 if (r.zeitMin) meta.push(`${r.zeitMin} Min.`);
