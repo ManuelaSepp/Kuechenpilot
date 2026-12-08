@@ -322,6 +322,14 @@
             .item .item-note { font-size: 0.85rem; }
             .item input[type="checkbox"] { width: 22px; height: 22px; }
         }
+        .own-kat-zeile { grid-column: 2 / -1; margin-top: -4px; justify-self: start; max-width: 100%; }
+        .own-kat {
+            max-width: 100%; padding: 2px 8px; height: 30px;
+            border: 1.5px dashed rgba(245, 166, 35, 0.6); border-radius: 999px;
+            background: #ffffff; color: var(--muted);
+            font-family: "Architects Daughter", cursive; font-size: 0.92rem; cursor: pointer;
+        }
+        .own-kat:focus { border-color: var(--orange); outline: none; }
         /* kleines × statt „löschen“ (wie im Vorrat) */
         .remove-own {
             width: 34px; height: 34px; padding: 0; flex: none;
@@ -700,7 +708,35 @@
 
         /* Eigene Einträge sind entweder Text (alt) oder { text, kat } (mit gewählter Abteilung). */
         function eigenText(e) { return typeof e === 'string' ? e : e.text; }
-        function eigenKategorie(e) { return (typeof e === 'object' && e.kat) || OWN_CATEGORY; }
+        /* Haushalt & Drogerie gehören nicht zu den Lebensmitteln (sonst wird „Spülmaschinensalz“ zum Gewürz) */
+        const HAUSHALT = /spuel|reinig|putz|wasch|weichspuel|klopapier|toilettenpapier|kuechenrolle|kuechentuecher|taschentuecher|muell|schwamm|seife|shampoo|duschgel|zahnpasta|zahnbuerste|deo\b|tabs\b|alufolie|frischhaltefolie|backpapier|gefrierbeutel|batterie|kerze|servietten|windel|katzen|hunde|tierfutter|entkalk/;
+        function autoKategorie(text) {
+            const n = P.normalize(text);
+            if (HAUSHALT.test(n)) return 'Sonstiges';
+            const c = P.classify(text);
+            if (c && c.category && c.category !== 'Sonstiges' && P.CATEGORY_ORDER.includes(c.category)) return c.category;
+            const treffer = EXTRA.find(([re]) => re.test(n));
+            return treffer ? treffer[1] : OWN_CATEGORY;
+        }
+        /* Was die Rezept-Erkennung nicht kennt (Obst, Getränke, Süßes …) */
+        const EXTRA = [
+            [/tiefkuehl|\btk\b|tiefgefroren|pizza|\beis\b|eiscreme|fischstaebchen|pommes/, 'Tiefkühl'],
+            [/banane|birne|traube|beere|kiwi|melone|orange|mandarine|clementine|zitrone|limette|avocado|mango|ananas|pfirsich|nektarine|pflaume|kirsche|salat|gurke|radieschen|kohl|lauch|porree|sellerie|fenchel|spargel|pilz|champignon|obst|gemuese/, 'Obst & Gemüse'],
+            [/brot|broetchen|toast|croissant|brezel|laugen|baguette|kuchen|semmel/, 'Brot & Backwaren'],
+            [/milch|joghurt|quark|kaese|butter|sahne|\beier?\b|pudding|skyr|kefir|buttermilch|margarine|tofu/, 'Kühlregal'],
+            [/wurst|salami|schinken|aufschnitt|leberkaes/, 'Wurstwaren'],
+            [/wasser|sprudel|saft|schorle|limo|cola|bier|wein|sekt|getraenk/, 'Sonstiges'],
+            [/schokolade|keks|chips|gummi|bonbon|nuss|nuesse|muesli|cornflakes|kaffee|\btee\b|nudel|reis|mehl|zucker|konserve|dose/, 'Vorratsschrank']
+        ];
+        /* selbst gewählte Abteilung gilt, sonst ordnet die App selbst zu */
+        function eigenKategorie(e) {
+            const kat = typeof e === 'object' && e.kat;
+            if (kat && kat !== OWN_CATEGORY && P.CATEGORY_ORDER.includes(kat)) return kat;
+            return autoKategorie(eigenText(e));
+        }
+        function katAuswahl(i, aktuell) {
+            return `<select class="own-kat" data-own-kat="${i}" aria-label="Abteilung ändern">${P.CATEGORY_ORDER.map(c => `<option${c === aktuell ? ' selected' : ''}>${P.esc(c)}</option>`).join('')}${aktuell === OWN_CATEGORY ? `<option selected value="${OWN_CATEGORY}">Ohne Abteilung</option>` : ''}</select>`;
+        }
         /* Menge, die beim Nachkaufen-Fragen im Vorrat eingegeben wurde */
         function eigenMenge(e) {
             return typeof e === 'object' && e.menge ? { amount: Number(e.menge), unit: e.einheit || 'Stück' } : null;
@@ -911,7 +947,7 @@
                 ${stockHint}
                 ${groups.length ? groups.map(g => `
                     <div class="group">
-                        <h2>${P.esc(g.cat)}</h2>
+                        <h2>${P.esc(g.cat === OWN_CATEGORY ? "Ohne Abteilung" : g.cat)}</h2>
                         <ul class="items">
                             ${g.items.map(item => {
                                 const isDone = state.gekauft.includes(item.key);
@@ -929,6 +965,7 @@
                                             ${note ? `<span class="item-note">${P.esc(note)}</span>` : ''}
                                         </label>
                                         ${action}
+                                        ${item.own !== undefined ? `<span class="own-kat-zeile">${katAuswahl(item.own, item.category)}</span>` : ''}
                                     </li>`;
                             }).join('')}
                         </ul>
@@ -971,7 +1008,7 @@
                     <p class="add-own-title">Noch etwas dazu?</p>
                     <input type="text" id="ownInput" placeholder="z. B. Spülmittel" autocomplete="off" aria-label="Eigenen Eintrag hinzufügen">
                     <select id="ownCategory" aria-label="Abteilung wählen">
-                        <option value="${OWN_CATEGORY}">Eigene Einträge</option>
+                        <option value="${OWN_CATEGORY}">Abteilung: automatisch</option>
                         ${P.CATEGORY_ORDER.map(c => `<option value="${c}">${c}</option>`).join('')}
                     </select>
                     <button type="submit">+ Dazu</button>
@@ -995,6 +1032,16 @@
             if (auswahl) {
                 const neu = auswahl.parentElement.querySelector('input[data-place-new]');
                 if (neu) neu.hidden = auswahl.value !== '__neu__';
+                return;
+            }
+            const katSel = event.target.closest && event.target.closest('select[data-own-kat]');
+            if (katSel) {
+                const i = Number(katSel.dataset.ownKat);
+                updateState(s => {
+                    const e = s.eigene[i];
+                    if (e === undefined) return;
+                    s.eigene[i] = Object.assign(typeof e === 'string' ? { text: e } : e, { kat: katSel.value });
+                });
                 return;
             }
             const box = event.target.closest('[data-bought]');
@@ -1052,7 +1099,7 @@
             const text = document.getElementById('ownInput').value.trim();
             if (!text) return;
             const kat = document.getElementById('ownCategory')?.value || OWN_CATEGORY;
-            updateState(s => s.eigene.push(kat === OWN_CATEGORY ? text : { text, kat }));
+            updateState(s => s.eigene.push(kat === OWN_CATEGORY ? { text, kat: autoKategorie(text) } : { text, kat }));
             const input = document.getElementById('ownInput');
             if (input) input.focus();
         });
