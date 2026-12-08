@@ -297,7 +297,7 @@
 
         .item {
             display: grid;
-            grid-template-columns: auto 1fr auto;
+            grid-template-columns: auto minmax(0, 1fr) auto;
             align-items: center;
             gap: 12px;
             padding: 8px 6px;
@@ -313,7 +313,23 @@
             cursor: pointer;
         }
 
-        .item label { cursor: pointer; }
+        .item label { cursor: pointer; min-width: 0; }
+        /* lange Namen kompakt: höchstens zwei Zeilen, der Rest mit „…“ */
+        .item .item-name, .item .item-note { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+        @media (max-width: 480px) {
+            .item { padding: 6px 4px; gap: 10px; }
+            .item .item-name { font-size: 1.02rem; }
+            .item .item-note { font-size: 0.85rem; }
+            .item input[type="checkbox"] { width: 22px; height: 22px; }
+        }
+        /* kleines × statt „löschen“ (wie im Vorrat) */
+        .remove-own {
+            width: 34px; height: 34px; padding: 0; flex: none;
+            border: 1.5px solid var(--line); border-radius: 50%;
+            background: #ffffff; color: var(--orange-dark);
+            font-size: 1.25rem; line-height: 1; cursor: pointer;
+        }
+        .remove-own:hover, .remove-own:focus-visible { border-color: var(--orange); background: var(--orange-soft); outline: none; }
 
         .item-name {
             display: block;
@@ -358,14 +374,39 @@
         }
 
         .add-own {
-            display: flex;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
             gap: 10px;
             margin-top: 18px;
+            padding: 14px;
+            border: 2px dashed rgba(245, 166, 35, 0.55);
+            border-radius: 18px;
+            background: #fffaf0;
         }
+        .add-own-title {
+            grid-column: 1 / -1;
+            margin: 0;
+            font-family: "Architects Daughter", cursive;
+            font-size: 1.15rem;
+            color: var(--orange-dark);
+        }
+        .add-own select {
+            min-width: 0;
+            height: 46px;
+            padding: 6px 10px;
+            border: 2px solid var(--line);
+            border-radius: 14px;
+            background: #ffffff;
+            color: var(--text);
+            font: inherit;
+            font-size: 1rem;
+        }
+        .add-own select:focus { border-color: var(--orange); outline: none; }
 
         .add-own input {
-            flex: 1;
+            grid-column: 1 / -1;
             min-width: 0;
+            height: 46px;
             padding: 10px 14px;
             border: 2px solid var(--line);
             border-radius: 14px;
@@ -376,13 +417,15 @@
         .add-own input:focus { border-color: var(--orange); outline: none; }
 
         .add-own button {
+            min-height: 46px;
             padding: 0 18px;
             border: 0;
-            border-radius: 14px;
+            border-radius: 999px;
             background: var(--orange);
             color: #ffffff;
-            font-size: 1.08rem;
-            font-weight: 600;
+            font-family: "Architects Daughter", cursive;
+            font-size: 1.1rem;
+            white-space: nowrap;
             cursor: pointer;
         }
 
@@ -565,6 +608,10 @@
         @media (max-width: 760px) {
             .pilot-desktop { display: none; }
             .pilot-mobile { display: block; }
+        }
+
+        @media (max-width: 480px) {
+            .add-own select, .add-own button { grid-column: 1 / -1; }
         }
 
         @media (max-width: 760px) {
@@ -872,13 +919,13 @@
                                 const amount = P.formatAmounts(item);
                                 const note = noteFor(item);
                                 const action = item.own !== undefined
-                                    ? `<button class="small-button" type="button" data-remove-own="${item.own}" aria-label="${P.esc(item.name)} löschen">löschen</button>`
+                                    ? `<button class="remove-own" type="button" data-remove-own="${item.own}" aria-label="${P.esc(item.name)} löschen" title="löschen">×</button>`
                                     : `<button class="small-button" type="button" data-have="${P.esc(item.key)}" aria-label="${P.esc(item.name)} habe ich schon">hab ich</button>`;
                                 return `
                                     <li class="item${isDone ? ' is-done' : ''}">
                                         <input type="checkbox" id="${id}" data-bought="${P.esc(item.key)}" ${isDone ? 'checked' : ''}>
                                         <label for="${id}">
-                                            <span class="item-name">${P.esc(item.name)}${amount ? ` · <span class="item-amount">${P.esc(amount)}</span>` : ''}</span>
+                                            <span class="item-name" title="${P.esc(item.name)}">${P.esc(item.name)}${amount ? ` · <span class="item-amount">${P.esc(amount)}</span>` : ''}</span>
                                             ${note ? `<span class="item-note">${P.esc(note)}</span>` : ''}
                                         </label>
                                         ${action}
@@ -921,12 +968,13 @@
         function ownForm() {
             return `
                 <form class="add-own" id="ownForm">
-                    <input type="text" id="ownInput" placeholder="Noch etwas dazu? z. B. Spülmittel" autocomplete="off" aria-label="Eigenen Eintrag hinzufügen">
+                    <p class="add-own-title">Noch etwas dazu?</p>
+                    <input type="text" id="ownInput" placeholder="z. B. Spülmittel" autocomplete="off" aria-label="Eigenen Eintrag hinzufügen">
                     <select id="ownCategory" aria-label="Abteilung wählen">
                         <option value="${OWN_CATEGORY}">Eigene Einträge</option>
                         ${P.CATEGORY_ORDER.map(c => `<option value="${c}">${c}</option>`).join('')}
                     </select>
-                    <button type="submit">+</button>
+                    <button type="submit">+ Dazu</button>
                 </form>`;
         }
 
