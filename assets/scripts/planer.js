@@ -1008,6 +1008,8 @@
         else if (unit === 'TL' || unit === 'EL') { amount = Math.max(0.5, Math.round(amount * 2) / 2); }
         const text = niceNumber(amount);
         if (unit === 'Stück') return text;
+        const MEHRZAHL = { Packung: 'Packungen', Dose: 'Dosen', Flasche: 'Flaschen', Glas: 'Gläser', Rolle: 'Rollen', Kiste: 'Kisten', Netz: 'Netze' };
+        if (amount !== 1 && MEHRZAHL[unit]) return `${text} ${MEHRZAHL[unit]}`;
         return `${text} ${unit}`;
     }
 
