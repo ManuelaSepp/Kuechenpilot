@@ -392,6 +392,7 @@
             border-radius: 18px;
             background: #fffaf0;
         }
+        .add-own-tipp { grid-column: 1 / -1; margin: -4px 0 4px; font-size: 0.85rem; color: #7a6a58; }
         .add-own-title {
             grid-column: 1 / -1;
             margin: 0;
@@ -698,7 +699,7 @@
     <script src="assets/scripts/portionen.js?v=4"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=12"></script>
+    <script src="assets/scripts/planer.js?v=13"></script>
     <script>
         const P = window.KPPlaner;
         let week = P.currentWeek();
@@ -765,6 +766,44 @@
         function katAuswahl(i, aktuell, gruppe) {
             return `<select class="own-kat" data-own-kat="${i}" aria-label="Abteilung ändern">${katOptionen(aktuell, gruppe, aktuell === OWN_CATEGORY ? `<option selected value="${OWN_CATEGORY}">Ohne Abteilung</option>` : '')}</select>`;
         }
+        /* Menge aus dem eingetippten Text lesen: „5 Milch“, „500 g Hack“, „2 Pck. Butter“, „Milch 5x“ */
+        const MENGEN_EINHEITEN = [
+            [/^(stück|stk\.?|st\.?|x)$/i, 'Stück'], [/^(g|gr\.?|gramm)$/i, 'g'], [/^(kg|kilo)$/i, 'kg'],
+            [/^ml$/i, 'ml'], [/^(l|liter)$/i, 'l'], [/^(pck\.?|pkg\.?|packung(en)?|pack)$/i, 'Packung'],
+            [/^(päckchen|pk\.?)$/i, 'Päckchen'], [/^(dose[n]?|ds\.?)$/i, 'Dose'], [/^(glas|gläser)$/i, 'Glas'],
+            [/^(flasche[n]?|fl\.?)$/i, 'Flasche'], [/^(bund|bd\.?)$/i, 'Bund'], [/^(becher)$/i, 'Becher'],
+            [/^(beutel|btl\.?|tüte[n]?)$/i, 'Beutel'], [/^(netz|netze)$/i, 'Netz'], [/^(kiste[n]?)$/i, 'Kiste'], [/^(rolle[n]?)$/i, 'Rolle']
+        ];
+        function einheitVon(wort) {
+            const t = MENGEN_EINHEITEN.find(([re]) => re.test(wort || ''));
+            return t ? t[1] : null;
+        }
+        function zahlVon(t) {
+            const s = String(t).replace(',', '.');
+            const m = s.match(/^(\d+(?:\.\d+)?)?([½¼¾])?$/);
+            if (!m || (!m[1] && !m[2])) return null;
+            return (m[1] ? parseFloat(m[1]) : 0) + (m[2] ? { '½': 0.5, '¼': 0.25, '¾': 0.75 }[m[2]] : 0);
+        }
+        function mengeAusText(eingabe) {
+            const text = eingabe.replace(/\s+/g, ' ').trim();
+            /* vorne: „5 Milch“, „5x Milch“, „500g Hack“, „2 Pck. Butter“ */
+            let m = text.match(/^(\d+(?:[.,]\d+)?[½¼¾]?|[½¼¾])\s*(x|[a-zA-ZäöüÄÖÜß]+\.?)?\s+(.+)$/);
+            if (m) {
+                const zahl = zahlVon(m[1]);
+                const einheit = m[2] ? einheitVon(m[2]) : 'Stück';
+                if (zahl && einheit) return { text: m[3], menge: zahl, einheit };
+                if (zahl && m[2]) return { text: `${m[2]} ${m[3]}`, menge: zahl, einheit: 'Stück' };
+            }
+            /* hinten: „Milch 5“, „Milch x5“, „Milch 5x“, „Hack 500 g“ */
+            m = text.match(/^(.+?)\s+(?:x\s*)?(\d+(?:[.,]\d+)?)\s*(x|[a-zA-ZäöüÄÖÜß]+\.?)?$/);
+            if (m) {
+                const zahl = zahlVon(m[2]);
+                const einheit = m[3] ? einheitVon(m[3]) : 'Stück';
+                if (zahl && einheit) return { text: m[1], menge: zahl, einheit };
+            }
+            return { text };
+        }
+
         /* Menge, die beim Nachkaufen-Fragen im Vorrat eingegeben wurde */
         function eigenMenge(e) {
             return typeof e === 'object' && e.menge ? { amount: Number(e.menge), unit: e.einheit || 'Stück' } : null;
@@ -1044,7 +1083,8 @@
             return `
                 <form class="add-own" id="ownForm">
                     <p class="add-own-title">Noch etwas dazu?</p>
-                    <input type="text" id="ownInput" placeholder="z. B. Spülmittel" autocomplete="off" aria-label="Eigenen Eintrag hinzufügen">
+                    <p class="add-own-tipp">Menge einfach mit eintippen, z. B. „5 Milch“, „2 Pck. Butter“ oder „500&nbsp;g Hack“.</p>
+                    <input type="text" id="ownInput" placeholder="z. B. 5 Milch" autocomplete="off" aria-label="Eigenen Eintrag hinzufügen">
                     <select id="ownCategory" aria-label="Abteilung wählen">
                         <option value="${OWN_CATEGORY}">Abteilung: automatisch</option>
                         ${katOptionen('', '', '')}
@@ -1137,11 +1177,14 @@
         document.addEventListener('submit', event => {
             if (event.target.id !== 'ownForm') return;
             event.preventDefault();
-            const text = document.getElementById('ownInput').value.trim();
-            if (!text) return;
+            const eingabe = document.getElementById('ownInput').value.trim();
+            if (!eingabe) return;
+            const { text, menge, einheit } = mengeAusText(eingabe);
             const wahl = document.getElementById('ownCategory')?.value || OWN_CATEGORY;
             const [kat, gruppe] = wahl.split('|');
-            updateState(s => s.eigene.push(kat === OWN_CATEGORY ? { text, kat: autoKategorie(text) } : (kat === VS ? { text, kat, gruppe: gruppe || '' } : { text, kat })));
+            const eintrag = kat === OWN_CATEGORY ? { text, kat: autoKategorie(text) } : (kat === VS ? { text, kat, gruppe: gruppe || '' } : { text, kat });
+            if (menge) { eintrag.menge = menge; eintrag.einheit = einheit; }
+            updateState(s => s.eigene.push(eintrag));
             const input = document.getElementById('ownInput');
             if (input) input.focus();
         });
