@@ -351,6 +351,7 @@
 .sc-act .sec{background:#fff;color:var(--orange-dark)}
 .sc-act button:disabled{opacity:.5}
 .sc-note{font-size:.85rem!important;color:var(--muted,#555)}
+.sc-link{background:none;border:0;padding:2px 0;font:inherit;color:var(--orange-dark);text-decoration:underline;cursor:pointer}
 .sc-ok{color:#3c8d40!important}
 .sc-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
 .sc-chips button{padding:6px 14px;border-radius:999px;border:2px solid rgba(245,166,35,.55);background:#fff;font:inherit;font-size:.92rem;cursor:pointer;color:inherit}
@@ -362,8 +363,14 @@
 .sc-list li .nm small{display:block;font-size:.78rem;color:#3c8d40}
 .sc-list li .anz{font-weight:bold;color:var(--orange-dark);white-space:nowrap}
 .sc-list li .mini{width:30px;height:30px;border-radius:50%;border:2px solid rgba(245,166,35,.6);background:#fff;color:var(--orange-dark);font-size:1rem;cursor:pointer;flex:none;padding:0}
+.sc-anz{display:flex;align-items:center;gap:4px;flex:none}
+.sc-sheet .sc-anz input{width:52px;height:36px;border:2px solid rgba(245,166,35,.55);border-radius:10px;background:#fff;text-align:center;font:inherit;font-size:1rem;font-weight:bold;color:var(--orange-dark);padding:0 2px;-moz-appearance:textfield}
+.sc-anz input::-webkit-outer-spin-button,.sc-anz input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.sc-fehler{color:#b3261e!important;font-size:.9rem!important;text-align:left!important;margin:4px 0 0!important}
+.sc-sheet input.falsch{border-color:#b3261e}
+.sc-code{font-family:monospace;letter-spacing:.06em}
 .sc-list.ueber li{flex-wrap:wrap}
-.sc-list.ueber .nm{flex:1 1 calc(100% - 50px);font-weight:bold}
+.sc-list.ueber .nm{flex:1 1 120px;font-weight:bold}
 .sc-list.ueber .sc-wahl{flex:1 1 120px;min-width:0;display:flex;flex-direction:column;gap:2px}
 .sc-list.ueber .sc-wahl small{font-family:"Architects Daughter",cursive;font-size:.9rem;color:var(--orange-dark)}
 .sc-list.ueber select{width:100%;height:40px;font-size:.92rem;padding:4px 6px}
@@ -457,18 +464,42 @@
     }
 
     /* Zahlen selbst eintippen (wenn die Kamera nicht will) */
-    function eintippen(weiter, zurueck) {
+    /* Prüfziffer von EAN-8, EAN-13, UPC-A (12) und GTIN-14 */
+    function pruefzifferOk(code) {
+        if (![8, 12, 13, 14].includes(code.length)) return false;
+        const z = code.split('').map(Number);
+        const letzte = z.pop();
+        let summe = 0;
+        z.reverse().forEach((d, i) => { summe += d * (i % 2 === 0 ? 3 : 1); });
+        return (10 - (summe % 10)) % 10 === letzte;
+    }
+
+    function eintippen(weiter, zurueck, vorher) {
         kamera.pause();
         zeigen(`<h3>Zahlen <span>eintippen</span></h3>
-            <p>Die Zahlen stehen direkt unter den Strichen.</p>
-            <div class="sc-field"><input type="text" inputmode="numeric" autocomplete="off" placeholder="z. B. 4006381333931" data-code></div>
+            <p>Die Zahlen stehen direkt unter den Strichen. Mit ⌫ auf der Tastatur kannst du jederzeit korrigieren.</p>
+            <div class="sc-field"><input type="text" class="sc-code" inputmode="numeric" autocomplete="off" placeholder="z. B. 4006381333931" value="${esc(vorher || '')}" data-code>
+            <p class="sc-fehler" data-fehler hidden></p></div>
             <div class="sc-act"><button type="button" class="sec" data-zurueck>Zurück</button><button type="button" class="main" data-ok>Weiter →</button></div>`);
         const input = $('[data-code]');
+        const fehler = $('[data-fehler]');
         input.focus();
+        let gewarnt = '';
+        const melden = text => { fehler.textContent = text; fehler.hidden = !text; input.classList.toggle('falsch', !!text); };
+        input.addEventListener('input', () => { if (!fehler.hidden) melden(''); });
         const ok = () => {
             const code = input.value.replace(/\D/g, '');
-            if (code.length < 8) { input.focus(); return; }
-            weiter(code);
+            if (code.length < 8) {
+                melden(`Das sind erst ${code.length} Zahlen. Ein Strichcode hat meistens 13 (manchmal 8).`);
+                input.focus(); return;
+            }
+            /* Prüfziffer falsch → einmal warnen; wer trotzdem nochmal tippt, kommt weiter */
+            if (!pruefzifferOk(code) && gewarnt !== code) {
+                gewarnt = code;
+                melden('Da stimmt wohl eine Zahl nicht. Bitte vergleiche nochmal mit der Packung. Passt alles? Dann tippe nochmal auf „Weiter“.');
+                input.focus(); return;
+            }
+            weiter(code, true);
         };
         $('[data-ok]').addEventListener('click', ok);
         input.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
@@ -476,13 +507,14 @@
     }
 
     /* Unbekannter Code: bei Open Food Facts nachsehen, dann Namen bestätigen lassen */
-    async function codeLernen(code, titel, fertig, abbrechen) {
+    async function codeLernen(code, titel, fertig, abbrechen, korrigieren) {
         zeigen(`<h3>Moment …</h3><p>Ich schaue nach, was das ist.</p>`);
         const off = await offHolen(code);
         let vorschlag = off ? namenVorschlag(off.name) : '';
         if (off && off.sorte && vorschlag === off.name) { const s = namenVorschlag(off.sorte); if (s !== off.sorte) vorschlag = s; }
         zeigen(`<h3>${off ? 'Gefunden! 🎉' : `Den kenne ich <span>noch nicht</span>`}</h3>
-            <div class="sc-found"><div class="pic">${off ? '🛒' : '❓'}</div><div class="t">${off ? esc(off.titel) : `Strichcode ${esc(code)}`}<small>${off ? 'aus der freien Datenbank Open Food Facts' : 'steht nicht in Open Food Facts (passiert bei kleinen Marken)'}</small></div></div>
+            <div class="sc-found"><div class="pic">${off ? '🛒' : '❓'}</div><div class="t">${off ? esc(off.titel) : `Strichcode <span class="sc-code">${esc(code)}</span>`}<small>${off ? 'aus der freien Datenbank Open Food Facts' : 'steht nicht in Open Food Facts (passiert bei kleinen Marken)'}</small></div></div>
+            ${korrigieren ? `<p class="sc-note">${off ? 'Ist das nicht dein Produkt?' : 'Vertippt?'} <button type="button" class="sc-link" data-korr>✏️ Zahlen korrigieren</button></p>` : ''}
             <div class="sc-field"><label for="scName">${off ? 'Heißt bei dir' : 'Was ist das?'}</label>
             <input type="text" id="scName" list="scNamen" autocomplete="off" value="${esc(vorschlag)}" placeholder="z. B. Bergkäse"></div>
             <div class="sc-field"><label for="scAbt">Abteilung</label>${abteilungsAuswahl('id="scAbt"', (off && off.cat) || kategorie(vorschlag || ''), 'Abteilung')}</div>
@@ -510,6 +542,7 @@
         $('[data-ok]').addEventListener('click', ok);
         input.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
         $('[data-ab]').addEventListener('click', abbrechen);
+        if (korrigieren) $('[data-korr]').addEventListener('click', () => korrigieren(code));
     }
 
     /* ---------- Einkaufsliste ---------- */
@@ -544,6 +577,35 @@
         scanRunde();
     }
 
+    function anzahlFeld(x, i) {
+        return `<span class="sc-anz"><button type="button" class="mini" data-minus="${i}" aria-label="${esc(x.name)} einmal weniger">−</button>
+            <input type="number" inputmode="numeric" min="0" max="99" value="${x.anzahl}" data-anz="${i}" aria-label="Anzahl ${esc(x.name)}">
+            <button type="button" class="mini" data-plus="${i}" aria-label="${esc(x.name)} einmal mehr">+</button></span>`;
+    }
+
+    /* −, + und selbst eingetippte Anzahl; 0 nimmt es aus der Liste */
+    function anzahlSteuern(box, neuZeichnen) {
+        const setzen = (i, n) => {
+            const r = runde();
+            if (!r[i]) return;
+            n = Math.max(0, Math.min(99, Math.round(n) || 0));
+            if (n === 0) r.splice(i, 1); else r[i].anzahl = n;
+            rundeSpeichern(r);
+            neuZeichnen();
+        };
+        box.addEventListener('click', e => {
+            const m = e.target.closest('[data-minus]'), p = e.target.closest('[data-plus]');
+            if (m) setzen(Number(m.dataset.minus), runde()[Number(m.dataset.minus)].anzahl - 1);
+            if (p) setzen(Number(p.dataset.plus), runde()[Number(p.dataset.plus)].anzahl + 1);
+        });
+        box.addEventListener('focusin', e => { if (e.target.matches('[data-anz]')) e.target.select(); });
+        box.addEventListener('change', e => {
+            const f = e.target.closest('[data-anz]');
+            if (f) setzen(Number(f.dataset.anz), Number(f.value));
+        });
+        box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-anz]')) e.target.blur(); });
+    }
+
     function rundeListe() {
         const r = runde();
         const offen = einkaufOffen().offen;
@@ -551,8 +613,7 @@
         return '<ul class="sc-list">' + r.map((x, i) => {
             const liste = offen.some(o => passtZu(x.name, o.name));
             return `<li><span class="nm">${esc(x.name)}${liste ? '<small>✓ stand auf der Einkaufsliste</small>' : ''}</span>
-                <button type="button" class="mini" data-minus="${i}" aria-label="${esc(x.name)} einmal weniger">−</button>
-                <span class="anz">${x.anzahl}×</span></li>`;
+                ${anzahlFeld(x, i)}</li>`;
         }).join('') + '</ul>';
     }
 
@@ -568,16 +629,7 @@
             $('[data-liste]').innerHTML = rundeListe();
             $('[data-summe]').textContent = summe();
         };
-        $('[data-liste]').addEventListener('click', e => {
-            const b = e.target.closest('[data-minus]');
-            if (!b) return;
-            const r = runde();
-            const i = Number(b.dataset.minus);
-            r[i].anzahl -= 1;
-            if (r[i].anzahl <= 0) r.splice(i, 1);
-            rundeSpeichern(r);
-            neuZeichnen();
-        });
+        anzahlSteuern($('[data-liste]'), neuZeichnen);
         const hinzu = (code, eintrag) => {
             const r = runde();
             const da = r.find(x => x.code === code) || r.find(x => P.normalize(x.name) === P.normalize(eintrag.name));
@@ -585,17 +637,19 @@
             else r.unshift({ code, name: eintrag.name, cat: abteilungFuer(eintrag), menge: eintrag.menge || null, anzahl: 1 });
             rundeSpeichern(r);
         };
-        const gefunden = code => {
+        const gefunden = (code, getippt) => {
             const eintrag = codes()[code];
             if (eintrag) {
                 hinzu(code, eintrag);
+                if (getippt) { scanRunde(); toast(`✓ ${eintrag.name}`); return; }
                 neuZeichnen();
                 const n = runde().find(x => x.code === code || P.normalize(x.name) === P.normalize(eintrag.name));
                 toast(`✓ ${eintrag.name}${n && n.anzahl > 1 ? ` (${n.anzahl}×)` : ''}`);
                 return;
             }
             kamera.pause();
-            codeLernen(code, 'Überspringen', e => { hinzu(code, e); scanRunde(); }, () => scanRunde());
+            codeLernen(code, 'Überspringen', e => { hinzu(code, e); scanRunde(); }, () => scanRunde(),
+                getippt ? c => eintippen(gefunden, () => scanRunde(), c) : null);
         };
         $('[data-tippen]').addEventListener('click', () => eintippen(gefunden, () => scanRunde()));
         $('[data-fertig]').addEventListener('click', () => { kamera.pause(); uebersicht(); });
@@ -613,7 +667,7 @@
             <ul class="sc-list ueber">${r.map((x, i) => {
                 const cat = x.cat || kategorie(x.name);
                 const vor = wohinVorschlag(x.name, cat);
-                return `<li><span class="anz">${x.anzahl}×</span><span class="nm">${esc(x.name)}</span>
+                return `<li><span class="nm">${esc(x.name)}</span>${anzahlFeld(x, i)}
                     <span class="sc-wahl"><small>Abteilung</small>${abteilungsAuswahl(`data-abt="${i}"`, cat, `Abteilung für ${x.name}`)}</span>
                     <span class="sc-wahl"><small>Wohin?</small><select data-ort="${i}" aria-label="Wohin mit ${esc(x.name)}?">${orte.map(o => `<option${o === vor ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></span></li>`;
             }).join('')}</ul>` : '<p>Du hast noch nichts gescannt.</p>'}
@@ -621,6 +675,16 @@
             <div class="sc-act"><button type="button" class="sec" data-weiter>Weiter scannen</button><button type="button" class="main" data-ein${r.length ? '' : ' disabled'}>Einräumen ✓</button></div>
             ${r.length ? '<div class="sc-act"><button type="button" class="sec" data-verwerfen>Alles verwerfen</button></div>' : ''}`);
         $('[data-weiter]').addEventListener('click', () => scanRunde());
+        const liste = sheet.querySelector('.sc-list.ueber');
+        if (liste) anzahlSteuern(liste, () => {
+            const neu = runde();
+            if (neu.length !== r.length) return uebersicht();
+            neu.forEach((x, i) => {
+                r[i].anzahl = x.anzahl;
+                const f = sheet.querySelector(`[data-anz="${i}"]`);
+                if (f) f.value = x.anzahl;
+            });
+        });
         sheet.querySelectorAll('[data-abt]').forEach(s => s.addEventListener('change', () => {
             const i = s.dataset.abt;
             const ort = sheet.querySelector(`[data-ort="${i}"]`);
@@ -708,11 +772,12 @@
         zeigen(`<h3>📷 <span>Verbraucht</span></h3>
             ${kameraHtml('Halte den Strichcode in den Rahmen')}
             <div class="sc-act"><button type="button" class="sec" data-zu>Schließen</button><button type="button" class="sec" data-tippen>Zahlen eintippen</button></div>`);
-        const gefunden = code => {
+        const gefunden = (code, getippt) => {
             kamera.pause();
             const eintrag = codes()[code];
             if (eintrag) return abbuchen(eintrag);
-            codeLernen(code, 'Abbrechen', e => abbuchen(e), () => verbrauchtScannen());
+            codeLernen(code, 'Abbrechen', e => abbuchen(e), () => verbrauchtScannen(),
+                getippt ? c => eintippen(gefunden, () => verbrauchtScannen(), c) : null);
         };
         $('[data-zu]').addEventListener('click', () => schliessen());
         $('[data-tippen]').addEventListener('click', () => eintippen(gefunden, () => verbrauchtScannen()));
