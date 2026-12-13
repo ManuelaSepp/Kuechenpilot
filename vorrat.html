@@ -1401,7 +1401,7 @@
     <script src="assets/scripts/portionen.js?v=4"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=13"></script>
+    <script src="assets/scripts/planer.js?v=14"></script>
     <script>
         /* Lagerort pro Lebensmittel: gleiche Daten wie auf „Wo steht was?“ (kuechenpilotLagerorte). */
         (function () {
@@ -1600,7 +1600,7 @@
                         const h = document.createElement('h3');
                         h.className = 'place-cat';
                         /* „Vorratsschrank“ ist hier eine Supermarkt-Abteilung, kein Ort → anderer Name, damit es nicht wie ein Schrank im Schrank aussieht */
-                        h.textContent = cat === 'Vorratsschrank' ? 'Trockenes & Haltbares' : cat;
+                        h.textContent = P.katName(cat);
                         karte.appendChild(h);
                         /* Innerhalb der Abteilung: erst die Gruppen (Mehl & Backen, Öl & Essig …), dann A–Z. */
                         const gruppen = [...new Set(drin.map(r => r.dataset.gruppe || ''))]
@@ -1660,7 +1660,7 @@
             /* „+ Ergänzen“: kleines Formular oben in der Ort-Karte. */
             function ergaenzenFormular(ort) {
                 const einheiten = [...document.getElementById('customStockUnit').options].map(o => `<option>${P.esc(o.value)}</option>`).join('');
-                const abteilungen = P.CATEGORY_ORDER.map(c => `<option value="${P.esc(c)}">${P.esc(c === 'Vorratsschrank' ? 'Trockenes & Haltbares' : c)}</option>`).join('');
+                const abteilungen = P.CATEGORY_ORDER.map(c => `<option value="${P.esc(c)}">${P.esc(P.katName(c))}</option>`).join('');
                 return `
                     <div class="place-add">
                         <p class="place-add-title">Neu in „${P.esc(ort)}“</p>
@@ -1809,9 +1809,9 @@
     </script>
 
     <script>if (/[?&]test=1/.test(location.search)) document.write('<script src="assets/tests/test-runner.js"><\/script>');</script>
-    <script src="assets/scripts/tipps.js?v=8"></script>
+    <script src="assets/scripts/tipps.js?v=9"></script>
     <script src="assets/scripts/menue.js?v=6"></script>
-    <script src="assets/scripts/strichcode.js?v=7"></script>
+    <script src="assets/scripts/strichcode.js?v=8"></script>
     <script src="assets/scripts/nachkaufen.js?v=2"></script>
     <script src="assets/scripts/entnehmen.js?v=2"></script>
     <script src="assets/scripts/vorrat-suche.js?v=1"></script>

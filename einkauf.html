@@ -699,7 +699,7 @@
     <script src="assets/scripts/portionen.js?v=4"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=13"></script>
+    <script src="assets/scripts/planer.js?v=14"></script>
     <script>
         const P = window.KPPlaner;
         let week = P.currentWeek();
@@ -760,8 +760,8 @@
         /* Auswahl: Abteilungen, beim Vorratsschrank gleich die Gruppe (Wert "Vorratsschrank|Gruppe") */
         function katOptionen(aktKat, aktGruppe, ohne) {
             return P.CATEGORY_ORDER.map(c => c === VS
-                ? `<optgroup label="Vorratsschrank">${VS_GRUPPEN.map(g => `<option value="${VS}|${P.esc(g)}"${aktKat === VS && aktGruppe === g ? ' selected' : ''}>${P.esc(g)}</option>`).join('')}<option value="${VS}|"${aktKat === VS && !aktGruppe ? ' selected' : ''}>Vorratsschrank (sonstiges)</option></optgroup>`
-                : `<option value="${P.esc(c)}"${c === aktKat ? ' selected' : ''}>${P.esc(c)}</option>`).join('') + ohne;
+                ? `<optgroup label="Trockenes &amp; Haltbares">${VS_GRUPPEN.map(g => `<option value="${VS}|${P.esc(g)}"${aktKat === VS && aktGruppe === g ? ' selected' : ''}>${P.esc(g)}</option>`).join('')}<option value="${VS}|"${aktKat === VS && !aktGruppe ? ' selected' : ''}>Trockenes &amp; Haltbares (sonstiges)</option></optgroup>`
+                : `<option value="${P.esc(c)}"${c === aktKat ? ' selected' : ''}>${P.esc(P.katName(c))}</option>`).join('') + ohne;
         }
         function katAuswahl(i, aktuell, gruppe) {
             return `<select class="own-kat" data-own-kat="${i}" aria-label="Abteilung ändern">${katOptionen(aktuell, gruppe, aktuell === OWN_CATEGORY ? `<option selected value="${OWN_CATEGORY}">Ohne Abteilung</option>` : '')}</select>`;
@@ -1022,7 +1022,7 @@
                 ${stockHint}
                 ${groups.length ? groups.map(g => `
                     <div class="group">
-                        <h2>${P.esc(g.cat === OWN_CATEGORY ? "Ohne Abteilung" : g.cat)}</h2>
+                        <h2>${P.esc(g.cat === OWN_CATEGORY ? "Ohne Abteilung" : P.katName(g.cat))}</h2>
                         <ul class="items">
                             ${g.items.map((item, idx) => {
                                 const zwischen = g.cat === VS && (idx === 0 || g.items[idx - 1].gruppe !== item.gruppe) && g.items.some(x => x.gruppe)
@@ -1196,7 +1196,7 @@
             [...P.CATEGORY_ORDER, OWN_CATEGORY].forEach(cat => {
                 const items = open.filter(i => i.category === cat);
                 if (!items.length) return;
-                lines.push('', `${cat}:`);
+                lines.push('', `${cat === OWN_CATEGORY ? cat : P.katName(cat)}:`);
                 items.forEach(i => {
                     const amount = P.formatAmounts(i);
                     lines.push(`- ${i.name}${amount ? ` (${amount})` : ''}`);
@@ -1248,7 +1248,7 @@
             });
         }
     </script>
-    <script src="assets/scripts/tipps.js?v=8"></script>
+    <script src="assets/scripts/tipps.js?v=9"></script>
     <script src="assets/scripts/menue.js?v=6"></script>
 </body>
 </html>
