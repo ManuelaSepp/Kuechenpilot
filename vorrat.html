@@ -1432,17 +1432,12 @@
                 const eigen = P.getAbteilungFuer(row.dataset.stockName);
                 if (eigen) return eigen;
                 const cat = categoryOf(row);
-                if (cat === 'Vorratsschrank') return row.dataset.gruppe || 'Sonstiges';
+                if (cat === 'Vorratsschrank') return row.dataset.gruppe || P.vorratGruppe(row.dataset.stockName) || 'Sonstiges';
                 return cat;
             }
             /* Reihenfolge: Supermarkt (Vorratsschrank aufgeteilt in seine Gruppen), dann eigene, Sonstiges zuletzt */
             function alleAbteilungen() {
-                const liste = [];
-                P.CATEGORY_ORDER.forEach(c => {
-                    if (c === 'Vorratsschrank') liste.push(...GRUPPEN);
-                    else if (c !== 'Sonstiges') liste.push(c);
-                });
-                P.getEigeneAbteilungen().forEach(e => { if (!liste.includes(e)) liste.push(e); });
+                const liste = P.vorratAbteilungen().filter(a => a !== 'Sonstiges');
                 alleZeilen().forEach(r => { const a = abteilungVon(r); if (a !== 'Sonstiges' && !liste.includes(a)) liste.push(a); });
                 liste.push('Sonstiges');
                 return liste;
@@ -1710,8 +1705,7 @@
                 ergaenzenMsg = `✓ ${name} ist jetzt in „${ergaenzen}“.`;
                 ergaenzenFokus = true;
                 const wahl = box.querySelector('[data-add-cat]').value;
-                const cat = P.CATEGORY_ORDER.includes(wahl) ? wahl : (GRUPPEN.includes(wahl) ? 'Vorratsschrank' : '');
-                if (wahl && !P.CATEGORY_ORDER.includes(wahl)) P.setAbteilungFuer(name, wahl);
+                const cat = P.abteilungSetzen(name, wahl);
                 window.kpVorratNeu({
                     name,
                     amount: box.querySelector('[data-add-amount]').value.trim(),
@@ -1826,9 +1820,9 @@
     </script>
 
     <script>if (/[?&]test=1/.test(location.search)) document.write('<script src="assets/tests/test-runner.js"><\/script>');</script>
-    <script src="assets/scripts/tipps.js?v=9"></script>
+    <script src="assets/scripts/tipps.js?v=10"></script>
     <script src="assets/scripts/menue.js?v=6"></script>
-    <script src="assets/scripts/strichcode.js?v=8"></script>
+    <script src="assets/scripts/strichcode.js?v=9"></script>
     <script src="assets/scripts/nachkaufen.js?v=2"></script>
     <script src="assets/scripts/entnehmen.js?v=2"></script>
     <script src="assets/scripts/vorrat-suche.js?v=1"></script>

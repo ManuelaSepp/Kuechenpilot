@@ -91,7 +91,9 @@
     }
 
     /* Abteilung aus den Kategorien von Open Food Facts (genaueste zuerst), sonst null */
-    const ABT = P.CATEGORY_ORDER; // Obst & Gemüse, Fleisch & Fisch, Wurstwaren, Kühlregal, Brot & Backwaren, Vorratsschrank, Gewürze & Kräuter, Tiefkühl, Sonstiges
+    const ABT = P.CATEGORY_ORDER; /* Speicher-Werte */
+    const abtListe = () => P.vorratAbteilungen(); /* zur Auswahl */
+    // Obst & Gemüse, Fleisch & Fisch, Wurstwaren, Kühlregal, Brot & Backwaren, Vorratsschrank, Gewürze & Kräuter, Tiefkühl, Sonstiges
     const ABT_REGELN = [
         [/tiefkuehl|tiefgekuehlt|frozen|surgel/, 'Tiefkühl'],
         [/wurst|wuerst|salami|schinken|aufschnitt|sausage|\bham\b|hams|mortadella|bacon|speck|cold cuts|charcuterie|leberwurst|mettwurst/, 'Wurstwaren'],
@@ -114,10 +116,11 @@
         return null;
     }
     function abteilungFuer(eintrag) {
-        return (eintrag && eintrag.cat && ABT.includes(eintrag.cat) && eintrag.cat) || kategorie(eintrag.name);
+        const c = (eintrag && eintrag.cat && abtListe().includes(eintrag.cat) && eintrag.cat) || kategorie(eintrag.name);
+        return c === 'Vorratsschrank' ? (P.vorratGruppe(eintrag.name) || 'Sonstiges') : c;
     }
     function abteilungsAuswahl(attr, aktuell, label) {
-        return `<select ${attr} aria-label="${esc(label)}">${ABT.map(a => `<option value="${esc(a)}"${a === aktuell ? ' selected' : ''}>${esc(P.katName(a))}</option>`).join('')}</select>`;
+        return `<select ${attr} aria-label="${esc(label)}">${abtListe().map(a => `<option value="${esc(a)}"${a === aktuell ? ' selected' : ''}>${esc(a)}</option>`).join('')}</select>`;
     }
 
     /* Vorrat-Eintrag zu einem Namen finden (Index in details) */
@@ -727,7 +730,7 @@
                     d.amount = zahl((hat || 0) + dazu);
                     if (!d.unit) d.unit = 'Packung';
                 }
-                if (d.custom && x.cat) d.cat = x.cat;
+                if (d.custom && x.cat) d.cat = P.abteilungSetzen(d.name, x.cat);
                 if (ziele[i]) P.setOrtFuer(d.name, ziele[i]);
             } else {
                 const neu = { name: x.name, custom: !standard.has(x.name) };
@@ -738,7 +741,7 @@
                 } else {
                     neu.amount = String(x.anzahl); neu.unit = 'Packung';
                 }
-                if (neu.custom) neu.cat = x.cat || kategorie(x.name);
+                if (neu.custom) neu.cat = x.cat ? P.abteilungSetzen(x.name, x.cat) : kategorie(x.name);
                 details.push(neu);
                 weg = weg.filter(n => n !== x.name);
                 if (ziele[i]) P.setOrtFuer(x.name, ziele[i]);
