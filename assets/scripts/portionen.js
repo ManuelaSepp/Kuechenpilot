@@ -173,7 +173,7 @@
     const api = {
         STANDARD_PERSONEN, basis, standard, faktor, parseMenge, formatMenge,
         skaliereMenge, skaliereZutat, skaliereRezept, skaliereText, beschriftung,
-        PORTION_MIN, PORTION_MAX, portionProzent, wirksam
+        PORTION_MIN, PORTION_MAX, portionProzent, wirksam, gespeichertePersonen
     };
 
     if (typeof module !== 'undefined' && module.exports) module.exports = api;

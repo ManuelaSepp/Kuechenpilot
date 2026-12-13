@@ -36,7 +36,7 @@
             anker: 'heute'
         },
         'wochenkorb.html': {
-            kopf: 'Plane hier deine Woche: Bei jedem Tag kannst du mit „+ Rezept hinzufügen“ ein Gericht auswählen. Isst jemand an dem Tag nicht mit? Dann tipp unter dem Gericht auf seinen Namen.',
+            kopf: 'Plane hier deine Woche: Bei jedem Tag kannst du mit „+ Rezept“ ein Gericht auswählen. Isst jemand an dem Tag nicht mit? Dann tipp unter dem Gericht auf seinen Namen. Mit „🥤 Shake-Tag“ bekommt, wer Shakes trinkt, nur eine halbe Portion. Mit „🍲 Für 2 Tage“ kochst du doppelt und hast am nächsten Tag Reste.',
             anker: 'wochenkorb'
         },
         'rezepte.html': {
