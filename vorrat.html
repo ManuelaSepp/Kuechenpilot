@@ -1217,6 +1217,7 @@
         }
 
         function restoreHidden(nurName) {
+            const y = window.scrollY; /* Liste wird neu gebaut – danach wieder an dieselbe Stelle */
             const zurueck = nurName ? hiddenRows.filter(h => h.row.dataset.stockName === nurName) : hiddenRows.slice();
             zurueck.forEach(h => hiddenRows.splice(hiddenRows.indexOf(h), 1));
             zurueck.forEach(({ row, grid }) => {
@@ -1228,6 +1229,7 @@
                 grid.insertBefore(row, next || null);
             });
             if (window.kpVorratOrdnen) window.kpVorratOrdnen();
+            window.scrollTo(0, y);
             customStockMessage.textContent = nurName ? `${nurName} ist wieder da.` : 'Alles ist wieder da.';
             updateToggleLabel();
             updateHiddenInfo();
@@ -1256,7 +1258,13 @@
                 if (e.target === back || e.target.closest('[data-zu]')) { zu(); return; }
                 if (e.target.closest('[data-alle]')) { restoreHidden(); zu(); return; }
                 const b = e.target.closest('[data-zurueck]');
-                if (b) { restoreHidden(b.dataset.zurueck); zurueckholenFenster(); }
+                if (b) {
+                    restoreHidden(b.dataset.zurueck);
+                    /* Fenster offen lassen, nur die Zeile rausnehmen */
+                    b.closest('li').remove();
+                    if (!hiddenRows.length) { zu(); return; }
+                    if (hiddenRows.length < 2) { const alle = back.querySelector('[data-alle]'); if (alle) alle.remove(); }
+                }
             });
         }
 
