@@ -444,6 +444,12 @@
             align-items: end;
             gap: 10px;
         }
+        .custom-stock-entry .custom-wo { grid-column: span 1; }
+        @media (min-width: 761px) {
+            .custom-stock-entry { grid-template-columns: minmax(180px, 1fr) 90px 120px; }
+            .custom-stock-entry .custom-abt { grid-column: 2 / -1; }
+            .custom-stock-entry .add-stock-button { grid-column: 1 / -1; justify-self: end; }
+        }
 
         .custom-field {
             display: grid;
@@ -556,6 +562,7 @@
             }
 
             .custom-stock-entry .custom-name,
+            .custom-stock-entry .custom-wo,
             .custom-stock-entry .add-stock-button {
                 grid-column: 1 / -1;
             }
@@ -949,6 +956,14 @@
                             <option value="Portion">Portion</option>
                         </select>
                     </label>
+                    <label class="custom-field custom-wo">
+                        <span>Wo steht es?</span>
+                        <select id="customStockOrt" aria-label="Ort für weiteres Lebensmittel"><option value="">sucht die App aus</option></select>
+                    </label>
+                    <label class="custom-field custom-wo custom-abt">
+                        <span>Abteilung</span>
+                        <select id="customStockAbt" aria-label="Abteilung für weiteres Lebensmittel"><option value="">sucht die App aus</option></select>
+                    </label>
                     <button class="add-stock-button" id="addCustomStock" type="button">Hinzufügen</button>
                 </div>
 
@@ -1316,6 +1331,25 @@
             updateToggleLabel();
         });
 
+        /* Ort- und Abteilungs-Auswahl im Feld unten füllen (Orte/Abteilungen können sich ändern) */
+        function customAuswahlFuellen() {
+            const P = window.KPPlaner;
+            if (!P) return;
+            const fuellen = (sel, liste) => {
+                const wert = sel.value;
+                sel.innerHTML = '<option value="">sucht die App aus</option>' + liste.map(x => `<option>${P.esc(x)}</option>`).join('');
+                if (liste.includes(wert)) sel.value = wert;
+            };
+            fuellen(document.getElementById('customStockOrt'), P.getLagerorte());
+            fuellen(document.getElementById('customStockAbt'), P.vorratAbteilungen());
+        }
+        ['customStockOrt', 'customStockAbt'].forEach(id => {
+            const sel = document.getElementById(id);
+            sel.addEventListener('focus', customAuswahlFuellen);
+            sel.addEventListener('pointerdown', customAuswahlFuellen);
+        });
+        window.addEventListener('load', customAuswahlFuellen);
+
         function addCustomStock() {
             const name = customStockName.value.trim();
             const amount = customStockAmount.value.trim();
@@ -1336,18 +1370,30 @@
                 return;
             }
 
+            const P = window.KPPlaner;
+            const ortWahl = document.getElementById('customStockOrt').value;
+            const abtWahl = document.getElementById('customStockAbt').value;
+            if (P && ortWahl) P.setOrtFuer(name, ortWahl);
+            const cat = P && abtWahl ? P.abteilungSetzen(name, abtWahl) : '';
+
             addCustomRow({
                 name,
                 amount,
                 unit: customStockUnit.value,
+                ...(cat ? { cat } : {}),
                 custom: true,
                 checked: true
             });
+            vorratSpeichern();
+            const y = window.scrollY;
+            if (window.kpVorratOrdnen) window.kpVorratOrdnen();
+            window.scrollTo(0, y);
 
             customStockName.value = '';
             customStockAmount.value = '';
             customStockUnit.value = 'Stück';
-            customStockMessage.textContent = `${name} wurde hinzugefügt.`;
+            const ortJetzt = P ? (P.getOrtFuer(name) || '') : '';
+            customStockMessage.textContent = ortJetzt ? `✓ ${name} ist jetzt in „${ortJetzt}“.` : `${name} wurde hinzugefügt.`;
             customStockName.focus();
             updateToggleLabel();
         }
@@ -1826,6 +1872,6 @@
     <script src="assets/scripts/nachkaufen.js?v=2"></script>
     <script src="assets/scripts/entnehmen.js?v=2"></script>
     <script src="assets/scripts/vorrat-suche.js?v=1"></script>
-    <script src="assets/scripts/vorrat-umraeumen.js?v=4"></script>
+    <script src="assets/scripts/vorrat-umraeumen.js?v=5"></script>
 </body>
 </html>
