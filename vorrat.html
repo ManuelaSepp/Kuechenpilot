@@ -1409,7 +1409,7 @@
     <script src="assets/scripts/portionen.js?v=4"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=14"></script>
+    <script src="assets/scripts/planer.js?v=15"></script>
     <script>
         /* Lagerort pro Lebensmittel: gleiche Daten wie auf „Wo steht was?“ (kuechenpilotLagerorte). */
         (function () {
@@ -1426,6 +1426,28 @@
                 const cls = P.classify(row.dataset.stockName);
                 return (cls && cls.category) || 'Sonstiges';
             }
+
+            /* Abteilung zum Anzeigen: selbst gewählt > Gruppe (statt „Vorratsschrank“) > Supermarkt-Abteilung */
+            function abteilungVon(row) {
+                const eigen = P.getAbteilungFuer(row.dataset.stockName);
+                if (eigen) return eigen;
+                const cat = categoryOf(row);
+                if (cat === 'Vorratsschrank') return row.dataset.gruppe || 'Sonstiges';
+                return cat;
+            }
+            /* Reihenfolge: Supermarkt (Vorratsschrank aufgeteilt in seine Gruppen), dann eigene, Sonstiges zuletzt */
+            function alleAbteilungen() {
+                const liste = [];
+                P.CATEGORY_ORDER.forEach(c => {
+                    if (c === 'Vorratsschrank') liste.push(...GRUPPEN);
+                    else if (c !== 'Sonstiges') liste.push(c);
+                });
+                P.getEigeneAbteilungen().forEach(e => { if (!liste.includes(e)) liste.push(e); });
+                alleZeilen().forEach(r => { const a = abteilungVon(r); if (a !== 'Sonstiges' && !liste.includes(a)) liste.push(a); });
+                liste.push('Sonstiges');
+                return liste;
+            }
+            window.kpAbteilungen = () => alleAbteilungen();
 
             function showChip(row, line, hinweis) {
                 const name = row.dataset.stockName;
@@ -1600,33 +1622,18 @@
                         leer.textContent = 'Noch nichts hier. Tippe bei einem Lebensmittel auf „Wohin?“, um es hierher zu räumen.';
                         karte.appendChild(leer);
                     }
-                    const kats = [...P.CATEGORY_ORDER];
-                    sachen.forEach(r => { const c = categoryOf(r); if (!kats.includes(c)) kats.push(c); });
-                    kats.forEach(cat => {
-                        const drin = sachen.filter(r => categoryOf(r) === cat);
+                    alleAbteilungen().forEach(abt => {
+                        const drin = sachen.filter(r => abteilungVon(r) === abt)
+                            .sort((x, y) => x.dataset.stockName.localeCompare(y.dataset.stockName, 'de'));
                         if (!drin.length) return;
                         const h = document.createElement('h3');
                         h.className = 'place-cat';
-                        /* „Vorratsschrank“ ist hier eine Supermarkt-Abteilung, kein Ort → anderer Name, damit es nicht wie ein Schrank im Schrank aussieht */
-                        h.textContent = P.katName(cat);
+                        h.textContent = abt;
                         karte.appendChild(h);
-                        /* Innerhalb der Abteilung: erst die Gruppen (Mehl & Backen, Öl & Essig …), dann A–Z. */
-                        const gruppen = [...new Set(drin.map(r => r.dataset.gruppe || ''))]
-                            .sort((a, b) => (a ? GRUPPEN.indexOf(a) : 99) - (b ? GRUPPEN.indexOf(b) : 99));
-                        gruppen.forEach(g => {
-                            const teil = drin.filter(r => (r.dataset.gruppe || '') === g)
-                                .sort((a, b) => a.dataset.stockName.localeCompare(b.dataset.stockName, 'de'));
-                            if (g || gruppen.length > 1) {
-                                const h4 = document.createElement('h4');
-                                h4.className = 'place-group';
-                                h4.textContent = g || 'Sonstiges';
-                                karte.appendChild(h4);
-                            }
-                            const grid = document.createElement('div');
-                            grid.className = 'stock-grid';
-                            teil.forEach(r => grid.appendChild(r));
-                            karte.appendChild(grid);
-                        });
+                        const grid = document.createElement('div');
+                        grid.className = 'stock-grid';
+                        drin.forEach(r => grid.appendChild(r));
+                        karte.appendChild(grid);
                     });
                     const fuss = document.createElement('div');
                     fuss.className = 'place-save';
@@ -1668,7 +1675,7 @@
             /* „+ Ergänzen“: kleines Formular oben in der Ort-Karte. */
             function ergaenzenFormular(ort) {
                 const einheiten = [...document.getElementById('customStockUnit').options].map(o => `<option>${P.esc(o.value)}</option>`).join('');
-                const abteilungen = P.CATEGORY_ORDER.map(c => `<option value="${P.esc(c)}">${P.esc(P.katName(c))}</option>`).join('');
+                const abteilungen = alleAbteilungen().map(c => `<option value="${P.esc(c)}">${P.esc(c)}</option>`).join('');
                 return `
                     <div class="place-add">
                         <p class="place-add-title">Neu in „${P.esc(ort)}“</p>
@@ -1702,7 +1709,9 @@
                 P.setOrtFuer(name, ergaenzen);
                 ergaenzenMsg = `✓ ${name} ist jetzt in „${ergaenzen}“.`;
                 ergaenzenFokus = true;
-                const cat = box.querySelector('[data-add-cat]').value;
+                const wahl = box.querySelector('[data-add-cat]').value;
+                const cat = P.CATEGORY_ORDER.includes(wahl) ? wahl : (GRUPPEN.includes(wahl) ? 'Vorratsschrank' : '');
+                if (wahl && !P.CATEGORY_ORDER.includes(wahl)) P.setAbteilungFuer(name, wahl);
                 window.kpVorratNeu({
                     name,
                     amount: box.querySelector('[data-add-amount]').value.trim(),
@@ -1823,6 +1832,6 @@
     <script src="assets/scripts/nachkaufen.js?v=2"></script>
     <script src="assets/scripts/entnehmen.js?v=2"></script>
     <script src="assets/scripts/vorrat-suche.js?v=1"></script>
-    <script src="assets/scripts/vorrat-umraeumen.js?v=1"></script>
+    <script src="assets/scripts/vorrat-umraeumen.js?v=2"></script>
 </body>
 </html>

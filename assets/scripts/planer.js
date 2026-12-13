@@ -95,6 +95,33 @@
         return lager.orte;
     }
 
+    /* Eigene Abteilungen im Vorrat: { eigene: ["Backzutaten", …], zuordnung: { "<artikel>": "Abteilung" } } */
+    const ABT_KEY = 'kuechenpilotAbteilungen';
+    function leseAbt() {
+        const v = readJson(ABT_KEY, null);
+        return {
+            eigene: v && Array.isArray(v.eigene) ? v.eigene.filter(x => typeof x === 'string' && x.trim()) : [],
+            zuordnung: v && v.zuordnung && typeof v.zuordnung === 'object' ? v.zuordnung : {}
+        };
+    }
+    function getEigeneAbteilungen() { return leseAbt().eigene; }
+    function addAbteilung(name) {
+        const n = String(name || '').trim();
+        const a = leseAbt();
+        const da = a.eigene.find(x => normalize(x) === normalize(n));
+        if (!n) return null;
+        if (da) return da;
+        a.eigene.push(n);
+        writeJson(ABT_KEY, a);
+        return n;
+    }
+    function getAbteilungFuer(artikelName) { return leseAbt().zuordnung[normalize(artikelName)] || null; }
+    function setAbteilungFuer(artikelName, abt) {
+        const a = leseAbt();
+        if (abt) a.zuordnung[normalize(artikelName)] = abt; else delete a.zuordnung[normalize(artikelName)];
+        writeJson(ABT_KEY, a);
+    }
+
     function getOrtFuer(artikelName) {
         const ort = leseLager().zuordnung[normalize(artikelName)];
         return ort && leseLager().orte.includes(ort) ? ort : null;
@@ -1057,6 +1084,7 @@
         KEYS, RECIPES, BY_ID, CATEGORY_ORDER, katName,
         readJson, writeJson, esc, normalize,
         getPersonen, setPersonen,
+        getEigeneAbteilungen, addAbteilung, getAbteilungFuer, setAbteilungFuer,
         getLagerorte, addLagerort, moveLagerort, hatEigeneOrtReihenfolge, sortLagerorteAlphabetisch, getOrtFuer, setOrtFuer, renameLagerort, removeLagerort, vorschlagOrt,
         isoDate, parseIso, mondayOf, currentWeek, setWeek, shiftWeek, weekDays, weekLabel,
         getPlan, savePlan, planArt, defaultMenge, factorFor, mengeLabel, weekEntries,
