@@ -956,7 +956,7 @@
 
             <div class="stock-tools">
                 <button type="button" id="toggleStock">Alles abwählen</button>
-                <button type="button" id="restoreHidden" hidden>Entfernte Vorschläge zurückholen</button>
+                <button type="button" id="restoreHidden" hidden>Entfernte Sachen zurückholen</button>
             </div>
 
             <div class="stock-actions">
@@ -1165,11 +1165,11 @@
             removeButton.textContent = '×';
             removeButton.setAttribute('aria-label', `${name} entfernen`);
             removeButton.addEventListener('click', () => {
+                /* auch eigene Einträge nur ausblenden, damit man sie unter „Entfernte Sachen“ zurückholen kann */
+                hideStandardRow(row);
                 if (isCustom) {
-                    row.remove();
-                    customStockMessage.textContent = `${name} wurde entfernt.`;
-                } else {
-                    hideStandardRow(row);
+                    customStockMessage.textContent = `${name} wurde entfernt. Zurückholen geht ganz unten.`;
+                    vorratSpeichern();
                 }
                 updateToggleLabel();
                 updateHiddenInfo();
@@ -1211,7 +1211,7 @@
             const link = document.getElementById('restoreHidden');
             if (!link) return;
             link.hidden = !hiddenRows.length;
-            link.textContent = `Entfernte Vorschläge zurückholen (${hiddenRows.length})`;
+            link.textContent = `Entfernte Sachen zurückholen (${hiddenRows.length})`;
         }
 
         function restoreHidden(nurName) {
@@ -1226,7 +1226,7 @@
                 grid.insertBefore(row, next || null);
             });
             if (window.kpVorratOrdnen) window.kpVorratOrdnen();
-            customStockMessage.textContent = nurName ? `${nurName} ist wieder da.` : 'Alle Vorschläge sind wieder da.';
+            customStockMessage.textContent = nurName ? `${nurName} ist wieder da.` : 'Alles ist wieder da.';
             updateToggleLabel();
             updateHiddenInfo();
             vorratSpeichern();
@@ -1241,8 +1241,8 @@
             back.className = 'sc-back';
             back.id = 'kpZurueck';
             const namen = hiddenRows.map(h => h.row.dataset.stockName).sort((a, b) => a.localeCompare(b, 'de'));
-            back.innerHTML = `<div class="sc-sheet" role="dialog" aria-modal="true" aria-label="Entfernte Vorschläge">
-                <h3>Entfernte <span>Vorschläge</span></h3>
+            back.innerHTML = `<div class="sc-sheet" role="dialog" aria-modal="true" aria-label="Entfernte Sachen">
+                <h3>Entfernte <span>Sachen</span></h3>
                 <p>Tipp auf „Zurück“, dann steht es wieder in deinem Vorrat.</p>
                 <ul class="zurueck-liste">${namen.map(n => `<li><span>${window.KPPlaner.esc(n)}</span><button type="button" data-zurueck="${window.KPPlaner.esc(n)}">↩ Zurück</button></li>`).join('')}</ul>
                 <div class="sc-act"><button type="button" class="sec" data-zu>Fertig</button>${namen.length > 1 ? '<button type="button" class="main" data-alle>Alle zurückholen</button>' : ''}</div>
@@ -1259,6 +1259,11 @@
         }
 
         function addCustomRow(detail) {
+            /* gleichnamigen entfernten Eintrag ersetzen, statt ihn doppelt zu haben */
+            const key = String(detail.name).toLocaleLowerCase('de');
+            for (let i = hiddenRows.length - 1; i >= 0; i--) {
+                if (hiddenRows[i].row.dataset.custom === 'true' && hiddenRows[i].row.dataset.stockName.toLocaleLowerCase('de') === key) hiddenRows.splice(i, 1);
+            }
             const box = document.createElement('input');
             box.type = 'checkbox';
             box.name = 'stock';
@@ -1272,7 +1277,10 @@
         const standardNames = new Set(standardBoxes.map(box => box.value));
         storedDetails
             .filter(item => item && item.name && !standardNames.has(item.name))
-            .forEach(item => addCustomRow(Object.assign({}, item, { custom: true })));
+            .forEach(item => {
+                addCustomRow(Object.assign({}, item, { custom: true }));
+                if (item.entfernt) hideStandardRow(customStockList.lastElementChild);
+            });
 
         function getStockRows() {
             return [...document.querySelectorAll('.stock-option[data-stock-name]')];
@@ -1358,6 +1366,17 @@
                     ...(row.dataset.custom === 'true' && row.dataset.cat ? { cat: row.dataset.cat } : {}),
                     ...(row.querySelector('input[type="checkbox"]').checked ? {} : { checked: false })
                 }));
+
+            /* entfernte eigene Einträge merken, damit sie zurückgeholt werden können */
+            hiddenRows.filter(h => h.row.dataset.custom === 'true').forEach(({ row }) => details.push({
+                name: row.dataset.stockName,
+                amount: row.querySelector('.stock-amount').value.trim(),
+                unit: row.querySelector('.stock-unit').value,
+                custom: true,
+                ...(row.dataset.cat ? { cat: row.dataset.cat } : {}),
+                checked: false,
+                entfernt: true
+            }));
 
             localStorage.setItem('kuechenpilotGrundvorrat', JSON.stringify(details.filter(item => item.checked !== false).map(item => item.name)));
             localStorage.setItem(REMOVED_KEY, JSON.stringify(hiddenRows.map(h => h.row.dataset.stockName)));
