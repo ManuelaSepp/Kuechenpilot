@@ -115,6 +115,24 @@
         writeJson(ABT_KEY, a);
         return n;
     }
+    function renameAbteilung(alt, neu) {
+        const n = String(neu || '').trim();
+        const a = leseAbt();
+        const i = a.eigene.indexOf(alt);
+        if (i < 0 || !n) return false;
+        if (a.eigene.some((x, k) => k !== i && normalize(x) === normalize(n))) return false;
+        a.eigene[i] = n;
+        Object.keys(a.zuordnung).forEach(k => { if (a.zuordnung[k] === alt) a.zuordnung[k] = n; });
+        writeJson(ABT_KEY, a);
+        return true;
+    }
+    /* Löschen: die Sachen darin kommen wieder in ihre normale Abteilung */
+    function removeAbteilung(name) {
+        const a = leseAbt();
+        a.eigene = a.eigene.filter(x => x !== name);
+        Object.keys(a.zuordnung).forEach(k => { if (a.zuordnung[k] === name) delete a.zuordnung[k]; });
+        writeJson(ABT_KEY, a);
+    }
     function getAbteilungFuer(artikelName) { return leseAbt().zuordnung[normalize(artikelName)] || null; }
     function setAbteilungFuer(artikelName, abt) {
         const a = leseAbt();
@@ -1124,7 +1142,7 @@
         KEYS, RECIPES, BY_ID, CATEGORY_ORDER, katName,
         readJson, writeJson, esc, normalize,
         getPersonen, setPersonen,
-        getEigeneAbteilungen, addAbteilung, getAbteilungFuer, setAbteilungFuer, VORRAT_GRUPPEN, vorratAbteilungen, abteilungSetzen, vorratGruppe,
+        getEigeneAbteilungen, addAbteilung, getAbteilungFuer, setAbteilungFuer, renameAbteilung, removeAbteilung, VORRAT_GRUPPEN, vorratAbteilungen, abteilungSetzen, vorratGruppe,
         getLagerorte, addLagerort, moveLagerort, hatEigeneOrtReihenfolge, sortLagerorteAlphabetisch, getOrtFuer, setOrtFuer, renameLagerort, removeLagerort, vorschlagOrt,
         isoDate, parseIso, mondayOf, currentWeek, setWeek, shiftWeek, weekDays, weekLabel,
         getPlan, savePlan, planArt, defaultMenge, factorFor, mengeLabel, weekEntries,

@@ -699,7 +699,7 @@
     <script src="assets/scripts/portionen.js?v=4"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=15"></script>
+    <script src="assets/scripts/planer.js?v=16"></script>
     <script>
         const P = window.KPPlaner;
         let week = P.currentWeek();
@@ -742,22 +742,32 @@
         const vsGruppe = (name, eintrag) => P.vorratGruppe(name, eintrag);
         /* Abschnitte der Liste: Supermarkt-Abteilungen, „Vorratsschrank“ in seine Gruppen aufgeteilt (ohne Gruppe → Sonstiges) */
         function abschnitte(items) {
-            const liste = [];
-            [...P.CATEGORY_ORDER, OWN_CATEGORY].forEach(cat => {
-                if (cat === VS) VS_GRUPPEN.forEach(g => liste.push({ cat, label: g, items: items.filter(i => i.category === VS && i.gruppe === g) }));
-                else liste.push({ cat, label: cat === OWN_CATEGORY ? 'Ohne Abteilung' : cat,
-                    items: items.filter(i => i.category === cat || (cat === 'Sonstiges' && i.category === VS && !VS_GRUPPEN.includes(i.gruppe))) });
-            });
-            return liste.filter(g => g.items.length);
+            /* wie im Vorrat: selbst gewählte Abteilung > Gruppe > Supermarkt-Abteilung */
+            const erlaubt = P.vorratAbteilungen();
+            const labelVon = i => {
+                if (i.category === OWN_CATEGORY) return 'Ohne Abteilung';
+                const eigen = P.getAbteilungFuer(i.name);
+                if (eigen && erlaubt.includes(eigen)) return eigen;
+                if (i.category === VS) return VS_GRUPPEN.includes(i.gruppe) ? i.gruppe : 'Sonstiges';
+                return erlaubt.includes(i.category) ? i.category : 'Sonstiges';
+            };
+            return [...erlaubt, 'Ohne Abteilung']
+                .map(label => ({ label, cat: label, items: items.filter(i => labelVon(i) === label) }))
+                .filter(g => g.items.length);
         }
         /* Auswahl: Abteilungen, beim Vorratsschrank gleich die Gruppe (Wert "Vorratsschrank|Gruppe") */
-        function katOptionen(aktKat, aktGruppe, ohne) {
-            return P.CATEGORY_ORDER.map(c => c === VS
+        function katOptionen(aktKat, aktGruppe, ohne, name) {
+            const eigen = name ? P.getAbteilungFuer(name) : null;
+            const eigene = P.getEigeneAbteilungen();
+            if (eigen && eigene.includes(eigen)) { aktKat = ''; aktGruppe = ''; }
+            return P.CATEGORY_ORDER.filter(c => c !== 'Sonstiges').map(c => c === VS
                 ? VS_GRUPPEN.map(g => `<option value="${VS}|${P.esc(g)}"${aktKat === VS && aktGruppe === g ? ' selected' : ''}>${P.esc(g)}</option>`).join('')
-                : `<option value="${P.esc(c)}"${c === aktKat || (c === 'Sonstiges' && aktKat === VS && !VS_GRUPPEN.includes(aktGruppe)) ? ' selected' : ''}>${P.esc(c)}</option>`).join('') + ohne;
+                : `<option value="${P.esc(c)}"${c === aktKat || (c === 'Sonstiges' && aktKat === VS && !VS_GRUPPEN.includes(aktGruppe)) ? ' selected' : ''}>${P.esc(c)}</option>`).join('')
+                + eigene.map(e => `<option value="eigen|${P.esc(e)}"${e === eigen ? ' selected' : ''}>${P.esc(e)}</option>`).join('')
+                + `<option value="Sonstiges"${aktKat === 'Sonstiges' || (aktKat === VS && !VS_GRUPPEN.includes(aktGruppe)) ? ' selected' : ''}>Sonstiges</option>` + ohne;
         }
-        function katAuswahl(i, aktuell, gruppe) {
-            return `<select class="own-kat" data-own-kat="${i}" aria-label="Abteilung ändern">${katOptionen(aktuell, gruppe, aktuell === OWN_CATEGORY ? `<option selected value="${OWN_CATEGORY}">Ohne Abteilung</option>` : '')}</select>`;
+        function katAuswahl(i, aktuell, gruppe, name) {
+            return `<select class="own-kat" data-own-kat="${i}" aria-label="Abteilung ändern">${katOptionen(aktuell, gruppe, aktuell === OWN_CATEGORY ? `<option selected value="${OWN_CATEGORY}">Ohne Abteilung</option>` : '', name)}</select>`;
         }
         /* Menge aus dem eingetippten Text lesen: „5 Milch“, „500 g Hack“, „2 Pck. Butter“, „Milch 5x“ */
         const MENGEN_EINHEITEN = [
@@ -1025,7 +1035,7 @@
                                             ${note ? `<span class="item-note">${P.esc(note)}</span>` : ''}
                                         </label>
                                         ${action}
-                                        ${item.own !== undefined ? `<span class="own-kat-zeile">${katAuswahl(item.own, item.category, item.gruppe)}</span>` : ''}
+                                        ${item.own !== undefined ? `<span class="own-kat-zeile">${katAuswahl(item.own, item.category, item.gruppe, item.name)}</span>` : ''}
                                     </li>`;
                             }).join('')}
                         </ul>
@@ -1101,7 +1111,11 @@
                 updateState(s => {
                     const e = s.eigene[i];
                     if (e === undefined) return;
-                    const [kat, gruppe] = katSel.value.split('|');
+                    let [kat, gruppe] = katSel.value.split('|');
+                    const text = typeof e === 'string' ? e : e.text;
+                    /* eigene Abteilung: wird wie im Vorrat beim Artikel gemerkt */
+                    if (kat === 'eigen') { P.setAbteilungFuer(text, gruppe); kat = 'Sonstiges'; gruppe = ''; }
+                    else P.setAbteilungFuer(text, null);
                     const neu = Object.assign(typeof e === 'string' ? { text: e } : e, { kat });
                     if (kat === VS) neu.gruppe = gruppe || ''; else delete neu.gruppe;
                     s.eigene[i] = neu;
@@ -1164,7 +1178,8 @@
             if (!eingabe) return;
             const { text, menge, einheit } = mengeAusText(eingabe);
             const wahl = document.getElementById('ownCategory')?.value || OWN_CATEGORY;
-            const [kat, gruppe] = wahl.split('|');
+            let [kat, gruppe] = wahl.split('|');
+            if (kat === 'eigen') { P.setAbteilungFuer(text, gruppe); kat = 'Sonstiges'; gruppe = ''; }
             const eintrag = kat === OWN_CATEGORY ? { text, kat: autoKategorie(text) } : (kat === VS ? { text, kat, gruppe: gruppe || '' } : { text, kat });
             if (menge) { eintrag.menge = menge; eintrag.einheit = einheit; }
             updateState(s => s.eigene.push(eintrag));
