@@ -55,8 +55,8 @@
         back = document.createElement('div');
         back.className = 'sc-back';
         back.innerHTML = `<div class="sc-sheet" role="dialog" aria-modal="true" aria-label="${esc(name)}: etwas genommen">
-            <h3>${esc(name)}: <span>etwas genommen?</span></h3>
-            <p>Da sind gerade <b>${esc(mitEinheit(hat, unit))}</b>. Wie viel hast du rausgenommen?</p>
+            <h3>Etwas <span>genommen?</span></h3>
+            <p><b>${esc(name)}</b>: Da sind gerade <b>${esc(mitEinheit(hat, unit))}</b>. Wie viel hast du rausgenommen?</p>
             <div class="en-chips">${vorschlaege(hat, unit).map(x => `<button type="button" data-n="${x.n}">${esc(x.label)}</button>`).join('')}</div>
             <div class="sc-field"><label for="enMenge">Oder eintippen</label>
                 <div class="nk-menge">
