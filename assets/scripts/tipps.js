@@ -57,7 +57,7 @@
             extra: [{ such: 'h2', text: 'Zeit für Nachschub?', tipp: 'Das kaufst du sonst regelmäßig. Noch genug da? Dann „Hab noch“.' }]
         },
         'vorrat.html': {
-            kopf: 'Haken heißt: ist da. Mit „+ Ergänzen“ trägst du direkt an einem Ort etwas nach, mit „Wohin?“ räumst du um. Mit „− Genommen“ neben der Menge ziehst du ab, was du rausgenommen hast. Mit 📷 „Einräumen“ und „Verbraucht“ scannst du Strichcodes, statt zu tippen.',
+            kopf: 'Haken heißt: ist da. Mit 🔍 findest du schnell, wo etwas steht. Mit „+ Ergänzen“ trägst du direkt an einem Ort etwas nach, mit „Wohin?“ räumst du um. Mit „− Genommen“ neben der Menge ziehst du ab, was du rausgenommen hast. Mit 📷 „Einräumen“ und „Verbraucht“ scannst du Strichcodes, statt zu tippen.',
             anker: 'vorrat',
             extra: [
                 { such: '.sc-sheet h3', text: '📷 Einräumen', anker: 'strichcode', tipp: 'Scanne alles nacheinander. Zweimal dasselbe heißt 2×, mit − nimmst du eins weg. Was auf der Einkaufsliste stand, wird abgehakt. Zum Schluss „Fertig“.' },
