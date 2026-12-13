@@ -95,6 +95,73 @@
         return lager.orte;
     }
 
+    /* Eigene Abteilungen im Vorrat: { eigene: ["Backzutaten", …], zuordnung: { "<artikel>": "Abteilung" } } */
+    const ABT_KEY = 'kuechenpilotAbteilungen';
+    function leseAbt() {
+        const v = readJson(ABT_KEY, null);
+        return {
+            eigene: v && Array.isArray(v.eigene) ? v.eigene.filter(x => typeof x === 'string' && x.trim()) : [],
+            zuordnung: v && v.zuordnung && typeof v.zuordnung === 'object' ? v.zuordnung : {}
+        };
+    }
+    function getEigeneAbteilungen() { return leseAbt().eigene; }
+    function addAbteilung(name) {
+        const n = String(name || '').trim();
+        const a = leseAbt();
+        const da = a.eigene.find(x => normalize(x) === normalize(n));
+        if (!n) return null;
+        if (da) return da;
+        a.eigene.push(n);
+        writeJson(ABT_KEY, a);
+        return n;
+    }
+    function getAbteilungFuer(artikelName) { return leseAbt().zuordnung[normalize(artikelName)] || null; }
+    function setAbteilungFuer(artikelName, abt) {
+        const a = leseAbt();
+        if (abt) a.zuordnung[normalize(artikelName)] = abt; else delete a.zuordnung[normalize(artikelName)];
+        writeJson(ABT_KEY, a);
+    }
+
+    /* Abteilungen im Vorrat: Supermarkt-Abteilungen, „Vorratsschrank“ aufgeteilt in diese Gruppen, dann eigene, Sonstiges zuletzt */
+    const VORRAT_GRUPPEN = ['Mehl & Backen', 'Öl & Essig', 'Nudeln, Reis & Co.', 'Dosen & Gläser', 'Soßen & Würzen', 'Frühstück, Kaffee & Tee'];
+    /* Gruppe im Vorratsschrank für einen Artikel raten (aus einkauf.html übernommen) */
+    const VS_ZUORDNUNG = {"Weizenmehl Type 405": "Mehl & Backen", "Weizenmehl Type 550": "Mehl & Backen", "Dinkelmehl Type 630": "Mehl & Backen", "Vollkornmehl": "Mehl & Backen", "Speisestärke": "Mehl & Backen", "Zucker": "Mehl & Backen", "brauner Zucker": "Mehl & Backen", "Puderzucker": "Mehl & Backen", "Vanillezucker": "Mehl & Backen", "Backpulver": "Mehl & Backen", "Natron": "Mehl & Backen", "Trockenhefe": "Mehl & Backen", "Backkakao": "Mehl & Backen", "Sonnenblumenöl": "Öl & Essig", "Rapsöl": "Öl & Essig", "Olivenöl": "Öl & Essig", "Sesamöl": "Öl & Essig", "Zitronenöl": "Öl & Essig", "Balsamico": "Öl & Essig", "Weißweinessig": "Öl & Essig", "Apfelessig": "Öl & Essig", "Spaghetti": "Nudeln, Reis & Co.", "Penne": "Nudeln, Reis & Co.", "Lasagneplatten": "Nudeln, Reis & Co.", "Basmatireis": "Nudeln, Reis & Co.", "Risottoreis": "Nudeln, Reis & Co.", "Milchreis": "Nudeln, Reis & Co.", "Couscous": "Nudeln, Reis & Co.", "Bulgur": "Nudeln, Reis & Co.", "Paniermehl": "Nudeln, Reis & Co.", "gehackte Tomaten": "Dosen & Gläser", "passierte Tomaten": "Dosen & Gläser", "Tomatenmark": "Dosen & Gläser", "Kichererbsen": "Dosen & Gläser", "Kidneybohnen": "Dosen & Gläser", "weiße Bohnen": "Dosen & Gläser", "rote Linsen": "Dosen & Gläser", "Mais": "Dosen & Gläser", "Kokosmilch": "Dosen & Gläser", "Thunfisch": "Dosen & Gläser", "Gemüsebrühe": "Soßen & Würzen", "Sojasauce": "Soßen & Würzen", "Senf": "Soßen & Würzen", "Ketchup": "Soßen & Würzen", "Mayonnaise": "Soßen & Würzen", "Müsli": "Frühstück, Kaffee & Tee", "Granola": "Frühstück, Kaffee & Tee", "Cornflakes": "Frühstück, Kaffee & Tee", "Haferflocken": "Frühstück, Kaffee & Tee", "Zwieback": "Frühstück, Kaffee & Tee", "Honig": "Frühstück, Kaffee & Tee", "Marmelade": "Frühstück, Kaffee & Tee", "Nussaufstrich": "Frühstück, Kaffee & Tee", "Erdnussbutter": "Frühstück, Kaffee & Tee", "Ahornsirup": "Frühstück, Kaffee & Tee", "Rosinen": "Frühstück, Kaffee & Tee", "Trinkkakao": "Frühstück, Kaffee & Tee", "Kondensmilch": "Frühstück, Kaffee & Tee", "Kaffeebohnen": "Frühstück, Kaffee & Tee", "gemahlener Kaffee": "Frühstück, Kaffee & Tee", "schwarzer Tee": "Frühstück, Kaffee & Tee", "grüner Tee": "Frühstück, Kaffee & Tee", "Kräutertee": "Frühstück, Kaffee & Tee", "Früchtetee": "Frühstück, Kaffee & Tee"};
+    const VS_WOERTER = [
+        [/kaffee|\btee\b|tee$|teebeutel|kakao|cappuccino|espresso|muesli|granola|cornflakes|haferflocken|honig|marmelade|konfituere|aufstrich|nutella|zwieback|sirup|rosinen|kondensmilch/, 'Frühstück, Kaffee & Tee'],
+        [/nudel|spaghetti|penne|fusilli|lasagne|reis|couscous|bulgur|quinoa|linsen|graupen|polenta|gnocchi/, 'Nudeln, Reis & Co.'],
+        [/mehl|zucker|backpulver|hefe|natron|staerke|vanill|backkakao|puderzucker|kuvertuere|streusel|gelatine/, 'Mehl & Backen'],
+        [/\boel\b|oel$|olivenoel|rapsoel|essig|balsamico/, 'Öl & Essig'],
+        [/dose|konserve|tomaten|bohnen|kichererbsen|mais\b|kokosmilch|thunfisch|glas\b|oliven|gurken|sauerkraut/, 'Dosen & Gläser'],
+        [/sauce|sosse|ketchup|senf|mayo|bruehe|bouillon|bruehwuerfel|pesto|dressing/, 'Soßen & Würzen']
+    ];
+    function vorratGruppe(name, eintrag) {
+        if (eintrag && typeof eintrag === 'object' && eintrag.gruppe && VORRAT_GRUPPEN.includes(eintrag.gruppe)) return eintrag.gruppe;
+        if (VS_ZUORDNUNG[name]) return VS_ZUORDNUNG[name];
+        const c = classify(name);
+        if (c && VS_ZUORDNUNG[c.name]) return VS_ZUORDNUNG[c.name];
+        const n = normalize(name);
+        const t = VS_WOERTER.find(([re]) => re.test(n));
+        return t ? t[1] : '';
+    }
+
+    function vorratAbteilungen() {
+        const liste = [];
+        CATEGORY_ORDER.forEach(c => {
+            if (c === CAT.trocken) liste.push(...VORRAT_GRUPPEN);
+            else if (c !== CAT.sonst) liste.push(c);
+        });
+        getEigeneAbteilungen().forEach(e => { if (!liste.includes(e)) liste.push(e); });
+        liste.push(CAT.sonst);
+        return liste;
+    }
+    /* Gewählte Abteilung merken; gibt die Supermarkt-Abteilung zum Speichern zurück */
+    function abteilungSetzen(artikelName, wahl) {
+        if (!wahl) return '';
+        if (CATEGORY_ORDER.includes(wahl)) { setAbteilungFuer(artikelName, null); return wahl; }
+        setAbteilungFuer(artikelName, wahl);
+        return VORRAT_GRUPPEN.includes(wahl) ? CAT.trocken : CAT.sonst;
+    }
+
     function getOrtFuer(artikelName) {
         const ort = leseLager().zuordnung[normalize(artikelName)];
         return ort && leseLager().orte.includes(ort) ? ort : null;
@@ -1057,6 +1124,7 @@
         KEYS, RECIPES, BY_ID, CATEGORY_ORDER, katName,
         readJson, writeJson, esc, normalize,
         getPersonen, setPersonen,
+        getEigeneAbteilungen, addAbteilung, getAbteilungFuer, setAbteilungFuer, VORRAT_GRUPPEN, vorratAbteilungen, abteilungSetzen, vorratGruppe,
         getLagerorte, addLagerort, moveLagerort, hatEigeneOrtReihenfolge, sortLagerorteAlphabetisch, getOrtFuer, setOrtFuer, renameLagerort, removeLagerort, vorschlagOrt,
         isoDate, parseIso, mondayOf, currentWeek, setWeek, shiftWeek, weekDays, weekLabel,
         getPlan, savePlan, planArt, defaultMenge, factorFor, mengeLabel, weekEntries,

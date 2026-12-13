@@ -699,7 +699,7 @@
     <script src="assets/scripts/portionen.js?v=4"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=14"></script>
+    <script src="assets/scripts/planer.js?v=15"></script>
     <script>
         const P = window.KPPlaner;
         let week = P.currentWeek();
@@ -739,29 +739,22 @@
         /* Der Vorratsschrank ist (wie auf der Vorrat-Seite) in Gruppen geteilt */
         const VS = 'Vorratsschrank';
         const VS_GRUPPEN = ["Mehl & Backen", "Öl & Essig", "Nudeln, Reis & Co.", "Dosen & Gläser", "Soßen & Würzen", "Frühstück, Kaffee & Tee"];
-        const VS_ZUORDNUNG = {"Weizenmehl Type 405": "Mehl & Backen", "Weizenmehl Type 550": "Mehl & Backen", "Dinkelmehl Type 630": "Mehl & Backen", "Vollkornmehl": "Mehl & Backen", "Speisestärke": "Mehl & Backen", "Zucker": "Mehl & Backen", "brauner Zucker": "Mehl & Backen", "Puderzucker": "Mehl & Backen", "Vanillezucker": "Mehl & Backen", "Backpulver": "Mehl & Backen", "Natron": "Mehl & Backen", "Trockenhefe": "Mehl & Backen", "Backkakao": "Mehl & Backen", "Sonnenblumenöl": "Öl & Essig", "Rapsöl": "Öl & Essig", "Olivenöl": "Öl & Essig", "Sesamöl": "Öl & Essig", "Zitronenöl": "Öl & Essig", "Balsamico": "Öl & Essig", "Weißweinessig": "Öl & Essig", "Apfelessig": "Öl & Essig", "Spaghetti": "Nudeln, Reis & Co.", "Penne": "Nudeln, Reis & Co.", "Lasagneplatten": "Nudeln, Reis & Co.", "Basmatireis": "Nudeln, Reis & Co.", "Risottoreis": "Nudeln, Reis & Co.", "Milchreis": "Nudeln, Reis & Co.", "Couscous": "Nudeln, Reis & Co.", "Bulgur": "Nudeln, Reis & Co.", "Paniermehl": "Nudeln, Reis & Co.", "gehackte Tomaten": "Dosen & Gläser", "passierte Tomaten": "Dosen & Gläser", "Tomatenmark": "Dosen & Gläser", "Kichererbsen": "Dosen & Gläser", "Kidneybohnen": "Dosen & Gläser", "weiße Bohnen": "Dosen & Gläser", "rote Linsen": "Dosen & Gläser", "Mais": "Dosen & Gläser", "Kokosmilch": "Dosen & Gläser", "Thunfisch": "Dosen & Gläser", "Gemüsebrühe": "Soßen & Würzen", "Sojasauce": "Soßen & Würzen", "Senf": "Soßen & Würzen", "Ketchup": "Soßen & Würzen", "Mayonnaise": "Soßen & Würzen", "Müsli": "Frühstück, Kaffee & Tee", "Granola": "Frühstück, Kaffee & Tee", "Cornflakes": "Frühstück, Kaffee & Tee", "Haferflocken": "Frühstück, Kaffee & Tee", "Zwieback": "Frühstück, Kaffee & Tee", "Honig": "Frühstück, Kaffee & Tee", "Marmelade": "Frühstück, Kaffee & Tee", "Nussaufstrich": "Frühstück, Kaffee & Tee", "Erdnussbutter": "Frühstück, Kaffee & Tee", "Ahornsirup": "Frühstück, Kaffee & Tee", "Rosinen": "Frühstück, Kaffee & Tee", "Trinkkakao": "Frühstück, Kaffee & Tee", "Kondensmilch": "Frühstück, Kaffee & Tee", "Kaffeebohnen": "Frühstück, Kaffee & Tee", "gemahlener Kaffee": "Frühstück, Kaffee & Tee", "schwarzer Tee": "Frühstück, Kaffee & Tee", "grüner Tee": "Frühstück, Kaffee & Tee", "Kräutertee": "Frühstück, Kaffee & Tee", "Früchtetee": "Frühstück, Kaffee & Tee"};
-        const VS_WOERTER = [
-            [/kaffee|\btee\b|tee$|teebeutel|kakao|cappuccino|espresso|muesli|granola|cornflakes|haferflocken|honig|marmelade|konfituere|aufstrich|nutella|zwieback|sirup|rosinen|kondensmilch/, 'Frühstück, Kaffee & Tee'],
-            [/nudel|spaghetti|penne|fusilli|lasagne|reis|couscous|bulgur|quinoa|linsen|graupen|polenta|gnocchi/, 'Nudeln, Reis & Co.'],
-            [/mehl|zucker|backpulver|hefe|natron|staerke|vanill|backkakao|puderzucker|kuvertuere|streusel|gelatine/, 'Mehl & Backen'],
-            [/\boel\b|oel$|olivenoel|rapsoel|essig|balsamico/, 'Öl & Essig'],
-            [/dose|konserve|tomaten|bohnen|kichererbsen|mais\b|kokosmilch|thunfisch|glas\b|oliven|gurken|sauerkraut/, 'Dosen & Gläser'],
-            [/sauce|sosse|ketchup|senf|mayo|bruehe|bouillon|bruehwuerfel|pesto|dressing/, 'Soßen & Würzen']
-        ];
-        function vsGruppe(name, eintrag) {
-            if (eintrag && typeof eintrag === 'object' && eintrag.gruppe && VS_GRUPPEN.includes(eintrag.gruppe)) return eintrag.gruppe;
-            if (VS_ZUORDNUNG[name]) return VS_ZUORDNUNG[name];
-            const c = P.classify(name);
-            if (c && VS_ZUORDNUNG[c.name]) return VS_ZUORDNUNG[c.name];
-            const n = P.normalize(name);
-            const t = VS_WOERTER.find(([re]) => re.test(n));
-            return t ? t[1] : '';
+        const vsGruppe = (name, eintrag) => P.vorratGruppe(name, eintrag);
+        /* Abschnitte der Liste: Supermarkt-Abteilungen, „Vorratsschrank“ in seine Gruppen aufgeteilt (ohne Gruppe → Sonstiges) */
+        function abschnitte(items) {
+            const liste = [];
+            [...P.CATEGORY_ORDER, OWN_CATEGORY].forEach(cat => {
+                if (cat === VS) VS_GRUPPEN.forEach(g => liste.push({ cat, label: g, items: items.filter(i => i.category === VS && i.gruppe === g) }));
+                else liste.push({ cat, label: cat === OWN_CATEGORY ? 'Ohne Abteilung' : cat,
+                    items: items.filter(i => i.category === cat || (cat === 'Sonstiges' && i.category === VS && !VS_GRUPPEN.includes(i.gruppe))) });
+            });
+            return liste.filter(g => g.items.length);
         }
         /* Auswahl: Abteilungen, beim Vorratsschrank gleich die Gruppe (Wert "Vorratsschrank|Gruppe") */
         function katOptionen(aktKat, aktGruppe, ohne) {
             return P.CATEGORY_ORDER.map(c => c === VS
-                ? `<optgroup label="Trockenes &amp; Haltbares">${VS_GRUPPEN.map(g => `<option value="${VS}|${P.esc(g)}"${aktKat === VS && aktGruppe === g ? ' selected' : ''}>${P.esc(g)}</option>`).join('')}<option value="${VS}|"${aktKat === VS && !aktGruppe ? ' selected' : ''}>Trockenes &amp; Haltbares (sonstiges)</option></optgroup>`
-                : `<option value="${P.esc(c)}"${c === aktKat ? ' selected' : ''}>${P.esc(P.katName(c))}</option>`).join('') + ohne;
+                ? VS_GRUPPEN.map(g => `<option value="${VS}|${P.esc(g)}"${aktKat === VS && aktGruppe === g ? ' selected' : ''}>${P.esc(g)}</option>`).join('')
+                : `<option value="${P.esc(c)}"${c === aktKat || (c === 'Sonstiges' && aktKat === VS && !VS_GRUPPEN.includes(aktGruppe)) ? ' selected' : ''}>${P.esc(c)}</option>`).join('') + ohne;
         }
         function katAuswahl(i, aktuell, gruppe) {
             return `<select class="own-kat" data-own-kat="${i}" aria-label="Abteilung ändern">${katOptionen(aktuell, gruppe, aktuell === OWN_CATEGORY ? `<option selected value="${OWN_CATEGORY}">Ohne Abteilung</option>` : '')}</select>`;
@@ -1004,16 +997,7 @@
             }
 
             buy.forEach(i => { i.gruppe = i.category === VS ? vsGruppe(i.name, i.own !== undefined ? state.eigene[i.own] : null) : ''; });
-            const groups = [...P.CATEGORY_ORDER, OWN_CATEGORY]
-                .map(cat => {
-                    let items = buy.filter(i => i.category === cat);
-                    if (cat === VS) {
-                        const rang = g => g ? VS_GRUPPEN.indexOf(g) : VS_GRUPPEN.length;
-                        items = items.slice().sort((a, b) => rang(a.gruppe) - rang(b.gruppe));
-                    }
-                    return { cat, items };
-                })
-                .filter(g => g.items.length);
+            const groups = abschnitte(buy);
 
             const stockHint = result.stockKnown ? '' : `
                 <p class="hint">Tipp: Du hast noch keinen Vorrat gespeichert. <a href="vorrat.html">Trag ihn hier ein</a>, dann lasse ich weg, was du schon hast.</p>`;
@@ -1022,11 +1006,10 @@
                 ${stockHint}
                 ${groups.length ? groups.map(g => `
                     <div class="group">
-                        <h2>${P.esc(g.cat === OWN_CATEGORY ? "Ohne Abteilung" : P.katName(g.cat))}</h2>
+                        <h2>${P.esc(g.label)}</h2>
                         <ul class="items">
                             ${g.items.map((item, idx) => {
-                                const zwischen = g.cat === VS && (idx === 0 || g.items[idx - 1].gruppe !== item.gruppe) && g.items.some(x => x.gruppe)
-                                    ? `<li class="sub-group">${P.esc(item.gruppe || 'Sonstiges')}</li>` : '';
+                                const zwischen = '';
                                 const isDone = state.gekauft.includes(item.key);
                                 const id = `i-${P.esc(item.key).replace(/[^a-z0-9-]/gi, '_')}`;
                                 const amount = P.formatAmounts(item);
@@ -1192,11 +1175,10 @@
         async function copyList() {
             const { state, buy } = compute();
             const open = buy.filter(i => !state.gekauft.includes(i.key));
+            open.forEach(i => { i.gruppe = i.category === VS ? vsGruppe(i.name, i.own !== undefined ? state.eigene[i.own] : null) : ''; });
             const lines = [`Einkaufsliste – ${P.weekLabel(week)}`];
-            [...P.CATEGORY_ORDER, OWN_CATEGORY].forEach(cat => {
-                const items = open.filter(i => i.category === cat);
-                if (!items.length) return;
-                lines.push('', `${cat === OWN_CATEGORY ? cat : P.katName(cat)}:`);
+            abschnitte(open).forEach(({ label, items }) => {
+                lines.push('', `${label}:`);
                 items.forEach(i => {
                     const amount = P.formatAmounts(i);
                     lines.push(`- ${i.name}${amount ? ` (${amount})` : ''}`);
@@ -1248,7 +1230,7 @@
             });
         }
     </script>
-    <script src="assets/scripts/tipps.js?v=9"></script>
+    <script src="assets/scripts/tipps.js?v=10"></script>
     <script src="assets/scripts/menue.js?v=6"></script>
 </body>
 </html>
