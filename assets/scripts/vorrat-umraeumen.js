@@ -122,9 +122,9 @@
     let bearbeiten = null, fragLoeschen = null, verwHinweis = '';
     function verwaltung() {
         const eigene = P.getEigeneAbteilungen();
-        verw.hidden = !eigene.length;
-        if (!eigene.length) { verw.innerHTML = ''; return; }
         verw.innerHTML = `<h2>Deine Abteilungen</h2>
+            <p class="abt-info">${eigene.length ? 'Hier kannst du deine Abteilungen umbenennen oder löschen.' : 'Noch keine eigenen Abteilungen. Leg hier eine an, oder oben über „↔ Mehrere umräumen / einsortieren“.'} Sachen ordnest du oben über „↔ Mehrere umräumen / einsortieren“ zu.</p>
+            <div class="abt-neu"><input type="text" data-abt-neu placeholder="z. B. Backzutaten" aria-label="Name der neuen Abteilung"><button type="button" class="abt-ok" data-abt-anlegen>Anlegen</button></div>
             <ul class="abt-liste">${eigene.map((a, i) => bearbeiten === a
                 ? `<li><input type="text" value="${esc(a)}" data-abt-name aria-label="Neuer Name für ${esc(a)}"><button type="button" class="abt-ok" data-abt-save="${i}">Speichern</button><button type="button" class="abt-link" data-abt-cancel>Abbrechen</button></li>`
                 : fragLoeschen === a
@@ -158,6 +158,7 @@
         else if (t.closest('[data-abt-del]')) { fragLoeschen = eigene[+t.closest('[data-abt-del]').dataset.abtDel]; bearbeiten = null; verwaltung(); }
         else if (t.closest('[data-abt-cancel]')) { bearbeiten = null; fragLoeschen = null; verwaltung(); }
         else if (t.closest('[data-abt-save]')) speichernName(+t.closest('[data-abt-save]').dataset.abtSave);
+        else if (t.closest('[data-abt-anlegen]')) anlegen();
         else if (t.closest('[data-abt-del-ja]')) {
             const name = eigene[+t.closest('[data-abt-del-ja]').dataset.abtDelJa];
             P.removeAbteilung(name);
@@ -166,7 +167,17 @@
             neuOrdnen();
         }
     });
+    function anlegen() {
+        const f = verw.querySelector('[data-abt-neu]');
+        const n = f.value.trim();
+        if (!n) { f.focus(); return; }
+        const vorher = P.getEigeneAbteilungen().length;
+        const echt = P.addAbteilung(n);
+        verwHinweis = P.getEigeneAbteilungen().length > vorher ? `✓ „${echt}“ ist angelegt.` : `„${echt}“ gibt es schon.`;
+        verwaltung();
+    }
     verw.addEventListener('keydown', e => {
+        if (e.target.matches('[data-abt-neu]') && e.key === 'Enter') { e.preventDefault(); anlegen(); return; }
         if (!e.target.matches('[data-abt-name]')) return;
         if (e.key === 'Enter') { e.preventDefault(); speichernName(P.getEigeneAbteilungen().indexOf(bearbeiten)); }
         if (e.key === 'Escape') { bearbeiten = null; verwaltung(); }
@@ -199,8 +210,11 @@
 .um-ok{min-height:46px;padding:4px 18px;border:2px solid var(--orange);border-radius:999px;background:var(--orange);color:#fff;font-family:"Architects Daughter",cursive;font-size:1.12rem;cursor:pointer}
 .um-ok:disabled,.um-feld select:disabled{opacity:.45}
 .abt-verwaltung{margin-top:24px}
-.abt-verwaltung[hidden]{display:none}
-.abt-liste{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.abt-info{margin:4px 0 10px;max-width:none;text-align:left;font-size:.98rem;color:var(--muted)}
+.abt-neu{display:flex;flex-wrap:wrap;gap:8px}
+.abt-neu input{flex:1 1 180px;min-width:0;height:44px;border:2px solid rgba(245,166,35,.45);border-radius:12px;background:#fff;padding:4px 10px;font:inherit;font-size:1rem}
+.abt-liste:empty{display:none}
+.abt-liste{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
 .abt-liste li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 12px;border:1.5px solid rgba(245,166,35,.4);border-radius:14px;background:#fff}
 .abt-n{flex:1 1 100%;font-family:"Architects Daughter",cursive;font-size:1.15rem;color:#b06f0c}
 .abt-liste input{flex:1 1 160px;min-width:0;height:42px;border:2px solid rgba(245,166,35,.55);border-radius:10px;padding:4px 10px;font:inherit;font-size:1rem}
