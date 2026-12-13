@@ -167,6 +167,7 @@
 .en-btn[hidden]{display:none}
 .en-note{grid-column:1/-1;color:#3c8d40;font-family:"Architects Daughter",cursive;font-size:1rem}
 @media (max-width:760px){.stock-option[data-stock-name] .stock-quantity{grid-template-columns:48px minmax(0,1fr) auto;padding-left:26px}.stock-option[data-stock-name] .stock-quantity select{padding:4px 2px 4px 6px}.en-btn{height:38px;padding:0 7px;font-size:.9rem}}
+@media (min-width:761px){.stock-option[data-stock-name]{grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:8px}.stock-option[data-stock-name]>.stock-item-check{grid-column:1;grid-row:1}.stock-option[data-stock-name]>.place-line.is-compact{grid-column:2;grid-row:1}.stock-option[data-stock-name]>.remove-stock{grid-column:3;grid-row:1}.stock-option[data-stock-name]>.stock-quantity{grid-column:1/-1;grid-row:2;padding-left:30px}.stock-option[data-stock-name]>.place-line:not(.is-compact){grid-column:1/-1;grid-row:3}}
 .en-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0 4px}
 .en-chips button{min-height:44px;min-width:56px;padding:4px 14px;border:2px solid rgba(245,166,35,.55);border-radius:999px;background:#fff;color:var(--orange-dark);font-family:"Architects Daughter",cursive;font-size:1.12rem;cursor:pointer}
 .en-chips button.on{background:var(--orange);border-color:var(--orange);color:#fff}
