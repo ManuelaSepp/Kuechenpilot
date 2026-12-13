@@ -67,7 +67,7 @@
         back.className = 'sc-back';
         back.innerHTML = `<div class="sc-sheet" role="dialog" aria-modal="true" aria-label="${esc(name)} nachkaufen?">
             <h3>${esc(name)} <span>nachkaufen?</span></h3>
-            <p>Du hast den Haken weggenommen, also ist ${esc(name)} gerade nicht mehr da. Soll es auf die Einkaufsliste?</p>
+            <p>${row.dataset.aufgebraucht ? `${esc(name)} ist aufgebraucht.` : `Du hast den Haken weggenommen, also ist ${esc(name)} gerade nicht mehr da.`} Soll es auf die Einkaufsliste?</p>
             <div class="sc-field"><label for="nkMenge">Wie viel? <small style="font-family:Comfortaa,sans-serif;color:#777;font-size:.85rem">(freiwillig)</small></label>
                 <div class="nk-menge">
                     <input type="text" id="nkMenge" inputmode="decimal" autocomplete="off" placeholder="Menge">

@@ -57,7 +57,7 @@
             extra: [{ such: 'h2', text: 'Zeit für Nachschub?', tipp: 'Das kaufst du sonst regelmäßig. Noch genug da? Dann „Hab noch“.' }]
         },
         'vorrat.html': {
-            kopf: 'Haken heißt: ist da. Mit „+ Ergänzen“ trägst du direkt an einem Ort etwas nach, mit „Wohin?“ räumst du um. Mit 📷 „Einräumen“ und „Verbraucht“ scannst du Strichcodes, statt zu tippen.',
+            kopf: 'Haken heißt: ist da. Mit „+ Ergänzen“ trägst du direkt an einem Ort etwas nach, mit „Wohin?“ räumst du um. Mit „− Genommen“ neben der Menge ziehst du ab, was du rausgenommen hast. Mit 📷 „Einräumen“ und „Verbraucht“ scannst du Strichcodes, statt zu tippen.',
             anker: 'vorrat',
             extra: [
                 { such: '.sc-sheet h3', text: '📷 Einräumen', anker: 'strichcode', tipp: 'Scanne alles nacheinander. Zweimal dasselbe heißt 2×, mit − nimmst du eins weg. Was auf der Einkaufsliste stand, wird abgehakt. Zum Schluss „Fertig“.' },
@@ -65,6 +65,7 @@
                 { such: '.sc-sheet h3', text: 'Den kenne ich noch nicht', anker: 'strichcode', tipp: 'Den Strichcode gibt es in der freien Datenbank noch nicht. Tipp einmal den Namen ein, ab dann erkennt ihn die App sofort.' },
                 { such: '.sc-sheet h3', text: 'Alles gescannt?', anker: 'strichcode', tipp: 'Prüf kurz Abteilung und Ort. Gestimmt? Dann „Einräumen“, und alles ist auf einmal im Vorrat.' },
                 { such: '.sc-sheet h3', text: '📷 Verbraucht', anker: 'strichcode', tipp: 'Scanne, was weg ist, und stell mit − und + ein, wie viel. War es die letzte Packung, fragt die App, ob es auf die Einkaufsliste soll.' },
+                { such: '.sc-sheet h3', text: 'Etwas genommen?', anker: 'vorrat', tipp: 'Tipp auf eine Schnellauswahl oder gib selbst ein, wie viel du rausgenommen hast. Bei kg und l geht auch g und ml. Ist alles weg, fragt die App, ob es auf die Einkaufsliste soll.' },
                 { such: 'h2', text: 'Neuer Lagerort', tipp: 'Zum Beispiel „Keller“ oder „Speisekammer“. Mit ↑ ↓ an jeder Karte änderst du die Reihenfolge.' },
                 { such: 'h2', text: 'Weitere Lebensmittel', tipp: 'Fehlt etwas? Hier eintragen, es landet gleich am passenden Ort.' }
             ]
