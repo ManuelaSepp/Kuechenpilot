@@ -123,7 +123,7 @@
     function verwaltung() {
         const eigene = P.getEigeneAbteilungen();
         verw.innerHTML = `<h2>Deine Abteilungen</h2>
-            <p class="abt-info">${eigene.length ? 'Hier kannst du deine Abteilungen umbenennen oder löschen.' : 'Noch keine eigenen Abteilungen. Leg hier eine an, oder oben über „↔ Mehrere umräumen / einsortieren“.'} Sachen ordnest du oben über „↔ Mehrere umräumen / einsortieren“ zu.</p>
+            <p class="abt-info">${eigene.length ? 'Hier kannst du deine Abteilungen umbenennen oder löschen.' : 'Noch keine eigenen Abteilungen. Leg hier eine an.'} Sachen ordnest du oben über „↔ Mehrere umräumen / einsortieren“ zu.</p>
             <div class="abt-neu"><input type="text" data-abt-neu placeholder="z. B. Backzutaten" aria-label="Name der neuen Abteilung"><button type="button" class="abt-ok" data-abt-anlegen>Anlegen</button></div>
             <ul class="abt-liste">${eigene.map((a, i) => bearbeiten === a
                 ? `<li><input type="text" value="${esc(a)}" data-abt-name aria-label="Neuer Name für ${esc(a)}"><button type="button" class="abt-ok" data-abt-save="${i}">Speichern</button><button type="button" class="abt-link" data-abt-cancel>Abbrechen</button></li>`
