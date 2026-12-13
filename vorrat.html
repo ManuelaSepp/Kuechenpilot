@@ -607,6 +607,10 @@
         .place-link:hover, .place-link:focus-visible { border-style: solid; background: #fff3dd; outline: none; }
 
         .place-sections { display: grid; gap: 24px; }
+        .zurueck-liste { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+        .zurueck-liste li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 14px; border: 1.5px solid rgba(245, 166, 35, 0.4); border-radius: 14px; background: #fff; font-size: 1rem; }
+        .zurueck-liste li span { min-width: 0; overflow-wrap: break-word; }
+        .zurueck-liste button { flex: 0 0 auto; min-height: 40px; padding: 4px 14px; border: 2px solid var(--orange); border-radius: 999px; background: #fff3dd; color: var(--orange-dark); font-family: "Architects Daughter", cursive; font-size: 1.02rem; cursor: pointer; }
         /* Kleiner 📍-Knopf zum Umräumen: am PC in der Zeile vor dem ×, am Handy oben rechts neben dem ×. */
         .stock-option[data-stock-name] { position: relative; grid-template-columns: minmax(0, 1fr) auto auto auto; }
         .stock-option[data-stock-name] .remove-stock { order: 3; }
@@ -1210,8 +1214,10 @@
             link.textContent = `Entfernte Vorschläge zurückholen (${hiddenRows.length})`;
         }
 
-        function restoreHidden() {
-            hiddenRows.splice(0).forEach(({ row, grid }) => {
+        function restoreHidden(nurName) {
+            const zurueck = nurName ? hiddenRows.filter(h => h.row.dataset.stockName === nurName) : hiddenRows.slice();
+            zurueck.forEach(h => hiddenRows.splice(hiddenRows.indexOf(h), 1));
+            zurueck.forEach(({ row, grid }) => {
                 const box = row.querySelector('input[type="checkbox"]');
                 box.checked = true;
                 syncRowState(row);
@@ -1220,9 +1226,36 @@
                 grid.insertBefore(row, next || null);
             });
             if (window.kpVorratOrdnen) window.kpVorratOrdnen();
-            customStockMessage.textContent = 'Alle Vorschläge sind wieder da.';
+            customStockMessage.textContent = nurName ? `${nurName} ist wieder da.` : 'Alle Vorschläge sind wieder da.';
             updateToggleLabel();
             updateHiddenInfo();
+            vorratSpeichern();
+        }
+
+        /* Fenster mit allen entfernten Vorschlägen: einzeln oder alle zurückholen */
+        function zurueckholenFenster() {
+            const alt = document.getElementById('kpZurueck');
+            if (alt) alt.remove();
+            if (!hiddenRows.length) { document.documentElement.style.overflow = ''; return; }
+            const back = document.createElement('div');
+            back.className = 'sc-back';
+            back.id = 'kpZurueck';
+            const namen = hiddenRows.map(h => h.row.dataset.stockName).sort((a, b) => a.localeCompare(b, 'de'));
+            back.innerHTML = `<div class="sc-sheet" role="dialog" aria-modal="true" aria-label="Entfernte Vorschläge">
+                <h3>Entfernte <span>Vorschläge</span></h3>
+                <p>Tipp auf „Zurück“, dann steht es wieder in deinem Vorrat.</p>
+                <ul class="zurueck-liste">${namen.map(n => `<li><span>${window.KPPlaner.esc(n)}</span><button type="button" data-zurueck="${window.KPPlaner.esc(n)}">↩ Zurück</button></li>`).join('')}</ul>
+                <div class="sc-act"><button type="button" class="sec" data-zu>Fertig</button>${namen.length > 1 ? '<button type="button" class="main" data-alle>Alle zurückholen</button>' : ''}</div>
+            </div>`;
+            document.body.appendChild(back);
+            document.documentElement.style.overflow = 'hidden';
+            const zu = () => { back.remove(); document.documentElement.style.overflow = ''; };
+            back.addEventListener('click', e => {
+                if (e.target === back || e.target.closest('[data-zu]')) { zu(); return; }
+                if (e.target.closest('[data-alle]')) { restoreHidden(); zu(); return; }
+                const b = e.target.closest('[data-zurueck]');
+                if (b) { restoreHidden(b.dataset.zurueck); zurueckholenFenster(); }
+            });
         }
 
         function addCustomRow(detail) {
@@ -1339,7 +1372,7 @@
             location.href = 'heute.html';
         });
 
-        document.getElementById('restoreHidden').addEventListener('click', restoreHidden);
+        document.getElementById('restoreHidden').addEventListener('click', zurueckholenFenster);
         updateToggleLabel();
         updateHiddenInfo();
     </script>
