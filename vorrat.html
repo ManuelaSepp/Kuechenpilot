@@ -652,6 +652,8 @@
         .place-rename input, .place-new input { flex: 1 1 200px; height: 44px; border: 2px solid rgba(245, 166, 35, 0.45); border-radius: 12px; background: #fff; color: var(--text); font: inherit; font-size: 1rem; padding: 6px 10px; }
         .place-sheet-new { border-style: dashed; background: #fffaf0; }
         .place-note { margin: 0; max-width: none; text-align: center; color: var(--orange-dark); font-size: 1.02rem; min-height: 1.4em; }
+        #kpOrtHinweis { position: fixed; left: 50%; bottom: 22px; z-index: 950; transform: translate(-50%, 20px); max-width: calc(100% - 32px); padding: 10px 18px; border-radius: 999px; background: #3c8d40; color: #fff; font-family: "Comfortaa", sans-serif; font-size: 1rem; text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,.2); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+        #kpOrtHinweis.an { opacity: 1; transform: translate(-50%, 0); }
         .stock-option.is-moved { animation: kpMoved 1.6s ease; }
         @keyframes kpMoved { 0%, 40% { box-shadow: 0 0 0 4px rgba(245, 166, 35, .55); } 100% { box-shadow: none; } }
         .place-line { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: -2px 0 2px 30px; }
@@ -1399,7 +1401,7 @@
     <script src="assets/scripts/portionen.js?v=4"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=13"></script>
+    <script src="assets/scripts/planer.js?v=14"></script>
     <script>
         /* Lagerort pro Lebensmittel: gleiche Daten wie auf „Wo steht was?“ (kuechenpilotLagerorte). */
         (function () {
@@ -1523,12 +1525,30 @@
                 return P.getOrtFuer(row.dataset.stockName) || P.vorschlagOrt(row.dataset.stockName, categoryOf(row));
             }
 
+            let hinweisTimer = null;
+            function hinweisZeigen(text) {
+                let t = document.getElementById('kpOrtHinweis');
+                if (!t) {
+                    t = document.createElement('div');
+                    t.id = 'kpOrtHinweis';
+                    t.setAttribute('role', 'status');
+                    document.body.appendChild(t);
+                }
+                t.textContent = text;
+                t.classList.add('an');
+                clearTimeout(hinweisTimer);
+                hinweisTimer = setTimeout(() => t.classList.remove('an'), 2800);
+            }
+
             function knopf(text, attr, extra = '') {
                 return `<button class="text-button" type="button" ${attr} ${extra}>${text}</button>`;
             }
 
             function ordnen(markieren) {
                 const zeilen = alleZeilen();
+                /* Nach dem Umräumen nicht wegspringen: eine sichtbare Zeile bleibt an ihrer Stelle */
+                const anker = markieren ? zeilen.find(r => r !== markieren && r.getBoundingClientRect().top >= 0) : null;
+                const ankerTop = anker ? anker.getBoundingClientRect().top : 0;
                 const orte = P.getLagerorte();
                 const proOrt = new Map(orte.map(o => [o, []]));
                 zeilen.forEach(r => {
@@ -1579,7 +1599,8 @@
                         if (!drin.length) return;
                         const h = document.createElement('h3');
                         h.className = 'place-cat';
-                        h.textContent = cat;
+                        /* „Vorratsschrank“ ist hier eine Supermarkt-Abteilung, kein Ort → anderer Name, damit es nicht wie ein Schrank im Schrank aussieht */
+                        h.textContent = P.katName(cat);
                         karte.appendChild(h);
                         /* Innerhalb der Abteilung: erst die Gruppen (Mehl & Backen, Öl & Essig …), dann A–Z. */
                         const gruppen = [...new Set(drin.map(r => r.dataset.gruppe || ''))]
@@ -1624,7 +1645,8 @@
                     markieren.classList.remove('is-moved');
                     void markieren.offsetWidth;
                     markieren.classList.add('is-moved');
-                    markieren.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    if (anker && anker.isConnected) window.scrollBy(0, anker.getBoundingClientRect().top - ankerTop);
+                    hinweisZeigen(`✓ ${markieren.dataset.stockName} ist jetzt in „${ortVon(markieren)}“.`);
                 }
                 const ren = bereich.querySelector('[data-rename-input]');
                 if (ren) { ren.focus(); ren.select(); }
@@ -1638,7 +1660,7 @@
             /* „+ Ergänzen“: kleines Formular oben in der Ort-Karte. */
             function ergaenzenFormular(ort) {
                 const einheiten = [...document.getElementById('customStockUnit').options].map(o => `<option>${P.esc(o.value)}</option>`).join('');
-                const abteilungen = P.CATEGORY_ORDER.map(c => `<option>${P.esc(c)}</option>`).join('');
+                const abteilungen = P.CATEGORY_ORDER.map(c => `<option value="${P.esc(c)}">${P.esc(P.katName(c))}</option>`).join('');
                 return `
                     <div class="place-add">
                         <p class="place-add-title">Neu in „${P.esc(ort)}“</p>
@@ -1787,11 +1809,12 @@
     </script>
 
     <script>if (/[?&]test=1/.test(location.search)) document.write('<script src="assets/tests/test-runner.js"><\/script>');</script>
-    <script src="assets/scripts/tipps.js?v=8"></script>
+    <script src="assets/scripts/tipps.js?v=9"></script>
     <script src="assets/scripts/menue.js?v=6"></script>
-    <script src="assets/scripts/strichcode.js?v=7"></script>
+    <script src="assets/scripts/strichcode.js?v=8"></script>
     <script src="assets/scripts/nachkaufen.js?v=2"></script>
     <script src="assets/scripts/entnehmen.js?v=2"></script>
     <script src="assets/scripts/vorrat-suche.js?v=1"></script>
+    <script src="assets/scripts/vorrat-umraeumen.js?v=1"></script>
 </body>
 </html>

@@ -117,7 +117,7 @@
         return (eintrag && eintrag.cat && ABT.includes(eintrag.cat) && eintrag.cat) || kategorie(eintrag.name);
     }
     function abteilungsAuswahl(attr, aktuell, label) {
-        return `<select ${attr} aria-label="${esc(label)}">${ABT.map(a => `<option${a === aktuell ? ' selected' : ''}>${esc(a)}</option>`).join('')}</select>`;
+        return `<select ${attr} aria-label="${esc(label)}">${ABT.map(a => `<option value="${esc(a)}"${a === aktuell ? ' selected' : ''}>${esc(P.katName(a))}</option>`).join('')}</select>`;
     }
 
     /* Vorrat-Eintrag zu einem Namen finden (Index in details) */

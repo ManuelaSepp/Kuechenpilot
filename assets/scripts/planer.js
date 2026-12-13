@@ -343,6 +343,8 @@
         tk: 'Tiefkühl',
         sonst: 'Sonstiges'
     };
+    /* Anzeige-Name einer Abteilung: „Vorratsschrank“ gibt es nur als Ort, die Abteilung heißt „Trockenes & Haltbares“ */
+    function katName(c) { return c === CAT.trocken ? 'Trockenes & Haltbares' : c; }
     const CATEGORY_ORDER = [CAT.gemuese, CAT.fleisch, CAT.wurst, CAT.kuehl, CAT.brot, CAT.trocken, CAT.gewuerz, CAT.tk, CAT.sonst];
 
     /*
@@ -1052,7 +1054,7 @@
     }
 
     window.KPPlaner = {
-        KEYS, RECIPES, BY_ID, CATEGORY_ORDER,
+        KEYS, RECIPES, BY_ID, CATEGORY_ORDER, katName,
         readJson, writeJson, esc, normalize,
         getPersonen, setPersonen,
         getLagerorte, addLagerort, moveLagerort, hatEigeneOrtReihenfolge, sortLagerorteAlphabetisch, getOrtFuer, setOrtFuer, renameLagerort, removeLagerort, vorschlagOrt,
