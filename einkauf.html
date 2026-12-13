@@ -696,10 +696,10 @@
         <p class="slogan">Nimmt dir das Denken ab – nicht die Freude am Kochen.</p>
     </main>
 
-    <script src="assets/scripts/portionen.js?v=4"></script>
+    <script src="assets/scripts/portionen.js?v=5"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=16"></script>
+    <script src="assets/scripts/planer.js?v=17"></script>
     <script>
         const P = window.KPPlaner;
         let week = P.currentWeek();
@@ -990,7 +990,7 @@
                 `<span class="stat"><strong>${result.recipesCount}</strong> ${result.recipesCount === 1 ? 'Gericht' : 'Gerichte'}</span>`
             ].join('') : '';
 
-            if (!result.recipesCount && !state.eigene.length) {
+            if (!result.recipesCount && !result.items.length && !state.eigene.length) {
                 listSheet.innerHTML = `
                     <div class="empty">
                         <img src="assets/figuren/pilot-hinweis-halb.png" alt="">
@@ -1245,7 +1245,7 @@
             });
         }
     </script>
-    <script src="assets/scripts/tipps.js?v=10"></script>
+    <script src="assets/scripts/tipps.js?v=11"></script>
     <script src="assets/scripts/menue.js?v=6"></script>
 </body>
 </html>

@@ -581,6 +581,24 @@
             color: #ffffff;
         }
 
+        /* Shake-Tag und Für 2 Tage */
+        .day-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+        .day-tools .add-meal { flex: 1 1 100px; margin-top: 0; white-space: nowrap; }
+        .shake-btn { flex: 1 1 110px; padding: 9px 8px; border: 2px dashed #b9d9c4; border-radius: 16px; background: transparent; color: #3f7d55; font-size: 1.05rem; white-space: nowrap; cursor: pointer; }
+        .shake-btn:hover, .shake-btn:focus-visible { border-color: #7fbf95; background: #f1f9f3; outline: none; }
+        .shake-btn.is-on { border-style: solid; border-color: #7fbf95; background: #e8f5ec; }
+        .shake-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 10px 12px; border-radius: 16px; background: #e8f5ec; color: #2f5f40; font-size: 0.95rem; }
+        .shake-row b { font-size: 1.08rem; font-weight: 400; }
+        .shake-row .person-pick { border-color: #7fbf95; }
+        .shake-row .person-pick.is-on { background: #cdebd7; color: #2f5f40; }
+        .shake-row .people-hint { color: #3f7d55; }
+        .twoday { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; border: 1px solid #e9a13b; background: #fff; color: #8a5a00; font-size: 0.9rem; cursor: pointer; }
+        .twoday.is-on { background: var(--orange); color: #fff; border-color: var(--orange); }
+        .twoday-note { flex-basis: 100%; font-size: 0.88rem; color: #8a5a00; }
+        .meal.reste { background: #fff7e6; border: 2px dashed #f0c27a; }
+        .reste-note { font-size: 0.88rem; color: #8a5a00; }
+        html body :is(.shake-btn, .shake-row b, .twoday) { font-family: "Architects Daughter", "Comfortaa", sans-serif; }
+
         .cooked-tag {
             padding: 1px 10px;
             border-radius: 999px;
@@ -678,10 +696,10 @@
         </div>
     </dialog>
 
-    <script src="assets/scripts/portionen.js?v=4"></script>
+    <script src="assets/scripts/portionen.js?v=5"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=16"></script>
+    <script src="assets/scripts/planer.js?v=17"></script>
     <script>
         const P = window.KPPlaner;
         let week = P.currentWeek();
@@ -720,13 +738,36 @@
             return gueltig.length ? gueltig : alle;
         }
 
+        const WOCHENTAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+        function tagName(key) {
+            return WOCHENTAGE[P.parseIso(key).getDay()];
+        }
+
+        function listeText(teile) {
+            return teile.length > 1 ? `${teile.slice(0, -1).join(', ')} und ${teile[teile.length - 1]}` : (teile[0] || '');
+        }
+
         function render() {
             P.setWeek(week);
             document.getElementById('weekLabel').textContent = P.weekLabel(week);
             const plan = P.getPlan();
             const today = P.isoDate(new Date());
 
+            const alleNamen = namen();
             daysEl.innerHTML = P.weekDays(week).map(day => {
+                const shake = P.shakePersonen(day.key);
+                const shakeRow = shake.length ? `
+                        <div class="shake-row">
+                            <b>🥤 Shake-Tag</b>
+                            ${alleNamen.map((n, i) => `<button class="person-pick${shake.includes(i) ? ' is-on' : ''}" type="button" data-action="shake-person" data-day="${day.key}" data-person="${i}">${P.esc(n)}</button>`).join('')}
+                            <small class="people-hint">Wer trinkt heute Shakes? ${P.SHAKE.proTag} Shakes + halbe Portion vom Essen. Der Mandeldrink kommt auf die Einkaufsliste.</small>
+                        </div>` : '';
+                const reste = P.resteFuer(day.key, plan).map(({ recipe, index, vonTag }) => `
+                        <div class="meal reste">
+                            <a href="rezepte.html#rezept/${encodeURIComponent(recipe.id)}">🍲 Reste: ${P.esc(recipe.titel)}</a>
+                            <div class="meal-meta"><span class="reste-note">Schon am ${tagName(vonTag)} mitgekocht – nichts einzukaufen, nur aufwärmen.</span></div>
+                            <button class="remove" type="button" data-action="reste-remove" data-day="${vonTag}" data-index="${index}" aria-label="Reste von ${P.esc(recipe.titel)} entfernen">×</button>
+                        </div>`).join('');
                 const meals = (plan[day.key] || []).map((entry, index) => {
                     const recipe = P.BY_ID.get(entry.id);
                     if (!recipe) return '';
@@ -735,8 +776,18 @@
                     if (recipe.zeitMin) meta.push(`<span>⏱ ${recipe.zeitMin} Min.</span>`);
                     if (entry.gekocht) meta.push('<span class="cooked-tag">✓ gekocht</span>');
                     const istPersonen = P.planArt(recipe) === 'personen';
+                    const dabei = aktive(entry);
+                    const halbe = shake.filter(i => dabei.includes(i));
+                    const hint = halbe.length
+                        ? `${P.esc(listeText(halbe.map(i => alleNamen[i])))} ${halbe.length === 1 ? 'isst' : 'essen'} heute nur eine halbe Portion (Shake-Tag).`
+                        : 'Tippe auf einen Namen, um ihn abzuwählen.';
+                    const zweiTage = Number(entry.tage) === 2;
+                    const morgen = P.nextDayKey(day.key);
+                    const twoday = `<button class="twoday${zweiTage ? ' is-on' : ''}" type="button" data-action="twoday" data-day="${day.key}" data-index="${index}" aria-pressed="${zweiTage}">🍲 Für 2 Tage${zweiTage ? ' ✓' : ''}</button>`
+                        + (zweiTage ? `<span class="twoday-note">Doppelte Menge kochen – ${tagName(morgen)} gibt's Reste.</span>` : '');
+                    meta.unshift(twoday);
                     const amount = istPersonen
-                        ? `<div class="people-pick">${namen().map((n, i) => `<button class="person-pick${aktive(entry).includes(i) ? ' is-on' : ''}" type="button" data-action="person" data-day="${day.key}" data-index="${index}" data-person="${i}">${P.esc(n)}</button>`).join('')}<small class="people-hint">Tippe auf einen Namen, um ihn abzuwählen.</small></div>
+                        ? `<div class="people-pick">${alleNamen.map((n, i) => `<button class="person-pick${dabei.includes(i) ? ' is-on' : ''}" type="button" data-action="person" data-day="${day.key}" data-index="${index}" data-person="${i}">${P.esc(n)}${halbe.includes(i) ? ' ½ 🥤' : ''}</button>`).join('')}<small class="people-hint">${hint}</small></div>
                             <div class="guest-row">Gäste ohne Namen: <button class="round-button small" type="button" data-action="guest-minus" data-day="${day.key}" data-index="${index}" aria-label="Ein Gast weniger">−</button> <strong>${Number(entry.weitere) || 0}</strong> <button class="round-button small" type="button" data-action="guest-plus" data-day="${day.key}" data-index="${index}" aria-label="Ein Gast mehr">+</button></div>`
                         : `<span class="portion">
                                     <button class="round-button small" type="button" data-action="minus" data-day="${day.key}" data-index="${index}" aria-label="Weniger für ${P.esc(recipe.titel)}">−</button>
@@ -745,7 +796,7 @@
                                 </span>`;
                     return `
                         <div class="meal">
-                            <a href="rezepte.html#rezept/${encodeURIComponent(recipe.id)}">${P.esc(recipe.titel)}</a>
+                            <a href="rezepte.html#rezept/${encodeURIComponent(recipe.id)}${zweiTage || halbe.length ? `/plan/${day.key}/${index}` : ''}">${P.esc(recipe.titel)}</a>
                             <div class="meal-meta">
                                 ${amount}
                                 ${meta.join('')}
@@ -761,8 +812,13 @@
                             <strong>${day.name}${isToday ? '<span class="today-badge">heute</span>' : ''}</strong>
                             <span>${day.label}</span>
                         </div>
+                        ${shakeRow}
+                        ${reste}
                         ${meals}
-                        <button class="add-meal" type="button" data-action="add" data-day="${day.key}" data-name="${day.name}">+ Rezept hinzufügen</button>
+                        <div class="day-tools">
+                            <button class="add-meal" type="button" data-action="add" data-day="${day.key}" data-name="${day.name}">+ Rezept</button>
+                            <button class="shake-btn${shake.length ? ' is-on' : ''}" type="button" data-action="shake" data-day="${day.key}" aria-pressed="${shake.length > 0}">🥤 Shake-Tag${shake.length ? ' ✓' : ''}</button>
+                        </div>
                     </article>`;
             }).join('');
 
@@ -794,6 +850,33 @@
             } else if (action === 'remove') {
                 changeEntry(day, index, list => list.splice(index, 1));
                 say('Gericht entfernt.');
+            } else if (action === 'shake') {
+                if (P.shakePersonen(day).length) {
+                    P.setShakePersonen(day, []);
+                    say('Shake-Tag entfernt.');
+                } else {
+                    P.setShakePersonen(day, [0]);
+                    say(`Shake-Tag für ${namen()[0]} eingetragen. Tippe auf die Namen, um zu ändern, wer Shakes trinkt.`);
+                }
+                render();
+            } else if (action === 'shake-person') {
+                const i = Number(button.dataset.person);
+                const cur = P.shakePersonen(day);
+                P.setShakePersonen(day, cur.includes(i) ? cur.filter(x => x !== i) : cur.concat(i));
+                if (!P.shakePersonen(day).length) say('Shake-Tag entfernt.');
+                render();
+            } else if (action === 'twoday') {
+                changeEntry(day, index, list => {
+                    if (Number(list[index].tage) === 2) delete list[index].tage; else list[index].tage = 2;
+                });
+                const entry = (P.getPlan()[day] || [])[index];
+                const recipe = entry && P.BY_ID.get(entry.id);
+                if (entry && recipe) say(Number(entry.tage) === 2
+                    ? `${recipe.titel}: doppelte Menge, ${tagName(P.nextDayKey(day))} gibt's Reste.`
+                    : `${recipe.titel}: wieder nur für einen Tag.`);
+            } else if (action === 'reste-remove') {
+                changeEntry(day, index, list => { delete list[index].tage; });
+                say('Reste entfernt – das Gericht wird wieder nur für einen Tag gekocht.');
             } else if (action === 'person') {
                 changeEntry(day, index, list => {
                     const entry = list[index];
@@ -870,7 +953,7 @@
             const { pool, stock } = rankedPool(used);
             let added = 0;
             P.weekDays(week).forEach(day => {
-                if ((plan[day.key] || []).length || !pool.length) return;
+                if ((plan[day.key] || []).length || P.resteFuer(day.key, plan).length || !pool.length) return;
                 const pick = pool.shift().r;
                 plan[day.key] = [{ id: pick.id, menge: P.defaultMenge(pick) }];
                 added++;
@@ -1022,7 +1105,7 @@
             });
         }
     </script>
-    <script src="assets/scripts/tipps.js?v=10"></script>
+    <script src="assets/scripts/tipps.js?v=11"></script>
     <script src="assets/scripts/menue.js?v=6"></script>
 </body>
 </html>

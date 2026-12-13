@@ -19,7 +19,8 @@
         einkauf: 'kuechenpilotEinkauf',
         vorrat: 'kuechenpilotGrundvorrat',
         vorratDetails: 'kuechenpilotGrundvorratDetails',
-        kaeufe: 'kuechenpilotKaeufe'
+        kaeufe: 'kuechenpilotKaeufe',
+        shake: 'kuechenpilotShakeTage'
     };
 
     const RECIPES = ((window.KP_REZEPTE || {}).rezepte || [])
@@ -143,7 +144,7 @@
     /* Abteilungen im Vorrat: Supermarkt-Abteilungen, „Vorratsschrank“ aufgeteilt in diese Gruppen, dann eigene, Sonstiges zuletzt */
     const VORRAT_GRUPPEN = ['Mehl & Backen', 'Öl & Essig', 'Nudeln, Reis & Co.', 'Dosen & Gläser', 'Soßen & Würzen', 'Frühstück, Kaffee & Tee'];
     /* Gruppe im Vorratsschrank für einen Artikel raten (aus einkauf.html übernommen) */
-    const VS_ZUORDNUNG = {"Weizenmehl Type 405": "Mehl & Backen", "Weizenmehl Type 550": "Mehl & Backen", "Dinkelmehl Type 630": "Mehl & Backen", "Vollkornmehl": "Mehl & Backen", "Speisestärke": "Mehl & Backen", "Zucker": "Mehl & Backen", "brauner Zucker": "Mehl & Backen", "Puderzucker": "Mehl & Backen", "Vanillezucker": "Mehl & Backen", "Backpulver": "Mehl & Backen", "Natron": "Mehl & Backen", "Trockenhefe": "Mehl & Backen", "Backkakao": "Mehl & Backen", "Sonnenblumenöl": "Öl & Essig", "Rapsöl": "Öl & Essig", "Olivenöl": "Öl & Essig", "Sesamöl": "Öl & Essig", "Zitronenöl": "Öl & Essig", "Balsamico": "Öl & Essig", "Weißweinessig": "Öl & Essig", "Apfelessig": "Öl & Essig", "Spaghetti": "Nudeln, Reis & Co.", "Penne": "Nudeln, Reis & Co.", "Lasagneplatten": "Nudeln, Reis & Co.", "Basmatireis": "Nudeln, Reis & Co.", "Risottoreis": "Nudeln, Reis & Co.", "Milchreis": "Nudeln, Reis & Co.", "Couscous": "Nudeln, Reis & Co.", "Bulgur": "Nudeln, Reis & Co.", "Paniermehl": "Nudeln, Reis & Co.", "gehackte Tomaten": "Dosen & Gläser", "passierte Tomaten": "Dosen & Gläser", "Tomatenmark": "Dosen & Gläser", "Kichererbsen": "Dosen & Gläser", "Kidneybohnen": "Dosen & Gläser", "weiße Bohnen": "Dosen & Gläser", "rote Linsen": "Dosen & Gläser", "Mais": "Dosen & Gläser", "Kokosmilch": "Dosen & Gläser", "Thunfisch": "Dosen & Gläser", "Gemüsebrühe": "Soßen & Würzen", "Sojasauce": "Soßen & Würzen", "Senf": "Soßen & Würzen", "Ketchup": "Soßen & Würzen", "Mayonnaise": "Soßen & Würzen", "Müsli": "Frühstück, Kaffee & Tee", "Granola": "Frühstück, Kaffee & Tee", "Cornflakes": "Frühstück, Kaffee & Tee", "Haferflocken": "Frühstück, Kaffee & Tee", "Zwieback": "Frühstück, Kaffee & Tee", "Honig": "Frühstück, Kaffee & Tee", "Marmelade": "Frühstück, Kaffee & Tee", "Nussaufstrich": "Frühstück, Kaffee & Tee", "Erdnussbutter": "Frühstück, Kaffee & Tee", "Ahornsirup": "Frühstück, Kaffee & Tee", "Rosinen": "Frühstück, Kaffee & Tee", "Trinkkakao": "Frühstück, Kaffee & Tee", "Kondensmilch": "Frühstück, Kaffee & Tee", "Kaffeebohnen": "Frühstück, Kaffee & Tee", "gemahlener Kaffee": "Frühstück, Kaffee & Tee", "schwarzer Tee": "Frühstück, Kaffee & Tee", "grüner Tee": "Frühstück, Kaffee & Tee", "Kräutertee": "Frühstück, Kaffee & Tee", "Früchtetee": "Frühstück, Kaffee & Tee"};
+    const VS_ZUORDNUNG = {"Weizenmehl Type 405": "Mehl & Backen", "Weizenmehl Type 550": "Mehl & Backen", "Dinkelmehl Type 630": "Mehl & Backen", "Vollkornmehl": "Mehl & Backen", "Speisestärke": "Mehl & Backen", "Zucker": "Mehl & Backen", "brauner Zucker": "Mehl & Backen", "Puderzucker": "Mehl & Backen", "Vanillezucker": "Mehl & Backen", "Backpulver": "Mehl & Backen", "Natron": "Mehl & Backen", "Trockenhefe": "Mehl & Backen", "Backkakao": "Mehl & Backen", "Sonnenblumenöl": "Öl & Essig", "Rapsöl": "Öl & Essig", "Olivenöl": "Öl & Essig", "Sesamöl": "Öl & Essig", "Zitronenöl": "Öl & Essig", "Balsamico": "Öl & Essig", "Weißweinessig": "Öl & Essig", "Apfelessig": "Öl & Essig", "Spaghetti": "Nudeln, Reis & Co.", "Penne": "Nudeln, Reis & Co.", "Lasagneplatten": "Nudeln, Reis & Co.", "Basmatireis": "Nudeln, Reis & Co.", "Risottoreis": "Nudeln, Reis & Co.", "Milchreis": "Nudeln, Reis & Co.", "Couscous": "Nudeln, Reis & Co.", "Bulgur": "Nudeln, Reis & Co.", "Paniermehl": "Nudeln, Reis & Co.", "gehackte Tomaten": "Dosen & Gläser", "passierte Tomaten": "Dosen & Gläser", "Tomatenmark": "Dosen & Gläser", "Kichererbsen": "Dosen & Gläser", "Kidneybohnen": "Dosen & Gläser", "weiße Bohnen": "Dosen & Gläser", "rote Linsen": "Dosen & Gläser", "Mais": "Dosen & Gläser", "Kokosmilch": "Dosen & Gläser", "Thunfisch": "Dosen & Gläser", "Gemüsebrühe": "Soßen & Würzen", "Sojasauce": "Soßen & Würzen", "Senf": "Soßen & Würzen", "Ketchup": "Soßen & Würzen", "Mayonnaise": "Soßen & Würzen", "Müsli": "Frühstück, Kaffee & Tee", "Granola": "Frühstück, Kaffee & Tee", "Cornflakes": "Frühstück, Kaffee & Tee", "Haferflocken": "Frühstück, Kaffee & Tee", "Zwieback": "Frühstück, Kaffee & Tee", "Honig": "Frühstück, Kaffee & Tee", "Marmelade": "Frühstück, Kaffee & Tee", "Nussaufstrich": "Frühstück, Kaffee & Tee", "Erdnussbutter": "Frühstück, Kaffee & Tee", "Ahornsirup": "Frühstück, Kaffee & Tee", "Rosinen": "Frühstück, Kaffee & Tee", "Trinkkakao": "Frühstück, Kaffee & Tee", "Kondensmilch": "Frühstück, Kaffee & Tee", "Mandeldrink": "Frühstück, Kaffee & Tee", "Kaffeebohnen": "Frühstück, Kaffee & Tee", "gemahlener Kaffee": "Frühstück, Kaffee & Tee", "schwarzer Tee": "Frühstück, Kaffee & Tee", "grüner Tee": "Frühstück, Kaffee & Tee", "Kräutertee": "Frühstück, Kaffee & Tee", "Früchtetee": "Frühstück, Kaffee & Tee"};
     const VS_WOERTER = [
         [/kaffee|\btee\b|tee$|teebeutel|kakao|cappuccino|espresso|muesli|granola|cornflakes|haferflocken|honig|marmelade|konfituere|aufstrich|nutella|zwieback|sirup|rosinen|kondensmilch/, 'Frühstück, Kaffee & Tee'],
         [/nudel|spaghetti|penne|fusilli|lasagne|reis|couscous|bulgur|quinoa|linsen|graupen|polenta|gnocchi/, 'Nudeln, Reis & Co.'],
@@ -336,16 +337,78 @@
         return getPersonen();
     }
 
-    function factorFor(entry, recipe) {
+    /* ---------- Shake-Tage ----------
+     * kuechenpilotShakeTage = { "2026-12-16": [0] }  (Nummern der Personen, die an dem Tag Shakes trinken)
+     * Wer Shakes trinkt, isst beim Gericht nur eine halbe Portion. Pro Person und Tag 2 Shakes
+     * mit je 500 ml Mandeldrink und 300 kcal.
+     */
+    const SHAKE = { anteil: 0.5, proTag: 2, mlProShake: 500, kcal: 300 };
+
+    function getShakeTage() {
+        const v = readJson(KEYS.shake, {});
+        return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+    }
+
+    function shakePersonen(dayKey) {
+        const ids = getShakeTage()[dayKey];
+        return Array.isArray(ids) ? ids.filter(i => Number.isInteger(i) && i >= 0 && i < getPersonen()) : [];
+    }
+
+    function setShakePersonen(dayKey, ids) {
+        const all = getShakeTage();
+        const clean = [...new Set((ids || []).filter(i => Number.isInteger(i) && i >= 0))].sort((a, b) => a - b);
+        if (clean.length) all[dayKey] = clean; else delete all[dayKey];
+        writeJson(KEYS.shake, all);
+    }
+
+    function nextDayKey(dayKey) {
+        return isoDate(addDays(parseIso(dayKey), 1));
+    }
+
+    function prevDayKey(dayKey) {
+        return isoDate(addDays(parseIso(dayKey), -1));
+    }
+
+    /* Gerichte vom Vortag, die für zwei Tage gekocht werden: am Tag danach gibt es Reste. */
+    function resteFuer(dayKey, plan) {
+        plan = plan || getPlan();
+        const vortag = prevDayKey(dayKey);
+        return (plan[vortag] || [])
+            .map((entry, index) => ({ entry, index, vonTag: vortag, recipe: BY_ID.get(entry.id) }))
+            .filter(x => x.recipe && Number(x.entry.tage) === 2);
+    }
+
+    /* Wirksame Personenzahl an einem Tag: Portionsgrößen + halbe Portion für Shake-Trinker. */
+    function wirksamAmTag(entry, recipe, dayKey) {
         const menge = Number(entry.menge) || defaultMenge(recipe);
         const kp = portionen();
-        /* Personen-Rezepte: Portionsgrößen der Personen einrechnen (z. B. Kind 60 %). */
-        if (kp && kp.wirksam && planArt(recipe) === 'personen') {
-            const ids = Array.isArray(entry.personen) ? entry.personen : null;
-            return kp.faktor(recipe, kp.wirksam(menge, ids));
+        if (!kp || !kp.wirksam) return menge;
+        const ids = Array.isArray(entry.personen) ? entry.personen : null;
+        let wert = kp.wirksam(menge, ids);
+        if (dayKey) {
+            const liste = kp.gespeichertePersonen ? kp.gespeichertePersonen() : [];
+            const dabei = ids || Array.from({ length: getPersonen() }, (_, i) => i);
+            shakePersonen(dayKey).filter(i => dabei.includes(i)).forEach(i => {
+                const anteil = kp.portionProzent ? kp.portionProzent(liste[i]) / 100 : 1;
+                wert -= anteil * (1 - SHAKE.anteil);
+            });
         }
-        if (kp) return kp.faktor(recipe, menge);
-        return menge / (Number(recipe.portionen) || 1);
+        return Math.max(0.5, Math.round(wert * 100) / 100);
+    }
+
+    function factorFor(entry, recipe, dayKey) {
+        const menge = Number(entry.menge) || defaultMenge(recipe);
+        const kp = portionen();
+        const zweiTage = Number(entry.tage) === 2;
+        /* Personen-Rezepte: Portionsgrößen der Personen einrechnen (z. B. Kind 60 %), Shake-Tage halbe Portion. */
+        if (kp && kp.wirksam && planArt(recipe) === 'personen') {
+            let wert = wirksamAmTag(entry, recipe, dayKey);
+            if (zweiTage) wert += dayKey ? wirksamAmTag(entry, recipe, nextDayKey(dayKey)) : wert;
+            return kp.faktor(recipe, wert);
+        }
+        const ziel = zweiTage ? menge * 2 : menge;
+        if (kp) return kp.faktor(recipe, ziel);
+        return ziel / (Number(recipe.portionen) || 1);
     }
 
     function mengeLabel(recipe, menge) {
@@ -445,6 +508,7 @@
         [/kaffee/, 'Kaffee', CAT.trocken],
         [/kokosmilch/, 'Kokosmilch', CAT.trocken],
         [/kondensmilch/, 'Kondensmilch', CAT.trocken],
+        [/mandeldrink|mandelmilch/, 'Mandeldrink', CAT.trocken],
         [/erdnussbutter/, 'Erdnussbutter', CAT.trocken],
         [/kichererbsen/, 'Kichererbsen', CAT.trocken],
         [/zitronenoel/, 'Zitronenöl', CAT.trocken],
@@ -1022,8 +1086,8 @@
         const entries = weekEntries(monday, plan).filter(e => !e.entry.gekocht);
         const map = new Map();
 
-        entries.forEach(({ entry, recipe }) => {
-            const factor = factorFor(entry, recipe);
+        entries.forEach(({ entry, recipe, day }) => {
+            const factor = factorFor(entry, recipe, day.key);
             (recipe.zutaten || []).forEach(zutat => {
                 const baseAmount = parseNumber(zutat.menge);
                 splitList(zutat).forEach((piece, i, all) => {
@@ -1044,6 +1108,17 @@
                 });
             });
         });
+
+        /* Shake-Tage: pro Person 2 Shakes mit je 500 ml Mandeldrink */
+        const shakes = weekDays(monday).reduce((n, day) => n + shakePersonen(day.key).length * SHAKE.proTag, 0);
+        if (shakes) {
+            const cls = classify('Mandeldrink');
+            const key = itemKey(cls.name);
+            if (!map.has(key)) map.set(key, { key, name: cls.name, category: cls.category, group: cls.group, sums: new Map(), unknownAmount: false, recipes: [] });
+            const item = map.get(key);
+            item.recipes.push(`🥤 ${shakes} ${shakes === 1 ? 'Shake' : 'Shakes'}`);
+            item.sums.set('ml', (item.sums.get('ml') || 0) + shakes * SHAKE.mlProShake);
+        }
 
         const items = [...map.values()].map(item => {
             const amounts = mergeUnits(item.sums, item.category === CAT.gewuerz);
@@ -1146,6 +1221,7 @@
         getLagerorte, addLagerort, moveLagerort, hatEigeneOrtReihenfolge, sortLagerorteAlphabetisch, getOrtFuer, setOrtFuer, renameLagerort, removeLagerort, vorschlagOrt,
         isoDate, parseIso, mondayOf, currentWeek, setWeek, shiftWeek, weekDays, weekLabel,
         getPlan, savePlan, planArt, defaultMenge, factorFor, mengeLabel, weekEntries,
+        SHAKE, getShakeTage, shakePersonen, setShakePersonen, nextDayKey, prevDayKey, resteFuer, wirksamAmTag,
         parseNumber, classify, splitList, getStock, findStock,
         getStockDetails, saveStockDetails, addToStock, removeFromStock, markCooked, snapshot, restore, stockCoverage,
         recordPurchase, rhythmOf, dueReminders, snoozeReminder,

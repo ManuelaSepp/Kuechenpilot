@@ -692,7 +692,7 @@ document.getElementById('fertigFrage').addEventListener('click',e=>{ if(e.target
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.getElementById('fertigFrage').hidden=true; });
 </script>
 <script src="assets/scripts/airfryer.js?v=1"></script>
-<script src="assets/scripts/portionen.js?v=4"></script>
+<script src="assets/scripts/portionen.js?v=5"></script>
 <script>
 /* Die Personenzahl ergibt sich aus den gespeicherten Personen (mindestens 2 beim ersten Start). */
 let personCount=(()=>{try{const v=JSON.parse(localStorage.getItem('kuechenpilotPersonenDetails')||'[]');const n=Array.isArray(v)&&v.length?v.length:2;localStorage.setItem('kuechenpilotPersonen',JSON.stringify(n));return n;}catch(e){return 2;}})();
@@ -1097,7 +1097,7 @@ if (window.KPTest && window.KPTest.enabled) {
 }
 </script>
 
-    <script src="assets/scripts/tipps.js?v=10"></script>
+    <script src="assets/scripts/tipps.js?v=11"></script>
     <script src="assets/scripts/menue.js?v=6"></script>
 </body>
 </html>

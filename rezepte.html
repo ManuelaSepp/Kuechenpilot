@@ -621,6 +621,7 @@
         .wer-isst-mit summary { cursor: pointer; font-family: 'Architects Daughter', cursive; font-size: 1.1rem; }
         .wer-isst-mit summary span { color: #a86a12; }
         .wer-chip { display: inline-flex; align-items: center; gap: 6px; margin: 4px 10px 4px 0; padding: 6px 10px; border-radius: 999px; border: 1px solid #d8c7a8; }
+        .plan-note { margin: 10px 0 0; padding: 10px 14px; border-radius: 14px; background: #e8f5ec; color: #2f5f40; font-size: 0.95rem; line-height: 1.45; }
         .wer-weitere { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
         .wer-weitere input { width: 72px; padding: 6px; border-radius: 8px; border: 1px solid #d8c7a8; }
         .scale-note {
@@ -970,12 +971,12 @@
         <div class="recipe-area" id="detail" hidden></div>
     </main>
 
-    <script src="assets/scripts/portionen.js?v=4"></script>
+    <script src="assets/scripts/portionen.js?v=5"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
     <script src="assets/scripts/ersatz.js?v=4"></script>
     <script src="assets/scripts/airfryer.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=16"></script>
+    <script src="assets/scripts/planer.js?v=17"></script>
     <script>
         const DATA = window.KP_REZEPTE || { rezepte: [] };
         const RECIPES = DATA.rezepte;
@@ -1145,19 +1146,55 @@
             } catch (e) { /* ohne Speicher */ }
         }
 
-        function renderDetail(r, wunsch) {
+        /* Vom Wochenkorb geöffnet (#rezept/<id>/plan/<datum>/<nr>): Shake-Tag und „Für 2 Tage“ einrechnen. */
+        function planEintragFuer(r, ref) {
+            if (!ref || !window.KPPlaner) return null;
+            const P = window.KPPlaner;
+            const entry = (P.getPlan()[ref.tag] || [])[ref.index];
+            if (!entry || entry.id !== r.id) return null;
+            const alle = Array.from({ length: P.getPersonen() }, (_, i) => i);
+            const gueltig = Array.isArray(entry.personen) ? entry.personen.filter(i => alle.includes(i)) : [];
+            const ids = gueltig.length ? gueltig : alle;
+            const weitere = Number(entry.weitere) || 0;
+            const zweiTage = Number(entry.tage) === 2;
+            const namen = KPErsatz.personen();
+            const name = i => (namen.find(p => p.index === i) || {}).name || `Person ${i + 1}`;
+            const halbe = P.shakePersonen(ref.tag).filter(i => ids.includes(i)).map(name);
+            const halbeMorgen = zweiTage ? P.shakePersonen(P.nextDayKey(ref.tag)).filter(i => ids.includes(i)).map(name) : [];
+            const tage = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+            const tagName = k => tage[P.parseIso(k).getDay()];
+            const teile = [];
+            if (zweiTage) teile.push(`🍲 Für 2 Tage: doppelte Menge, ${tagName(P.nextDayKey(ref.tag))} gibt's Reste.`);
+            if (halbe.length) teile.push(`🥤 Shake-Tag: ${halbe.join(' und ')} ${halbe.length === 1 ? 'isst' : 'essen'} eine halbe Portion.`);
+            if (halbeMorgen.length) teile.push(`🥤 ${tagName(P.nextDayKey(ref.tag))} Shake-Tag: ${halbeMorgen.join(' und ')} bei den Resten nur eine halbe Portion.`);
+            const personen = P.planArt(r) === 'personen';
+            const anzahl = personen ? ids.length + weitere : (Number(entry.menge) || P.defaultMenge(r)) * (zweiTage ? 2 : 1);
+            let eff = null;
+            if (personen) {
+                eff = P.wirksamAmTag(entry, r, ref.tag);
+                if (zweiTage) eff += P.wirksamAmTag(entry, r, P.nextDayKey(ref.tag));
+                eff = Math.round(eff * 100) / 100;
+            }
+            return { ids, weitere, anzahl, eff, text: teile.join(' ') };
+        }
+
+        function renderDetail(r, wunsch, planRef) {
             const n = r.naehrwerte || {};
             const standard = KPPortionen.standard(r);
             const personenRezept = KPPortionen.basis(r).personen;
+            const planWahl = planEintragFuer(r, planRef);
+            if (planWahl) wunsch = planWahl.anzahl;
             /* „Wer isst mit?“: Standard ist die eingestellte Personenzahl, nicht ein fester Wert. */
             /* Von der Heute-Seite geöffnet: Änderungen gelten nur für heute. */
-            const heuteWahl = heuteAuswahlFuer(r.id, wunsch);
-            const wer = heuteWahl ? { ids: heuteWahl.personen, weitere: heuteWahl.gaeste } : KPErsatz.werIsstMit(r.id);
+            const heuteWahl = planWahl ? null : heuteAuswahlFuer(r.id, wunsch);
+            const wer = planWahl ? { ids: planWahl.ids, weitere: planWahl.weitere }
+                : heuteWahl ? { ids: heuteWahl.personen, weitere: heuteWahl.gaeste } : KPErsatz.werIsstMit(r.id);
             const werZahl = Math.min(20, Math.max(1, wer.ids.length + wer.weitere));
             /* Personenzahl kann von der Heute-Seite mitkommen: #rezept/<id>/<anzahl> */
             const anzahl = standard && wunsch ? Math.min(20, Math.max(1, wunsch))
                 : (standard && personenRezept ? werZahl : standard);
-            current = { recipe: r, anzahl, ids: personenRezept ? wer.ids : null };
+            current = { recipe: r, anzahl, ids: personenRezept ? wer.ids : null,
+                planEff: planWahl && planWahl.eff ? planWahl.eff : null, planAnzahl: anzahl };
             const werHtml = personenRezept ? `
                     <details class="wer-isst-mit" id="werIsstMit">
                         <summary>Wer isst mit? <span>${werZahl} ${werZahl === 1 ? 'Person' : 'Personen'}</span></summary>
@@ -1167,7 +1204,7 @@
                         <label class="wer-weitere">Weitere Personen ohne Namen
                             <input type="number" id="werWeitere" min="0" max="50" value="${wer.weitere}">
                         </label>
-                        <p class="hint">${heuteWahl ? 'Du öffnest das Rezept von Heute. Änderungen gelten nur für heute.' : 'Ohne Heute-Auswahl gilt das für alle Tage, an denen du das Rezept kochst.'}</p>
+                        <p class="hint">${planWahl ? 'Du öffnest das Rezept aus dem Wochenkorb. Änderungen hier gelten nur für diesen Blick, im Wochenkorb stellst du die Personen ein.' : heuteWahl ? 'Du öffnest das Rezept von Heute. Änderungen gelten nur für heute.' : 'Ohne Heute-Auswahl gilt das für alle Tage, an denen du das Rezept kochst.'}</p>
                     </details>` : '';
             const boxes = [
                 r.zeitMin ? [`ca. ${r.zeitMin}`, 'Minuten'] : null,
@@ -1193,6 +1230,7 @@
                         <button type="button" id="servingsMore" aria-label="Mehr">+</button>
                     </div>` : ''}
                     ${anzahl ? werHtml : ''}
+                    ${planWahl && planWahl.text ? `<p class="plan-note" id="planNote">${esc(planWahl.text)} Die Mengen unten sind schon so ausgerechnet.</p>` : ''}
                     <div class="oven-note" id="ovenNote" role="status" hidden></div>
                     <div class="fact-boxes">
                         ${boxes.map(([value, label]) => `<div class="fact-box"><strong>${esc(value)}</strong><span>${esc(label)}</span></div>`).join('')}
@@ -1284,7 +1322,12 @@
                 werBox.addEventListener('change', () => {
                     const ids = [...werBox.querySelectorAll('input[data-person]:checked')].map(el => Number(el.dataset.person));
                     const weitere = Math.max(0, Number(document.getElementById('werWeitere').value) || 0);
-                    if (heuteWahl) {
+                    if (planWahl) {
+                        /* Vom Wochenkorb: hier nur für diesen Blick ändern, Shake/2-Tage-Rechnung entfällt. */
+                        current.planEff = null;
+                        const note = document.getElementById('planNote');
+                        if (note) note.hidden = true;
+                    } else if (heuteWahl) {
                         heuteAuswahlSpeichern(r.id, ids, weitere);
                     } else {
                         KPErsatz.werIsstMitSpeichern(r.id, { ids, weitere });
@@ -1299,6 +1342,8 @@
 
         /* Personenzahl mit eingerechneten Portionsgrößen (Regler auf der Personen-Seite). */
         function wirksameAnzahl(r, anzahl) {
+            /* Aus dem Wochenkorb: Shake-Tag und „Für 2 Tage“ sind eingerechnet, solange die Personenzahl gleich bleibt. */
+            if (current.planEff && anzahl === current.planAnzahl) return current.planEff;
             if (!anzahl || !KPPortionen.basis(r).personen || !KPPortionen.wirksam) return anzahl;
             return KPPortionen.wirksam(anzahl, current.ids);
         }
@@ -1424,7 +1469,7 @@
         /* ---------- Navigation ---------- */
 
         function route() {
-            const match = location.hash.match(/^#rezept\/([^/]+)(?:\/(\d+))?$/);
+            const match = location.hash.match(/^#rezept\/([^/]+)(?:\/(\d+))?(?:\/plan\/(\d{4}-\d{2}-\d{2})\/(\d+))?$/);
             const recipe = match && RECIPES.find(r => r.id === decodeURIComponent(match[1]));
 
             if (recipe && recipe.linkOnly) {
@@ -1435,7 +1480,7 @@
                 els.intro.textContent = 'Das Rezept steht auf der Quellseite. Hier hast du deine Notiz und den Link.';
                 document.title = `Küchenpilot - ${recipe.titel}`;
             } else if (recipe) {
-                renderDetail(recipe, match[2] ? Number(match[2]) : 0);
+                renderDetail(recipe, match[2] ? Number(match[2]) : 0, match[3] ? { tag: match[3], index: Number(match[4]) } : null);
                 els.overview.hidden = true;
                 els.detail.hidden = false;
                 els.backLabel.textContent = 'Zurück zur Übersicht';
@@ -1553,7 +1598,7 @@
             });
         }
     </script>
-    <script src="assets/scripts/tipps.js?v=10"></script>
+    <script src="assets/scripts/tipps.js?v=11"></script>
     <script src="assets/scripts/menue.js?v=6"></script>
 </body>
 </html>

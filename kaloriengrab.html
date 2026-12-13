@@ -789,7 +789,28 @@
             });
         }
 
+        /* Shake-Tag aus dem Wochenkorb (kuechenpilotShakeTage): 2 Shakes mit je 300 kcal einmalig eintragen.
+           Wer einen Shake mit × löscht, bekommt ihn nicht wieder. */
+        const SHAKE_KEY = 'kuechenpilotShakeTage';
+        const SHAKE_NAME = '🥤 Shake (Qomplete + 500 ml Mandeldrink)';
+        function shakeTagEintragen(day) {
+            if (day > today) return;
+            let tage = null;
+            try { tage = JSON.parse(localStorage.getItem(SHAKE_KEY) || 'null'); } catch (e) { tage = null; }
+            if (!tage || !Array.isArray(tage[day]) || !tage[day].length) return;
+            if (!state.data.shakesEingetragen || typeof state.data.shakesEingetragen !== 'object') state.data.shakesEingetragen = {};
+            if (state.data.shakesEingetragen[day]) return;
+            state.data.shakesEingetragen[day] = true;
+            if (!state.data.tage[day]) state.data.tage[day] = [];
+            state.data.tage[day].push({ name: SHAKE_NAME, kcal: 300 }, { name: SHAKE_NAME, kcal: 300 });
+            /* alte Merker nach 60 Tagen aufräumen */
+            Object.keys(state.data.shakesEingetragen).forEach(k => { if (k < addDays(today, -60)) delete state.data.shakesEingetragen[k]; });
+            save();
+        }
+
         function render() {
+            for (let i = 0; i < 7; i++) shakeTagEintragen(addDays(today, -i));
+            shakeTagEintragen(state.day);
             renderTotal();
             renderEntries();
             renderSuggestions();
@@ -842,7 +863,7 @@
             });
         }
     </script>
-    <script src="assets/scripts/tipps.js?v=10"></script>
+    <script src="assets/scripts/tipps.js?v=11"></script>
     <script src="assets/scripts/menue.js?v=6"></script>
 </body>
 </html>
