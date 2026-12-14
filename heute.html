@@ -504,10 +504,10 @@
     <script src="assets/scripts/portionen.js?v=5"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=17"></script>
+    <script src="assets/scripts/planer.js?v=18"></script>
     <script>
         const RECIPES = ((window.KP_REZEPTE || {}).rezepte || [])
-            .filter(r => r.status !== 'unvollständig' && (r.zutaten || []).length && (r.schritte || []).length);
+            .filter(r => r.status !== 'unvollständig' && (r.zutaten || []).length && (r.cookidoo || (r.schritte || []).length));
         const STORE_KEY = 'kuechenpilotHeute';
 
         function esc(value) {
@@ -685,6 +685,11 @@
             }
 
             const steps = (recipe.schritte || []).length;
+            if (!steps) {
+                document.getElementById('timeTitle').textContent = recipe.zeitMin ? `Etwa ${recipe.zeitMin} Minuten` : 'Rezept aus Cookidoo';
+                document.getElementById('timeText').textContent = 'Die Zubereitung steht in Cookidoo.';
+                return;
+            }
             document.getElementById('timeTitle').textContent = recipe.zeitMin ? `Etwa ${recipe.zeitMin} Minuten` : `${steps} einfache Schritte`;
             document.getElementById('timeText').textContent = recipe.zeitMin
                 ? `In ${steps} Schritten zum fertigen Gericht.`
