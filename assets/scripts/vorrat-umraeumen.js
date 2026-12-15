@@ -41,11 +41,14 @@
             <p class="um-zahl">${text ? esc(text) : (n ? `<b>${n}</b> ausgewählt. Was soll sich ändern?` : 'Tippe an, was du umräumen oder einsortieren willst.')}</p>
             <label class="um-feld"><span>Ort</span><select data-ort${aus}><option value="">bleibt</option>${orte.map(o => `<option>${esc(o)}</option>`).join('')}</select></label>
             <label class="um-feld"><span>Abteilung</span><select data-abt${aus}><option value="">bleibt</option>${abts.map(a => `<option>${esc(a)}</option>`).join('')}<option value="${NEU}">+ Neue Abteilung …</option></select></label>
-            <input type="text" class="um-neu" placeholder="Name der neuen Abteilung" hidden>
+            <input type="text" class="um-neu" placeholder="Name der neuen Abteilung" data-schon-da-feld="abt-leiste" autocomplete="off" hidden>
+            ${window.kpSchonDa ? window.kpSchonDa('abt-leiste', abts, 'Abteilungen gibt es').replace('class="schon-da"', 'class="schon-da" hidden') : ''}
             <div class="um-reihe"><button type="button" class="um-ende">Fertig</button><button type="button" class="um-ok" disabled>Übernehmen</button></div>`;
         const ort = leiste.querySelector('[data-ort]'), abt = leiste.querySelector('[data-abt]'), neu = leiste.querySelector('.um-neu'), ok = leiste.querySelector('.um-ok');
         const pruefen = () => {
             neu.hidden = abt.value !== NEU;
+            const sd = leiste.querySelector('.schon-da');
+            if (sd) sd.hidden = neu.hidden;
             ok.disabled = !n || (!ort.value && !abt.value) || (abt.value === NEU && !neu.value.trim());
         };
         ort.addEventListener('change', pruefen);
@@ -124,7 +127,8 @@
         const eigene = P.getEigeneAbteilungen();
         verw.innerHTML = `<h2>Deine Abteilungen</h2>
             <p class="abt-info">${eigene.length ? 'Hier kannst du deine Abteilungen umbenennen oder löschen.' : 'Noch keine eigenen Abteilungen. Leg hier eine an.'} Sachen ordnest du oben über „↔ Mehrere umräumen / einsortieren“ zu.</p>
-            <div class="abt-neu"><input type="text" data-abt-neu placeholder="z. B. Backzutaten" aria-label="Name der neuen Abteilung"><button type="button" class="abt-ok" data-abt-anlegen>Anlegen</button></div>
+            <div class="abt-neu"><input type="text" data-abt-neu placeholder="z. B. Backzutaten" aria-label="Name der neuen Abteilung" data-schon-da-feld="abt" autocomplete="off"><button type="button" class="abt-ok" data-abt-anlegen>Anlegen</button></div>
+            ${window.kpSchonDa && window.kpAbteilungen ? window.kpSchonDa('abt', window.kpAbteilungen(), 'Abteilungen gibt es') : ''}
             <ul class="abt-liste">${eigene.map((a, i) => bearbeiten === a
                 ? `<li><input type="text" value="${esc(a)}" data-abt-name aria-label="Neuer Name für ${esc(a)}"><button type="button" class="abt-ok" data-abt-save="${i}">Speichern</button><button type="button" class="abt-link" data-abt-cancel>Abbrechen</button></li>`
                 : fragLoeschen === a
