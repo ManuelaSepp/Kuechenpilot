@@ -820,7 +820,9 @@
     /* Menge aus Grundeinheit (g/ml/Stück …) in die Einheit des Vorrats-Eintrags umrechnen. */
     function fromBase(amount, baseUnit, stockUnit) {
         const target = toBase(1, stockUnit);
-        if (target.unit !== baseUnit) return null;
+        /* g und ml gelten als gleich (Sahne, Milch, Joghurt …) */
+        const gml = u => u === 'g' || u === 'ml';
+        if (target.unit !== baseUnit && !(gml(target.unit) && gml(baseUnit))) return null;
         return amount / target.amount;
     }
 
@@ -921,6 +923,8 @@
             const base = toBase(amount * (factor || 1), zutat.einheit);
             const found = findStock({ name: cls.name, group: cls.group, category: cls.category }, getStock(copy));
             if (!found || found.amount === null) return;
+            /* „2 Knoblauchzehen“ sind nicht 2 Knollen */
+            if (/zehe/i.test(zutat.name || '') && !/zehe/i.test(copy[found.index].unit || '')) return;
             const take = fromBase(base.amount, base.unit, copy[found.index].unit);
             if (take === null) return;
             const key = found.index;

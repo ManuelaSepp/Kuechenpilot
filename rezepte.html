@@ -976,7 +976,7 @@
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
     <script src="assets/scripts/ersatz.js?v=4"></script>
     <script src="assets/scripts/airfryer.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=17"></script>
+    <script src="assets/scripts/planer.js?v=18"></script>
     <script>
         const DATA = window.KP_REZEPTE || { rezepte: [] };
         const RECIPES = DATA.rezepte;
@@ -1252,8 +1252,11 @@
 
                     <section class="sheet steps">
                         <h2>Zubereitung</h2>
-                        <p class="hint">Tipp auf einen Schritt, um ihn abzuhaken.</p>
-                        <ol id="stepList">${(r.schritte || []).map(s => `<li><span>${esc(s)}</span></li>`).join('')}</ol>
+                        ${(r.schritte || []).length ? `<p class="hint">Tipp auf einen Schritt, um ihn abzuhaken.</p>
+                        <ol id="stepList">${r.schritte.map(s => `<li><span>${esc(s)}</span></li>`).join('')}</ol>` : `
+                        <p class="hint">Die Zubereitung steht in ${esc((r.quelle && r.quelle.art) || 'der Quelle')}.</p>
+                        ${r.quelle && r.quelle.url ? `<a class="link-open" href="${esc(r.quelle.url)}" target="_blank" rel="noopener">In ${esc(r.quelle.art || 'der Quelle')} öffnen</a>` : ''}
+                        <ol id="stepList"></ol>`}
                         <div class="cooked-box">
                             <p>Fertig gekocht? Dann ziehe ich die Zutaten von deinem Vorrat ab.</p>
                             <button class="next-button cooked-button" type="button" id="cookedButton">
@@ -1593,7 +1596,7 @@
                 return { ok: t === soll, message: t };
             });
             KPTest.add('Jedes Rezept hat Zutaten und Schritte', () => {
-                const bad = RECIPES.filter(r => !(r.zutaten || []).length || !(r.schritte || []).length).map(r => r.titel);
+                const bad = RECIPES.filter(r => !(r.zutaten || []).length || (!r.cookidoo && !(r.schritte || []).length)).map(r => r.titel);
                 return { ok: !bad.length, message: bad.length ? bad.join(', ') : 'Alle vollständig' };
             });
         }

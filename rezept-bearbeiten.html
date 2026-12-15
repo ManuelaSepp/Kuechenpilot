@@ -389,6 +389,37 @@
         </div>
 
         <form class="content" id="recipeForm" novalidate>
+            <section class="sheet" aria-label="Cookidoo-Rezept merken" id="cookidooSheet">
+                <h2>🥣 Cookidoo-Rezept merken</h2>
+                <p class="lead">Kopier in Cookidoo nur die Zutatenliste und füg sie hier ein. Die Zubereitung bleibt in Cookidoo. Du kannst das Rezept dann im Wochenkorb einplanen, was fehlt kommt auf die Einkaufsliste, und mit „Gekocht“ ziehe ich die Zutaten vom Vorrat ab.</p>
+                <div class="fields">
+                    <label class="field">
+                        <span>Name des Gerichts</span>
+                        <input id="cookTitel" type="text" maxlength="90" placeholder="z. B. Kartoffelsuppe">
+                    </label>
+                    <label class="field">
+                        <span>Für wie viele Portionen?</span>
+                        <input id="cookPortionen" type="number" min="1" max="20" value="4" inputmode="numeric">
+                    </label>
+                    <label class="field wide">
+                        <span>Zutaten aus Cookidoo</span>
+                        <textarea id="cookZutaten" placeholder="500 g Kartoffeln&#10;1 Zwiebel, halbiert&#10;200 g Sahne&#10;1 TL Salz"></textarea>
+                    </label>
+                    <div class="preview field wide" id="cookPreview" hidden></div>
+                    <label class="field wide">
+                        <span>Link zum Rezept in Cookidoo (freiwillig)</span>
+                        <input id="cookUrl" type="url" inputmode="url" placeholder="https://cookidoo.de/recipes/…" autocomplete="off">
+                    </label>
+                </div>
+                <div class="form-actions">
+                    <p class="message" id="cookMessage" role="alert"></p>
+                    <button class="next-button" type="button" id="cookButton">
+                        <span>Rezept merken</span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </button>
+                </div>
+            </section>
+
             <section class="sheet" aria-label="Nur Link merken" id="linkSheet">
                 <h2>Nur den Link merken</h2>
                 <p class="lead">Du willst das Rezept nicht abtippen? Trag hier nur Name und Link ein. Die Rezeptseite öffnest du dann direkt aus der App. Das Rezept erscheint dann bei den Rezepten, aber nicht bei Heute, im Wochenkorb oder auf der Einkaufsliste.</p>
@@ -559,6 +590,7 @@
 
         if (editing) {
             document.title = `Küchenpilot - ${editing.titel} bearbeiten`;
+            $('cookidooSheet').hidden = true;
             $('pageTitle').innerHTML = 'Rezept <span>bearbeiten.</span>';
             $('introText').textContent = `Du änderst „${editing.titel}“. Speichern nicht vergessen.`;
             $('titel').value = editing.titel || '';
@@ -610,6 +642,53 @@
                 gefunden: { zutaten: zutaten.length, schritte: schritte.length }
             };
         }
+
+
+        /* Cookidoo: nur Zutaten. Cookidoo trennt beim Kopieren manchmal Menge und Zutat („200 g“ / „Mehl“). */
+        const NUR_MENGE = new RegExp(`^(?:ca\\.\\s*)?[\\d½¼¾⅓⅔][\\d\\s,./½¼¾⅓⅔–-]*\\s*(${ER.EINHEITEN.map(e => e.replace(/\./g, '\\.')).join('|')})?$`, 'i');
+        const KEINE_ZUTAT = /^(zutaten|zubereitung|nährwerte|\d+\s*(portionen?|personen|stück)|portionen?)\s*:?$/i;
+        function cookidooZutaten(text) {
+            const roh = String(text || '').split(/\r?\n/).map(z => z.replace(/^[-•*▢☐□]\s*/, '').replace(/\s+/g, ' ').trim()).filter(z => z && !KEINE_ZUTAT.test(z));
+            const out = [];
+            for (let i = 0; i < roh.length; i++) {
+                if (NUR_MENGE.test(roh[i]) && roh[i + 1] && !NUR_MENGE.test(roh[i + 1])) { out.push(`${roh[i]} ${roh[i + 1]}`); i++; }
+                else out.push(roh[i]);
+            }
+            return ER.parseZutaten(out.join('\n'));
+        }
+        function cookVorschau() {
+            const list = cookidooZutaten($('cookZutaten').value);
+            const box = $('cookPreview');
+            box.hidden = !list.length;
+            if (!list.length) return;
+            box.innerHTML = `<strong>So verstehe ich die Zutaten (${list.length}):</strong><ul>${list.map(z => {
+                const menge = [z.menge, z.einheit].filter(Boolean).join(' ');
+                return `<li>${menge ? `<span class="menge">${esc(menge)}</span> ` : ''}${esc(z.name)}</li>`;
+            }).join('')}</ul>`;
+        }
+        $('cookZutaten').addEventListener('input', cookVorschau);
+        $('cookButton').addEventListener('click', () => {
+            const titel = $('cookTitel').value.trim();
+            const zutaten = cookidooZutaten($('cookZutaten').value);
+            if (!titel) { $('cookMessage').textContent = 'Wie heißt das Gericht?'; $('cookTitel').focus(); return; }
+            if (!zutaten.length) { $('cookMessage').textContent = 'Füg die Zutaten aus Cookidoo ein, eine pro Zeile.'; $('cookZutaten').focus(); return; }
+            const url = cleanUrl($('cookUrl').value);
+            const saved = ER.save({
+                id: '',
+                titel,
+                kategorie: 'Hauptgericht',
+                tags: [],
+                portionen: Math.min(20, Math.max(1, Math.round(Number($('cookPortionen').value) || 4))),
+                geraete: ['Thermomix'],
+                naehrwerte: {},
+                zutaten,
+                schritte: [],
+                tipps: [],
+                cookidoo: true,
+                quelle: url ? { art: 'Cookidoo', url } : { art: 'Cookidoo' }
+            });
+            location.href = `rezepte.html#rezept/${encodeURIComponent(saved.id)}`;
+        });
 
         $('linkButton').addEventListener('click', () => {
             const titel = $('linkTitel').value.trim();
@@ -684,7 +763,7 @@
             const schritte = ER.parseSchritte($('schritte').value);
             if (!titel) return fail('titleField', 'Wie heißt dein Gericht?');
             if (!zutaten.length) return fail('zutatenField', 'Schreib mindestens eine Zutat auf.');
-            if (!schritte.length) return fail('schritteField', 'Schreib mindestens einen Schritt auf.');
+            if (!schritte.length && !(editing && editing.cookidoo)) return fail('schritteField', 'Schreib mindestens einen Schritt auf.');
 
             const url = cleanUrl($('quelleUrl').value);
             let art = $('quelleArt').value.trim();
