@@ -1456,6 +1456,7 @@
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
     <script src="assets/scripts/planer.js?v=18"></script>
+    <script src="assets/scripts/schon-da.js?v=1"></script>
     <script>
         /* Lagerort pro Lebensmittel: gleiche Daten wie auf „Wo steht was?“ (kuechenpilotLagerorte). */
         (function () {
@@ -1688,9 +1689,10 @@
                 neu.innerHTML = `
                     <h2>Neuer Lagerort</h2>
                     <div class="place-new">
-                        <input type="text" id="newPlaceName" placeholder="z. B. Keller oder Speisekammer" aria-label="Name des neuen Lagerorts">
+                        <input type="text" id="newPlaceName" placeholder="z. B. Keller oder Speisekammer" aria-label="Name des neuen Lagerorts" data-schon-da-feld="orte" autocomplete="off">
                         <button class="add-stock-button" type="button" data-new-place>Lagerort anlegen</button>
                     </div>
+                    ${window.kpSchonDa ? window.kpSchonDa('orte', orte, 'Lagerorte gibt es') : ''}
                     ${P.hatEigeneOrtReihenfolge() && orte.length > 1 ? `<p class="place-note">${knopf('Orte wieder alphabetisch sortieren', 'data-sort-abc')}</p>` : ''}
                     <p class="place-note" aria-live="polite">${P.esc(hinweis)}</p>`;
                 bereich.appendChild(neu);
@@ -1872,6 +1874,6 @@
     <script src="assets/scripts/nachkaufen.js?v=2"></script>
     <script src="assets/scripts/entnehmen.js?v=2"></script>
     <script src="assets/scripts/vorrat-suche.js?v=1"></script>
-    <script src="assets/scripts/vorrat-umraeumen.js?v=5"></script>
+    <script src="assets/scripts/vorrat-umraeumen.js?v=6"></script>
 </body>
 </html>
