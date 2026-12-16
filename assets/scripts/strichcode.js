@@ -135,6 +135,66 @@
         return P.getOrtFuer(name) || P.vorschlagOrt(name, cat || kategorie(name));
     }
 
+    /* Ort-Auswahl mit „+ Neuer Ort …“ am Ende */
+    const NEU_ORT = '__neu';
+    function ortAuswahl(attr, aktuell, label) {
+        const orte = P.getLagerorte();
+        if (aktuell && !orte.includes(aktuell)) orte.push(aktuell);
+        return `<select ${attr} aria-label="${esc(label)}">${orte.map(o => `<option value="${esc(o)}"${o === aktuell ? ' selected' : ''}>${esc(o)}</option>`).join('')}<option value="${NEU_ORT}">+ Neuer Ort …</option></select>`;
+    }
+
+    /* Wählt jemand „+ Neuer Ort …“, erscheint direkt darunter ein Feld zum Eintippen.
+       gewaehlt(select, ort) wird bei jeder Wahl aufgerufen (auch nach dem Anlegen). */
+    function ortWahlBeleben(box, sel, gewaehlt) {
+        box.addEventListener('change', e => {
+            const s = e.target.closest(sel);
+            if (!s) return;
+            if (s.value !== NEU_ORT) { s.dataset.vorher = s.value; gewaehlt(s, s.value); return; }
+            s.value = s.dataset.vorher || s.options[0].value;
+            neuerOrtFeld(s, gewaehlt);
+        });
+        box.querySelectorAll(sel).forEach(s => { s.dataset.vorher = s.value; });
+    }
+
+    function neuerOrtFeld(s, gewaehlt, vorher) {
+        const da = sheet.querySelector('.sc-neuort');
+        if (da) da.remove();
+        const id = 'scNeuOrt' + Date.now();
+        const f = document.createElement('div');
+        f.className = 'sc-neuort';
+        f.innerHTML = `<label for="${id}">Neuer Ort</label>
+            <input type="text" id="${id}" data-schon-da-feld="${id}" autocomplete="off" placeholder="z. B. Keller, Speisekammer" value="${esc(vorher || '')}">
+            ${window.kpSchonDa ? window.kpSchonDa(id, P.getLagerorte(), 'Orte gibt es') : ''}
+            <div class="sc-neuort-act"><button type="button" class="sec" data-nein>Abbrechen</button><button type="button" class="main" data-ja>Anlegen ✓</button></div>`;
+        (s.closest('.sc-ortzeile, .sc-wahl, .sc-field') || s).after(f);
+        const input = f.querySelector('input');
+        input.focus();
+        if (vorher) input.dispatchEvent(new Event('input', { bubbles: true }));
+        const ja = () => {
+            const name = input.value.trim();
+            if (!name) { input.focus(); return; }
+            /* Gibt es den Ort schon (andere Schreibweise)? Dann den nehmen. */
+            const gleich = P.getLagerorte().find(o => P.normalize(o) === P.normalize(name));
+            const ort = gleich || name;
+            if (!gleich) P.addLagerort(ort);
+            /* neuen Ort in allen Auswahlen anbieten */
+            sheet.querySelectorAll('select').forEach(x => {
+                const neu = x.querySelector(`option[value="${NEU_ORT}"]`);
+                if (!neu || [...x.options].some(o => o.value === ort)) return;
+                const o = document.createElement('option');
+                o.value = ort; o.textContent = ort;
+                x.insertBefore(o, neu);
+            });
+            s.value = ort;
+            s.dataset.vorher = ort;
+            f.remove();
+            gewaehlt(s, ort);
+        };
+        f.querySelector('[data-ja]').addEventListener('click', ja);
+        input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ja(); } });
+        f.querySelector('[data-nein]').addEventListener('click', () => f.remove());
+    }
+
     /* ---------- Open Food Facts ---------- */
 
     async function offHolen(code) {
@@ -378,6 +438,16 @@
 .sc-list.ueber .sc-wahl small{font-family:"Architects Daughter",cursive;font-size:.9rem;color:var(--orange-dark)}
 .sc-list.ueber select{width:100%;height:40px;font-size:.92rem;padding:4px 6px}
 .sc-leer{color:var(--muted,#555);font-size:.9rem;padding:8px 2px}
+.sc-list:not(.ueber) li{flex-wrap:wrap}
+.sc-ortzeile{flex:1 1 100%;display:flex;align-items:center;gap:8px;min-width:0}
+.sc-ortzeile small{font-family:"Architects Daughter",cursive;font-size:.95rem;color:var(--orange-dark);white-space:nowrap}
+.sc-sheet .sc-ortzeile select{flex:1;min-width:0;height:38px;font-size:.92rem;padding:4px 6px}
+.sc-neuort{flex:1 1 100%;margin:6px 0 2px;padding:10px 12px;border:2px dashed rgba(245,166,35,.6);border-radius:14px;background:#fffaf0}
+.sc-neuort label{display:block;font-family:"Architects Daughter",cursive;font-size:1.05rem;color:var(--orange-dark);margin-bottom:4px}
+.sc-neuort-act{display:flex;gap:8px;margin-top:8px}
+.sc-neuort-act button{flex:1;min-height:42px;border-radius:999px;font-family:"Architects Daughter",cursive;font-size:1.05rem;border:2px solid var(--orange);cursor:pointer;padding:2px 8px}
+.sc-neuort-act .main{background:var(--orange);color:#fff}
+.sc-neuort-act .sec{background:#fff;color:var(--orange-dark)}
 .sc-miss{background:#fffaf0;border:2px dashed rgba(245,166,35,.55);border-radius:14px;padding:8px 10px;margin-top:10px}
 .sc-miss p{text-align:left!important;margin:0!important}
 `;
@@ -510,7 +580,7 @@
     }
 
     /* Unbekannter Code: bei Open Food Facts nachsehen, dann Namen bestätigen lassen */
-    async function codeLernen(code, titel, fertig, abbrechen, korrigieren) {
+    async function codeLernen(code, titel, fertig, abbrechen, korrigieren, mitOrt) {
         zeigen(`<h3>Moment …</h3><p>Ich schaue nach, was das ist.</p>`);
         const off = await offHolen(code);
         let vorschlag = off ? namenVorschlag(off.name) : '';
@@ -521,26 +591,35 @@
             <div class="sc-field"><label for="scName">${off ? 'Heißt bei dir' : 'Was ist das?'}</label>
             <input type="text" id="scName" list="scNamen" autocomplete="off" value="${esc(vorschlag)}" placeholder="z. B. Bergkäse"></div>
             <div class="sc-field"><label for="scAbt">Abteilung</label>${abteilungsAuswahl('id="scAbt"', (off && off.cat) || kategorie(vorschlag || ''), 'Abteilung')}</div>
+            ${mitOrt ? `<div class="sc-field"><label for="scOrt">📍 Wohin?</label>${ortAuswahl('id="scOrt"', wohinVorschlag(vorschlag || '', (off && off.cat) || kategorie(vorschlag || '')), 'Wohin räumst du das?')}</div>` : ''}
             <datalist id="scNamen">${alleNamen().map(n => `<option value="${esc(n)}">`).join('')}</datalist>
             <p class="sc-note">Ich merke mir den Code. Beim nächsten Mal weiß ich es sofort.</p>
             <div class="sc-act"><button type="button" class="sec" data-ab>${esc(titel)}</button><button type="button" class="main" data-ok>Weiter →</button></div>`);
         const input = $('#scName');
         const abt = $('#scAbt');
-        let abtSelbst = false;
-        abt.addEventListener('change', () => { abtSelbst = true; });
-        /* Name geändert → Abteilung neu vorschlagen, solange sie nicht selbst gewählt wurde */
+        const ortSel = $('#scOrt');
+        let abtSelbst = false, ortSelbst = false;
+        const ortVorschlagen = () => {
+            if (ortSel && !ortSelbst) ortSel.value = wohinVorschlag(input.value.trim(), abt.value);
+            if (ortSel) ortSel.dataset.vorher = ortSel.value;
+        };
+        abt.addEventListener('change', () => { abtSelbst = true; ortVorschlagen(); });
+        if (ortSel) ortWahlBeleben(sheet, '#scOrt', () => { ortSelbst = true; });
+        /* Name geändert → Abteilung und Ort neu vorschlagen, solange sie nicht selbst gewählt wurden */
         input.addEventListener('change', () => {
-            if (abtSelbst) return;
-            const c = P.classify(input.value.trim());
-            if (off && off.cat) abt.value = off.cat;
-            else if (c && c.category) abt.value = c.category;
+            if (!abtSelbst) {
+                const c = P.classify(input.value.trim());
+                if (off && off.cat) abt.value = off.cat;
+                else if (c && c.category) abt.value = c.category;
+            }
+            ortVorschlagen();
         });
         const ok = () => {
             const name = input.value.trim();
             if (!name) { input.focus(); return; }
             const eintrag = { name, cat: abt.value, menge: off ? off.menge : null, off: off ? off.titel : '' };
             codeMerken(code, eintrag);
-            fertig(eintrag);
+            fertig(eintrag, ortSel && ortSelbst ? ortSel.value : null);
         };
         $('[data-ok]').addEventListener('click', ok);
         input.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
@@ -615,8 +694,10 @@
         if (!r.length) return '<div class="sc-leer">Noch nichts gescannt.</div>';
         return '<ul class="sc-list">' + r.map((x, i) => {
             const liste = offen.some(o => passtZu(x.name, o.name));
+            const ort = x.ort || wohinVorschlag(x.name, x.cat);
             return `<li><span class="nm">${esc(x.name)}${liste ? '<small>✓ stand auf der Einkaufsliste</small>' : ''}</span>
-                ${anzahlFeld(x, i)}</li>`;
+                ${anzahlFeld(x, i)}
+                <span class="sc-ortzeile"><small>📍 Wohin?</small>${ortAuswahl(`data-rort="${i}"`, ort, `Wohin mit ${x.name}?`)}</span></li>`;
         }).join('') + '</ul>';
     }
 
@@ -628,16 +709,43 @@
             <div data-liste>${rundeListe()}</div>
             <div class="sc-act"><button type="button" class="sec" data-tippen>Zahlen eintippen</button><button type="button" class="main" data-fertig>Fertig ✓</button></div>
             <div class="sc-act"><button type="button" class="sec" data-zu>Abbrechen</button></div>`);
+        const ortGewaehlt = (s, ort) => {
+            const r = runde();
+            const x = r[Number(s.dataset.rort)];
+            if (!x) return;
+            x.ort = ort;
+            rundeSpeichern(r);
+        };
         const neuZeichnen = () => {
+            /* ein offenes „Neuer Ort“-Feld beim Neuzeichnen nicht verlieren */
+            const offen = $('[data-liste] .sc-neuort');
+            let merk = null;
+            if (offen) {
+                const li = offen.closest('li');
+                const s = li && li.querySelector('[data-rort]');
+                const x = s && runde()[Number(s.dataset.rort)];
+                merk = x ? { key: x.code || x.name, wert: offen.querySelector('input').value } : null;
+            }
             $('[data-liste]').innerHTML = rundeListe();
             $('[data-summe]').textContent = summe();
+            $('[data-liste]').querySelectorAll('[data-rort]').forEach(s => { s.dataset.vorher = s.value; });
+            if (merk) {
+                const i = runde().findIndex(x => (x.code || x.name) === merk.key);
+                const s = i >= 0 && $(`[data-rort="${i}"]`);
+                if (s) neuerOrtFeld(s, ortGewaehlt, merk.wert);
+            }
         };
         anzahlSteuern($('[data-liste]'), neuZeichnen);
-        const hinzu = (code, eintrag) => {
+        ortWahlBeleben($('[data-liste]'), '[data-rort]', ortGewaehlt);
+        const hinzu = (code, eintrag, ort) => {
             const r = runde();
             const da = r.find(x => x.code === code) || r.find(x => P.normalize(x.name) === P.normalize(eintrag.name));
-            if (da) da.anzahl += 1;
-            else r.unshift({ code, name: eintrag.name, cat: abteilungFuer(eintrag), menge: eintrag.menge || null, anzahl: 1 });
+            if (da) { da.anzahl += 1; if (ort) da.ort = ort; }
+            else {
+                const neu = { code, name: eintrag.name, cat: abteilungFuer(eintrag), menge: eintrag.menge || null, anzahl: 1 };
+                if (ort) neu.ort = ort;
+                r.unshift(neu);
+            }
             rundeSpeichern(r);
         };
         const gefunden = (code, getippt) => {
@@ -651,8 +759,8 @@
                 return;
             }
             kamera.pause();
-            codeLernen(code, 'Überspringen', e => { hinzu(code, e); scanRunde(); }, () => scanRunde(),
-                getippt ? c => eintippen(gefunden, () => scanRunde(), c) : null);
+            codeLernen(code, 'Überspringen', (e, ort) => { hinzu(code, e, ort); scanRunde(); }, () => scanRunde(),
+                getippt ? c => eintippen(gefunden, () => scanRunde(), c) : null, true);
         };
         $('[data-tippen]').addEventListener('click', () => eintippen(gefunden, () => scanRunde()));
         $('[data-fertig]').addEventListener('click', () => { kamera.pause(); uebersicht(); });
@@ -662,17 +770,16 @@
 
     function uebersicht() {
         const r = runde();
-        const orte = P.getLagerorte();
         const ek = einkaufOffen();
         const rest = ek.offen.filter(o => !r.some(x => passtZu(x.name, o.name)));
         zeigen(`<h3>Alles <span>gescannt?</span></h3>
             ${r.length ? `<p>Hier ist dein Einkauf. Passt eine Abteilung oder ein Ort nicht, wähle einfach einen anderen.</p>
             <ul class="sc-list ueber">${r.map((x, i) => {
                 const cat = x.cat || kategorie(x.name);
-                const vor = wohinVorschlag(x.name, cat);
+                const vor = x.ort || wohinVorschlag(x.name, cat);
                 return `<li><span class="nm">${esc(x.name)}</span>${anzahlFeld(x, i)}
                     <span class="sc-wahl"><small>Abteilung</small>${abteilungsAuswahl(`data-abt="${i}"`, cat, `Abteilung für ${x.name}`)}</span>
-                    <span class="sc-wahl"><small>Wohin?</small><select data-ort="${i}" aria-label="Wohin mit ${esc(x.name)}?">${orte.map(o => `<option${o === vor ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></span></li>`;
+                    <span class="sc-wahl"><small>Wohin?</small>${ortAuswahl(`data-ort="${i}"`, vor, `Wohin mit ${x.name}?`)}</span></li>`;
             }).join('')}</ul>` : '<p>Du hast noch nichts gescannt.</p>'}
             ${rest.length && r.length ? `<div class="sc-miss"><p>Auf der Einkaufsliste steht noch: <b>${rest.map(o => esc(o.name)).join(', ')}</b>. Das bleibt dort stehen.</p></div>` : ''}
             <div class="sc-act"><button type="button" class="sec" data-weiter>Weiter scannen</button><button type="button" class="main" data-ein${r.length ? '' : ' disabled'}>Einräumen ✓</button></div>
@@ -688,17 +795,23 @@
                 if (f) f.value = x.anzahl;
             });
         });
+        if (liste) ortWahlBeleben(liste, '[data-ort]', (s, ort) => {
+            const i = Number(s.dataset.ort);
+            const neu = runde();
+            if (neu[i]) { neu[i].ort = ort; rundeSpeichern(neu); }
+            r[i].ort = ort;
+        });
         sheet.querySelectorAll('[data-abt]').forEach(s => s.addEventListener('change', () => {
             const i = s.dataset.abt;
             const ort = sheet.querySelector(`[data-ort="${i}"]`);
-            if (ort && !P.getOrtFuer(r[i].name)) ort.value = P.vorschlagOrt(r[i].name, s.value);
+            if (ort && !r[i].ort && !P.getOrtFuer(r[i].name)) { ort.value = P.vorschlagOrt(r[i].name, s.value); ort.dataset.vorher = ort.value; }
         }));
         const verwerfen = $('[data-verwerfen]');
         if (verwerfen) verwerfen.addEventListener('click', () => { rundeSpeichern([]); schliessen(); });
         const ein = $('[data-ein]');
         if (ein && r.length) ein.addEventListener('click', () => {
             const ziele = {};
-            sheet.querySelectorAll('[data-ort]').forEach(s => { ziele[s.dataset.ort] = s.value; });
+            sheet.querySelectorAll('[data-ort]').forEach(s => { if (s.value !== NEU_ORT) ziele[s.dataset.ort] = s.value; });
             sheet.querySelectorAll('[data-abt]').forEach(s => { r[Number(s.dataset.abt)].cat = s.value; });
             /* gewählte Abteilung pro Strichcode merken */
             const c = codes();

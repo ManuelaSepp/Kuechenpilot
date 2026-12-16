@@ -60,7 +60,7 @@
             kopf: 'Haken heißt: ist da. Mit 🔍 findest du schnell, wo etwas steht. Mit „+ Ergänzen“ trägst du direkt an einem Ort etwas nach, mit „Wohin?“ räumst du um, mit „↔ Mehrere umräumen / einsortieren“ gleich mehrere auf einmal, auch in eigene Abteilungen. Mit „− Genommen“ neben der Menge ziehst du ab, was du rausgenommen hast. Mit 📷 „Einräumen“ und „Verbraucht“ scannst du Strichcodes, statt zu tippen.',
             anker: 'vorrat',
             extra: [
-                { such: '.sc-sheet h3', text: '📷 Einräumen', anker: 'strichcode', tipp: 'Scanne alles nacheinander. Zweimal dasselbe heißt 2×, mit − nimmst du eins weg. Was auf der Einkaufsliste stand, wird abgehakt. Zum Schluss „Fertig“.' },
+                { such: '.sc-sheet h3', text: '📷 Einräumen', anker: 'strichcode', tipp: 'Scanne alles nacheinander. Zweimal dasselbe heißt 2×, mit − nimmst du eins weg. Bei „📍 Wohin?“ wählst du gleich den Ort, ganz unten in der Auswahl kannst du einen neuen Ort eintippen. Was auf der Einkaufsliste stand, wird abgehakt. Zum Schluss „Fertig“.' },
                 { such: '.sc-sheet h3', text: 'Gefunden! 🎉', anker: 'strichcode', tipp: 'Nimm den Namen, unter dem es bei dir im Vorrat steht (z. B. „Spaghetti“ statt der Marke). Die App merkt sich Name und Abteilung für diesen Strichcode.' },
                 { such: '.sc-sheet h3', text: 'Den kenne ich noch nicht', anker: 'strichcode', tipp: 'Den Strichcode gibt es in der freien Datenbank noch nicht. Tipp einmal den Namen ein, ab dann erkennt ihn die App sofort.' },
                 { such: '.sc-sheet h3', text: 'Alles gescannt?', anker: 'strichcode', tipp: 'Prüf kurz Abteilung und Ort. Gestimmt? Dann „Einräumen“, und alles ist auf einmal im Vorrat.' },
