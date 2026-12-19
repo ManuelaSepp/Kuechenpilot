@@ -48,7 +48,7 @@
             ]
         },
         'rezept-bearbeiten.html': {
-            kopf: 'Trag Zutaten und Schritte ein. Rezept auf einer Webseite gefunden? Text dort kopieren und bei „Rezepttext einfügen“ hineinkleben, die App sortiert ihn selbst.',
+            kopf: 'Wähl oben, wie du anfangen willst. Kochbuch? Bei „Einfügen oder fotografieren“ ein Foto machen, die App liest den Text und füllt alles aus. Rezept aus Cookidoo? Zutaten einfügen und bei der Zubereitung „Kochen mache ich in Cookidoo“ anhaken.',
             anker: 'eigene-rezepte'
         },
         'einkauf.html': {
