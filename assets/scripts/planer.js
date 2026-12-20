@@ -815,6 +815,176 @@
         }) || null;
     }
 
+
+    /* ---------- Packungsgrößen und Löffel ---------- */
+
+    /*
+     * Standard-Packungsgrößen (mit Manuela abgestimmt, 20.12.2026). Ein Haken im Vorrat ohne Menge zählt als
+     * 1 Packung dieser Größe. Eigene Größen (kuechenpilotPackungen) und Größen vom Strichcode gehen vor.
+     * Fleisch und Fisch haben bewusst keine Standardgröße (Theke/Metzger, jedes Mal anders).
+     * [Suchmuster auf normalisiertem Namen, Menge, Einheit (g/ml/Stück), Art der Packung]
+     */
+    const PACKUNGEN = [
+        [/margarine/, 500, 'g', 'Becher'],
+        [/erdnussbutter|erdnusscreme/, 350, 'g', 'Glas'],
+        [/nussaufstrich|nusscreme|nutella/, 400, 'g', 'Glas'],
+        [/buttermilch/, 500, 'ml', 'Becher'],
+        [/kraeuterbutter|butterschmalz/, 0],
+        [/butter/, 250, 'g', 'Packung'],
+        [/(mandel|hafer|soja|reis|pflanzen)(drink|milch)/, 1000, 'ml', 'Packung'],
+        [/kokosmilch/, 400, 'ml', 'Dose'],
+        [/kondensmilch/, 340, 'g', 'Dose'],
+        [/milchreis/, 500, 'g', 'Packung'],
+        [/milch/, 1000, 'ml', 'Flasche'],
+        [/saure sahne/, 200, 'g', 'Becher'],
+        [/kochcreme|kochsahne|cremefine/, 200, 'ml', 'Becher'],
+        [/sahne/, 200, 'ml', 'Becher'],
+        [/schmand/, 200, 'g', 'Becher'],
+        [/creme fraiche/, 200, 'g', 'Becher'],
+        [/frischkaese/, 200, 'g', 'Packung'],
+        [/skyr|joghurt|quark/, 500, 'g', 'Becher'],
+        [/reibekaese|geriebene[rn]? kaese|kaese gerieben/, 200, 'g', 'Beutel'],
+        [/parmesan|grana padano|pecorino/, 100, 'g', 'Packung'],
+        [/feta|hirtenkaese/, 200, 'g', 'Packung'],
+        [/mozzarella/, 125, 'g', 'Packung'],
+        [/^eier$|^ei$|\beier\b/, 10, 'Stück', 'Packung'],
+        [/toast/, 500, 'g', 'Packung'],
+        [/knaeckebrot/, 250, 'g', 'Packung'],
+        [/wraps|tortilla/, 6, 'Stück', 'Packung'],
+        [/paniermehl|panko|semmelbroesel/, 400, 'g', 'Packung'],
+        [/mehl/, 1000, 'g', 'Packung'],
+        [/vanillezucker/, 8, 'g', 'Päckchen'],
+        [/puderzucker/, 250, 'g', 'Packung'],
+        [/brauner zucker|rohrzucker/, 500, 'g', 'Packung'],
+        [/zucker/, 1000, 'g', 'Packung'],
+        [/staerke/, 400, 'g', 'Packung'],
+        [/backkakao|kakaopulver/, 250, 'g', 'Packung'],
+        [/kakao/, 500, 'g', 'Packung'],
+        [/backpulver/, 15, 'g', 'Päckchen'],
+        [/hefe/, 7, 'g', 'Päckchen'],
+        [/natron/, 5, 'g', 'Päckchen'],
+        [/mandeln|haselnuesse|haselnusskerne|walnuesse|walnusskerne|cashew/, 200, 'g', 'Packung'],
+        [/olivenoel/, 750, 'ml', 'Flasche'],
+        [/sesamoel/, 250, 'ml', 'Flasche'],
+        [/zitronenoel/, 0],
+        [/oel\b/, 1000, 'ml', 'Flasche'],
+        [/balsamico/, 500, 'ml', 'Flasche'],
+        [/essig/, 750, 'ml', 'Flasche'],
+        [/spaghetti|penne|nudeln|fusilli|rigatoni|farfalle|makkaroni|maccheroni|tagliatelle|lasagne/, 500, 'g', 'Packung'],
+        [/reis\b|reis$|basmati|jasmin/, 1000, 'g', 'Packung'],
+        [/couscous|bulgur|quinoa|linsen/, 500, 'g', 'Packung'],
+        [/passierte tomaten/, 500, 'g', 'Packung'],
+        [/gehackte tomaten|stueckige tomaten|dosentomaten/, 400, 'g', 'Dose'],
+        [/tomatenmark/, 200, 'g', 'Tube'],
+        [/kichererbsen|kidneybohnen|weisse bohnen/, 400, 'g', 'Dose'],
+        [/^mais$/, 340, 'g', 'Dose'],
+        [/thunfisch/, 185, 'g', 'Dose'],
+        [/bruehe|bouillon/, 250, 'g', 'Glas'],
+        [/soja ?sauce|soja ?sosse/, 250, 'ml', 'Flasche'],
+        [/senf\b|senf$/, 200, 'ml', 'Tube'],
+        [/ketchup|mayonnaise|mayo\b/, 500, 'ml', 'Flasche'],
+        [/muesli|granola/, 500, 'g', 'Packung'],
+        [/cornflakes/, 375, 'g', 'Packung'],
+        [/haferflocken/, 500, 'g', 'Packung'],
+        [/zwieback/, 225, 'g', 'Packung'],
+        [/honig/, 500, 'g', 'Glas'],
+        [/marmelade|konfituere/, 450, 'g', 'Glas'],
+        [/ahornsirup/, 250, 'ml', 'Flasche'],
+        [/rosinen/, 200, 'g', 'Packung'],
+        [/kaffeebohnen/, 1000, 'g', 'Packung'],
+        [/kaffee/, 500, 'g', 'Packung'],
+        [/\btee\b|tee$/, 20, 'Stück', 'Packung'],
+        [/salz/, 500, 'g', 'Packung'],
+        [/paprikapulver/, 100, 'g', 'Packung'],
+        [/pfeffer|curry|zimt|kurkuma|kuemmel|muskat|chili|cayenne|ingwerpulver|garam masala|piment|nelken|kardamom|koriander/, 50, 'g', 'Packung'],
+        [/tiefgekuehlt|^kraeuter$/, 50, 'g', 'Packung'],
+        [/oregano|thymian|basilikum|rosmarin|majoran|kraeuter der provence|italienische kraeuter/, 20, 'g', 'Packung'],
+        [/erbsen|spinat|brokkoli/, 450, 'g', 'Beutel'],
+        [/gemuesemischung/, 750, 'g', 'Beutel'],
+        [/beeren/, 500, 'g', 'Beutel'],
+        [/pommes/, 1000, 'g', 'Beutel'],
+        [/fischfilet/, 400, 'g', 'Packung'],
+        [/kartoffeln/, 2000, 'g', 'Netz'],
+        [/karotten|moehren/, 1000, 'g', 'Beutel']
+    ];
+
+    const PACK_KEY = 'kuechenpilotPackungen';
+    /* Einheiten, die eine Packung zählen (und keine Menge in g/ml sind) */
+    const BEHAELTER = ['Packung', 'Packungen', 'Päckchen', 'Pck.', 'Pck', 'Becher', 'Dose', 'Dosen', 'Glas', 'Gläser',
+        'Flasche', 'Flaschen', 'Tube', 'Tuben', 'Beutel', 'Netz'];
+    function istBehaelter(unit) { return BEHAELTER.includes(String(unit || '').trim()); }
+
+    function standardPackung(name) {
+        const keys = [normalize(name)];
+        const cls = classify(cleanName(name));
+        if (cls && normalize(cls.name) !== keys[0]) keys.push(normalize(cls.name));
+        for (const key of keys) {
+            for (const [re, amount, unit, art] of PACKUNGEN) {
+                if (re.test(key)) return amount ? { amount, unit, art } : null;
+            }
+        }
+        return null;
+    }
+
+    /* Wie groß ist eine Packung davon? Eigene Angabe → Strichcode → Standard. { amount, unit, art, quelle } oder null */
+    function packungsGroesse(name) {
+        if (!name) return null;
+        const std = standardPackung(name);
+        const art = std ? std.art : 'Packung';
+        const eigen = (readJson(PACK_KEY, {}) || {})[name];
+        if (eigen && Number(eigen.amount) > 0) return { amount: Number(eigen.amount), unit: eigen.unit || 'g', art, quelle: 'eigen' };
+        const codes = readJson('kuechenpilotStrichcodes', {}) || {};
+        const gescannt = Object.values(codes).find(e => e && e.name === name && e.menge && e.menge.amount > 0);
+        if (gescannt) return { amount: gescannt.menge.amount, unit: gescannt.menge.unit, art, quelle: 'strichcode' };
+        return std ? Object.assign({ quelle: 'standard' }, std) : null;
+    }
+
+    function setPackungsGroesse(name, groesse) {
+        const all = readJson(PACK_KEY, {}) || {};
+        if (groesse && Number(groesse.amount) > 0) all[name] = { amount: Number(groesse.amount), unit: groesse.unit || 'g' };
+        else delete all[name];
+        writeJson(PACK_KEY, all);
+    }
+
+    /*
+     * Durchschnittliche Löffel-Mengen (gelten für alle Rezepte, auch eigene). Prisen werden nicht abgezogen.
+     * [Suchmuster, Gramm/ml pro TL, pro EL, Einheit] – null = gar nicht abziehen. Reihenfolge ist wichtig.
+     */
+    const LOEFFEL = [
+        [/abrieb|schale/, null],
+        [/frischkaese|joghurt|skyr|quark|schmand|creme fraiche|saure sahne|mascarpone|ricotta/, 5, 15, 'g'],
+        [/paste|pesto|honig|sirup|dicksaft|marmelade|konfituere|senf(?!koern|saat)|tomatenmark|ketchup|mayo|nussmus|mandelmus|erdnussbutter|erdnusscreme|meerrettich|tahin|hoisin|sambal|harissa/, 7, 20, 'g'],
+        [/backpulver|natron/, 4, 12, 'g'],
+        [/hefe/, 3, 9, 'g'],
+        [/kakao|instant|kaffeepulver|espressopulver/, 3, 8, 'g'],
+        [/bruehe|bouillon|sossenbinder|sossenpulver|bratensauce|bratensosse/, 3, 9, 'g'],
+        [/paniermehl|panko|semmelbroesel|haferflocken|kokosraspel|kokosflocken/, 2, 6, 'g'],
+        [/zucker/, 4, 12, 'g'],
+        [/mehl|staerke|griess/, 3, 10, 'g'],
+        [/pfeffer|paprika|curry|zimt|kurkuma|kuemmel|muskat|chili|cayenne|ingwerpulver|garam|masala|koriander|piment|nelke|kardamom|fenchel|senfkoern|senfsaat|anis|sumach|gewuerz/, 2, 6, 'g'],
+        [/oregano|majoran|thymian|basilikum|rosmarin|dill|petersilie|schnittlauch|kraeuter|minze|salbei|estragon|bohnenkraut|liebstoeckel/, 1, 3, 'g'],
+        [/sesam|leinsamen|chia|kerne|nuesse|nuss|mandel|pinien/, 3, 9, 'g'],
+        [/rosinen|cranberries|getrocknete|datteln/, 4, 12, 'g'],
+        [/reis|linsen|couscous|quinoa|bulgur/, 5, 15, 'g'],
+        [/parmesan|pecorino|kaese/, 2, 6, 'g'],
+        [/butter|margarine|schmalz|ghee/, 5, 15, 'g'],
+        [/salz/, 5, 15, 'g'],
+        [/oel\b|oel$|essig|sauce|sosse|saft|wein|wasser|milch|drink|sahne|rum\b|likoer|worcester|limette|zitrone/, 5, 15, 'ml'],
+        [/kapern|oliven|gurke/, 4, 12, 'g'],
+        [/./, 5, 15, 'g']
+    ];
+
+    /* 1 TL / 1 EL von dieser Zutat in g oder ml, sonst null (Prise, Messerspitze, Abrieb) */
+    function loeffelMenge(name, einheit) {
+        const u = String(einheit || '').trim().toUpperCase();
+        if (u !== 'TL' && u !== 'EL') return null;
+        const key = normalize(stripParens(name));
+        for (const [re, tl, el, unit] of LOEFFEL) {
+            if (re.test(key)) return tl === null ? null : { amount: u === 'EL' ? el : tl, unit };
+        }
+        return null;
+    }
+
     /* ---------- Vorrat ändern: Einkauf einräumen, Gekochtes abziehen ---------- */
 
     /* Menge aus Grundeinheit (g/ml/Stück …) in die Einheit des Vorrats-Eintrags umrechnen. */
@@ -883,7 +1053,19 @@
             const found = findStock(item, stock);
             if (found) {
                 const d = details[found.index];
-                const add = a ? fromBase(a.amount, a.unit, d.unit) : null;
+                let add = a ? fromBase(a.amount, a.unit, d.unit) : null;
+                const size = packungsGroesse(d.name);
+                if (add === null && a && size) {
+                    const leer = !String(d.amount || '').trim();
+                    if (leer || istBehaelter(d.unit) || (d.unit === 'Stück' && size.unit !== 'Stück')) {
+                        const t = fromBase(a.amount, a.unit, size.unit);
+                        if (t !== null) {
+                            /* Haken ohne Menge = 1 Packung, dazu kommt das Gekaufte in Packungen */
+                            if (leer) { d.amount = '1'; d.unit = size.art; found.amount = 1; }
+                            add = t / size.amount;
+                        }
+                    }
+                }
                 if (add !== null && found.amount !== null) {
                     d.amount = stockNumber(found.amount + add);
                     changes.push({ name: d.name, text: `jetzt ${d.amount} ${d.unit}` });
@@ -905,8 +1087,10 @@
 
     /*
      * Ein Rezept wurde gekocht: Mengen aus dem Vorrat abziehen.
-     * Nur Einträge mit bekannter Menge und passender Einheit werden verringert.
-     * Rückgabe: [{ name, text }]
+     * - TL/EL werden mit Durchschnittswerten in g/ml umgerechnet (Prisen nicht).
+     * - Ein Haken ohne Menge zählt als 1 Packung in Standardgröße (Butter = 250 g usw.).
+     * - Steht der Vorrat in Packungen, Bechern, Dosen …, wird über die Packungsgröße gerechnet.
+     * Rückgabe: [{ name, text }] und Einträge { name, ohne: true } für Sachen, die ohne Menge im Vorrat stehen.
      */
     function removeFromStock(recipe, factor) {
         const details = getStockDetails();
@@ -914,21 +1098,45 @@
         const copy = details.map(d => Object.assign({}, d));
         const changes = [];
         const used = new Map();
+        const ohne = new Set();
         (recipe.zutaten || []).forEach(zutat => {
             const amount = parseNumber(zutat.menge);
             const pieces = splitList(zutat);
             if (amount === null || pieces.length !== 1) return;
             const cls = classify(pieces[0]);
             if (!cls) return;
-            const base = toBase(amount * (factor || 1), zutat.einheit);
             const found = findStock({ name: cls.name, group: cls.group, category: cls.category }, getStock(copy));
-            if (!found || found.amount === null) return;
+            if (!found) return;
+            const d = copy[found.index];
             /* „2 Knoblauchzehen“ sind nicht 2 Knollen */
-            if (/zehe/i.test(zutat.name || '') && !/zehe/i.test(copy[found.index].unit || '')) return;
-            const take = fromBase(base.amount, base.unit, copy[found.index].unit);
+            if (/zehe/i.test(zutat.name || '') && !/zehe/i.test(d.unit || '')) return;
+
+            const menge = amount * (factor || 1);
+            const loeffel = /^(TL|EL)$/i.test(String(zutat.einheit || '').trim()) ? loeffelMenge(zutat.name || pieces[0], zutat.einheit) : null;
+            if (/^(TL|EL)$/i.test(String(zutat.einheit || '').trim()) && !loeffel) return;
+            const need = loeffel ? { amount: menge * loeffel.amount, unit: loeffel.unit } : toBase(menge, zutat.einheit);
+            if (['Prise', 'Prisen', 'Msp.'].includes(need.unit)) return;
+
+            const size = packungsGroesse(d.name);
+            if (parseNumber(d.amount) === null) {
+                if (!size) { ohne.add(d.name); return; }
+                /* nur Haken: 1 Packung in Standardgröße */
+                d.amount = '1';
+                d.unit = size.art;
+            }
+            let take = fromBase(need.amount, need.unit, d.unit);
+            if (take === null && size) {
+                const zaehlt = istBehaelter(d.unit) || (d.unit === 'Stück' && size.unit !== 'Stück');
+                if (zaehlt) {
+                    const t = fromBase(need.amount, need.unit, size.unit);
+                    if (t !== null) take = t / size.amount;
+                } else if (istBehaelter(need.unit)) {
+                    /* Rezept sagt „1 Becher“, Vorrat steht in ml */
+                    take = fromBase(need.amount * size.amount, size.unit, d.unit);
+                }
+            }
             if (take === null) return;
-            const key = found.index;
-            used.set(key, (used.get(key) || 0) + take);
+            used.set(found.index, (used.get(found.index) || 0) + take);
         });
         const remove = [];
         used.forEach((take, index) => {
@@ -937,11 +1145,21 @@
             if (left <= 0.0001 && d.custom) {
                 remove.push(index);
                 changes.push({ name: d.name, text: 'aufgebraucht' });
+                return;
+            }
+            const size = packungsGroesse(d.name);
+            const zaehlt = size && (istBehaelter(d.unit) || (d.unit === 'Stück' && size.unit !== 'Stück'));
+            if (zaehlt && left > 0.0001 && Math.abs(left - Math.round(left)) > 0.01) {
+                /* angebrochene Packung: Rest in g/ml (oder Stück) weiterführen */
+                const rest = size.unit === 'Stück' ? { amount: stockNumber(Math.round(left * size.amount * 100) / 100), unit: 'Stück' } : storeAmount({ amount: Math.round(left * size.amount * 100) / 100, unit: size.unit });
+                d.amount = rest.amount;
+                d.unit = rest.unit;
             } else {
                 d.amount = stockNumber(left);
-                changes.push({ name: d.name, text: `noch ${d.amount} ${d.unit}` });
             }
+            changes.push({ name: d.name, text: `noch ${d.amount} ${d.unit}` });
         });
+        ohne.forEach(name => changes.push({ name, ohne: true, text: 'ohne Menge im Vorrat' }));
         const kept = copy.filter((d, i) => !remove.includes(i));
         saveStockDetails(kept);
         return changes;
@@ -1227,7 +1445,7 @@
         getPlan, savePlan, planArt, defaultMenge, factorFor, mengeLabel, weekEntries,
         SHAKE, getShakeTage, shakePersonen, setShakePersonen, nextDayKey, prevDayKey, resteFuer, wirksamAmTag,
         parseNumber, classify, splitList, getStock, findStock,
-        getStockDetails, saveStockDetails, addToStock, removeFromStock, markCooked, snapshot, restore, stockCoverage,
+        getStockDetails, saveStockDetails, addToStock, removeFromStock, packungsGroesse, setPackungsGroesse, standardPackung, loeffelMenge, istBehaelter, markCooked, snapshot, restore, stockCoverage,
         recordPurchase, rhythmOf, dueReminders, snoozeReminder,
         buildShoppingList, formatAmount, formatAmounts,
         getShopState, saveShopState

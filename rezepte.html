@@ -976,7 +976,7 @@
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
     <script src="assets/scripts/ersatz.js?v=4"></script>
     <script src="assets/scripts/airfryer.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=18"></script>
+    <script src="assets/scripts/planer.js?v=19"></script>
     <script>
         const DATA = window.KP_REZEPTE || { rezepte: [] };
         const RECIPES = DATA.rezepte;
@@ -1408,16 +1408,22 @@
             const r = current.recipe;
             const f = KPPortionen.basis(r).anzahl ? KPPortionen.faktor(r, wirksameAnzahl(r, current.anzahl)) : 1;
             cookedUndo = P.snapshot();
-            const changes = P.removeFromStock(r, f);
+            const alle = P.removeFromStock(r, f);
+            const changes = alle.filter(c => !c.ohne);
+            const ohne = alle.filter(c => c.ohne).map(c => c.name);
             const day = P.markCooked(r.id);
             const hasStock = !!P.getStockDetails();
             const lines = changes.map(c => `<span class="cooked-line">${esc(c.name)} – ${esc(c.text)}</span>`).join('');
+            const ohneText = ohne.length
+                ? `<p class="cooked-ohne">Ohne Menge im Vorrat, da konnte ich nichts abziehen: ${ohne.map(esc).join(', ')}. Trag dort eine Menge ein, dann klappt es beim nächsten Mal.</p>`
+                : '';
             box.innerHTML = `
                 <div class="cooked-result">
                     <strong>Guten Appetit! 😋</strong>
                     ${changes.length
                         ? `<p>Aus dem Vorrat abgezogen:</p><div class="cooked-lines">${lines}</div>`
-                        : `<p>${hasStock ? 'Für dieses Rezept stand nichts mit Menge im Vorrat – da gab es nichts abzuziehen.' : 'Du hast noch keinen Vorrat gespeichert.'}</p>`}
+                        : (ohne.length ? '' : `<p>${hasStock ? 'Von diesem Rezept stand nichts im Vorrat – da gab es nichts abzuziehen.' : 'Du hast noch keinen Vorrat gespeichert.'}</p>`)}
+                    ${ohneText}
                     ${day ? '<p>Im Wochenkorb als gekocht markiert.</p>' : ''}
                     <button class="link-button" type="button" id="cookedUndo">Rückgängig</button>
                 </div>`;
