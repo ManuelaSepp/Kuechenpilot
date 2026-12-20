@@ -73,14 +73,42 @@
         return [...set].sort((a, b) => a.localeCompare(b, 'de'));
     }
 
-    /* Bester Name aus dem Vorrat für einen Produktnamen von Open Food Facts */
+    /* Bester Name aus dem Vorrat für einen Produktnamen von Open Food Facts.
+       Genauere Treffer gewinnen: „Erdnuss Creme“ → Erdnussbutter, nicht Butter.
+       Ist ein kurzer Treffer unsicher (z. B. „Butter“ neben „Erdnuss“), bleibt der Originalname. */
+    const AUFSTRICH = ['creme', 'butter', 'mus', 'aufstrich'];
+    /* Wörter, die aus einem einzelnen Treffer etwas anderes machen (Soja-Joghurt ist kein Joghurt) */
+    const STOERWOERTER = new Set(('erdnuss erdnuesse erdnusscreme nuss nuesse haselnuss haselnuesse mandel mandeln cashew pistazie kokos kakao schoko '
+        + 'schokolade nougat sesam soja hafer dinkel reis mandeldrink pflanzlich vegan vegane veganer veganes kraeuter knoblauch '
+        + 'keks kekse cookies gebaeck waffel waffeln riegel chips eis creme aufstrich '
+        + 'peanut peanuts almond almonds nut nuts hazelnut cashew coconut cocoa chocolate oat soy spread cream').split(' '));
+    const woerter = t => P.normalize(t).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
     function namenVorschlag(produkt) {
-        const p = P.normalize(produkt || '');
-        if (!p) return '';
-        let best = '';
+        const w = woerter(produkt);
+        if (!w.length) return '';
+        const text = ' ' + w.join(' ') + ' ';
+        /* zusammengesetzte Wörter: „erdnuss creme“ → erdnusscreme, erdnussbutter, erdnussmus … */
+        const zusammen = new Set();
+        const mitAufstrich = (x, auchSelbst) => {
+            if (auchSelbst) zusammen.add(x);
+            const a = AUFSTRICH.find(e => x.length > e.length + 2 && x.endsWith(e));
+            if (a) AUFSTRICH.forEach(e => zusammen.add(x.slice(0, -a.length) + e));
+        };
+        /* ein Wort allein zählt nur mit anderer Endung (sonst wäre „Soja Joghurt“ wieder „Joghurt“) */
+        w.forEach((x, i) => { mitAufstrich(x, false); if (w[i + 1]) mitAufstrich(x + w[i + 1], true); });
+        let best = '', bestWert = 0;
         alleNamen().forEach(n => {
-            const k = P.normalize(n);
-            if (k.length > 2 && new RegExp(`(^|\\s)${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`).test(p) && k.length > P.normalize(best).length) best = n;
+            const k = woerter(n);
+            const kz = k.join('');
+            if (kz.length < 3) return;
+            let wert = 0;
+            if (text.includes(' ' + k.join(' ') + ' ')) {
+                /* ein einzelnes Wort ist unsicher, wenn ein Störwort danebensteht */
+                const unsicher = k.length === 1 && w.some(x => STOERWOERTER.has(x) && !k[0].includes(x));
+                if (!unsicher) wert = kz.length + (k.length > 1 ? 5 : 0);
+            }
+            if (!wert && k.length === 1 && zusammen.has(kz) && kz.length > 6) wert = kz.length + 5;
+            if (wert > bestWert) { best = n; bestWert = wert; }
         });
         return best || produkt;
     }
