@@ -712,7 +712,7 @@
 
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/foto-text.js?v=1"></script>
+    <script src="assets/scripts/foto-text.js?v=3"></script>
     <script>
         const ER = window.KPEigeneRezepte;
         const RECIPES = (window.KP_REZEPTE && window.KP_REZEPTE.rezepte) || [];
@@ -822,19 +822,40 @@
         const ABSCHNITT_ZUTATEN = /^\s*(zutaten|du brauchst|du benötigst|das brauchst du)\b[^.]{0,30}:?\s*$/i;
         const ABSCHNITT_ZUBEREITUNG = /^\s*(zubereitung|zubereiten|anleitung|so geht'?s|so wird's|schritte|so wird'?s gemacht)\b[^.]{0,25}:?\s*$/i;
         /* Sieht eine Zeile wie eine Zutat aus? Menge vorne oder kurz und ohne Satzende. */
+        const ABSCHNITT_TIPP = /^\s*(tipps?|hinweis|unser tipp|mein tipp)\s*:?\s*$/i;
+        const ABSCHNITT_ZUBEHOER = /^\s*(nützliches zubehör|zubehör|das brauchst du dazu|küchengeräte)\s*:?\s*$/i;
         const MENGE_VORNE = /^(ca\.\s*)?[\d½¼¾⅓⅔]/;
         const istZutat = line => MENGE_VORNE.test(line) || (line.split(/\s+/).length <= 4 && !/[.!?]$/.test(line));
+
+        /* „FINGERNUDELN“ → „Fingernudeln“, „KARTOFFELSUPPE MIT LAUCH“ → „Kartoffelsuppe mit Lauch“ */
+        const KLEIN = new Set(['mit', 'und', 'oder', 'an', 'auf', 'aus', 'im', 'in', 'vom', 'von', 'zum', 'zur', 'der', 'die', 'das', 'dem', 'den', 'nach', 'art', 'für']);
+        function schoenerTitel(t) {
+            if (!t || /\p{Ll}/u.test(t)) return t;
+            return t.toLowerCase().split(/(\s+)/).map((w, i) => (i > 0 && KLEIN.has(w)) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join('');
+        }
 
         function importText(text) {
             const lines = text.split(/\r?\n/).map(l => l.trim());
             let teil = 'kopf';
-            const kopf = [], zutaten = [], schritte = [];
+            const kopf = [], zutaten = [], schritte = [], tipps = [];
             lines.forEach(line => {
                 if (!line) return;
                 if (ABSCHNITT_ZUTATEN.test(line)) { teil = 'zutaten'; return; }
                 if (ABSCHNITT_ZUBEREITUNG.test(line)) { teil = 'schritte'; return; }
+                if (ABSCHNITT_TIPP.test(line)) { teil = 'tipps'; return; }
+                if (ABSCHNITT_ZUBEHOER.test(line)) { teil = 'zubehoer'; return; }
                 if (teil === 'kopf') kopf.push(line);
-                else if (teil === 'zutaten') zutaten.push(line);
+                else if (teil === 'zutaten') {
+                    /* Umbrochene Zutat (Foto): „500 g Kartoffeln, / mehligkochend (vom / Vortag)“ */
+                    const vorher = zutaten[zutaten.length - 1];
+                    const offen = vorher && (vorher.split('(').length > vorher.split(')').length || /[,(]$/.test(vorher));
+                    if (vorher && !MENGE_VORNE.test(line) && (offen || /^(zum|zur|für|und|oder|in|nach|vom|von|aus|ca\.)\s/i.test(line) || /^\p{Ll}/u.test(line))) {
+                        const weiter = /^(zum|zur|für|und|oder|in|nach|vom|von|aus)\s/i.test(line) ? line.charAt(0).toLowerCase() + line.slice(1) : line;
+                        zutaten[zutaten.length - 1] = `${vorher} ${weiter}`;
+                    } else zutaten.push(line);
+                }
+                else if (teil === 'tipps') tipps.push(line);
+                else if (teil === 'zubehoer') tipps.push(`Zubehör: ${line}`);
                 else schritte.push(line);
             });
             /* Keine Überschriften gefunden (z. B. Foto): Mengen-Zeilen sind Zutaten, ganze Sätze sind Schritte. */
@@ -851,7 +872,10 @@
             const ganzeSchritte = [];
             schritte.forEach(line => {
                 const vorher = ganzeSchritte[ganzeSchritte.length - 1];
-                if (vorher && !/[.!?:)]$/.test(vorher) && !/^(\d+[.)]|[-•*])\s/.test(line)) ganzeSchritte[ganzeSchritte.length - 1] = `${vorher} ${line}`;
+                /* Neuer Schritt: „2.“ / „2)“ / Aufzählungszeichen, oder „2 Zwiebel …“ wenn 2 die nächste Schrittnummer ist. */
+                const nr = line.match(/^(\d{1,2})\s+\p{Lu}/u);
+                const neu = /^(\d+[.)]|[-•*])\s/.test(line) || (nr && Number(nr[1]) === ganzeSchritte.length + 1);
+                if (vorher && !/[.!?:)]$/.test(vorher) && !neu) ganzeSchritte[ganzeSchritte.length - 1] = `${vorher} ${line}`;
                 else ganzeSchritte.push(line);
             });
             schritte.length = 0;
@@ -861,12 +885,18 @@
             const zeit = alles.match(/(\d+)\s*(?:min|minuten)\b/i);
             const kcal = alles.match(/(\d+)\s*kcal/i);
             return {
-                titel: kopf.find(l => !/[.!?]$/.test(l) && /\p{L}{3}/u.test(l)) || kopf[0] || '',
+                titel: schoenerTitel(kopf.find(l => !/[.!?]$/.test(l) && /\p{L}{3}/u.test(l)) || kopf[0] || ''),
                 zutaten: zutaten.join('\n'),
                 schritte: schritte.join('\n'),
                 portionen: portionen ? Number(portionen[1]) : null,
                 zeitMin: zeit ? Number(zeit[1]) : null,
                 kcal: kcal ? Number(kcal[1]) : null,
+                tipps: tipps.reduce((liste, line) => {
+                    const vorher = liste[liste.length - 1];
+                    if (vorher && !/[.!?:]$/.test(vorher) && !/^Zubehör:/.test(line) && !/^Zubehör:/.test(vorher)) liste[liste.length - 1] = `${vorher} ${line}`;
+                    else liste.push(line);
+                    return liste;
+                }, []).join('\n'),
                 gefunden: { zutaten: zutaten.length, schritte: schritte.length }
             };
         }
@@ -928,6 +958,7 @@
             if (r.kcal && !$('kcal').value) $('kcal').value = r.kcal;
             if (r.zutaten) $('zutaten').value = r.zutaten;
             if (r.schritte) $('schritte').value = r.schritte;
+            if (r.tipps && !$('tipps').value.trim()) { $('tipps').value = r.tipps; $('tippsSheet').open = true; }
             renderPreview();
             $('importMessage').classList.add('ok');
             $('importMessage').textContent = `Übernommen: ${r.gefunden.zutaten} Zutaten, ${r.gefunden.schritte} Schritte. Bitte kurz prüfen, bevor du speicherst.`;
