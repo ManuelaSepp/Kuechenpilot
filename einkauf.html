@@ -323,7 +323,24 @@
             .item input[type="checkbox"] { width: 22px; height: 22px; }
         }
         .sub-group { margin: 10px 0 2px; padding-left: 6px; font-family: "Architects Daughter", cursive; font-size: 1.05rem; color: var(--orange-dark); }
-        .own-kat-zeile { grid-column: 2 / -1; margin-top: -4px; justify-self: start; max-width: 100%; }
+        .own-kat-zeile { grid-column: 2 / -1; margin-top: -4px; justify-self: start; max-width: 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        .own-menge {
+            height: 30px; padding: 2px 10px;
+            border: 1.5px dashed rgba(245, 166, 35, 0.6); border-radius: 999px;
+            background: #ffffff; color: var(--orange-dark);
+            font-family: inherit; font-size: 0.9rem; cursor: pointer;
+        }
+        .own-menge:hover, .own-menge:focus-visible { border-color: var(--orange); outline: none; }
+        .own-menge-form { display: inline-flex; gap: 6px; align-items: center; }
+        .own-menge-input { width: 120px; height: 32px; padding: 2px 10px; border: 2px solid var(--orange); border-radius: 12px; font: inherit; font-size: 1rem; }
+        .vorschlag-liste { margin: 4px 0; border: 2px solid var(--orange); border-radius: 14px; background: #ffffff; overflow: hidden; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08); text-align: left; }
+        .vorschlag-liste p { margin: 0; padding: 8px 14px 4px; font-size: 0.85rem; color: var(--muted); }
+        .add-own .vorschlag-platz { grid-column: 1 / -1; }
+        .add-own .vorschlag-platz:empty { display: none; }
+        .add-own button.vorschlag, .vorschlag { display: block; width: 100%; padding: 10px 14px; border: 0; border-top: 1px solid #f3e0c4; background: #ffffff; font-family: "Comfortaa", sans-serif; font-size: 1rem; text-align: left; cursor: pointer; color: var(--text); min-height: 0; border-radius: 0; white-space: normal; }
+        .add-own button.vorschlag:first-of-type { background: #fff3df; }
+        .add-own button.vorschlag:hover, .add-own button.vorschlag:focus-visible { background: var(--orange-soft); outline: none; }
+        .vorschlag small { display: block; color: #888; font-size: 0.82rem; }
         .own-kat {
             max-width: 100%; padding: 2px 8px; height: 30px;
             border: 1.5px dashed rgba(245, 166, 35, 0.6); border-radius: 999px;
@@ -820,6 +837,138 @@
         function eigenMenge(e) {
             return typeof e === 'object' && e.menge ? { amount: Number(e.menge), unit: e.einheit || 'Stück' } : null;
         }
+        /* ---------- Früher selbst notierte Sachen als Vorschläge ---------- */
+        const VORSCHLAG_KEY = 'kuechenpilotEigeneVorschlaege';
+        function eigeneVorschlaege() {
+            const merk = P.readJson(VORSCHLAG_KEY, {}) || {};
+            const alle = {};
+            /* auch alles aus den gespeicherten Wochen (für Sachen von vor dieser Funktion) */
+            const wochen = P.readJson('kuechenpilotEinkauf', {}) || {};
+            Object.keys(wochen).sort().forEach(w => {
+                ((wochen[w] && wochen[w].eigene) || []).forEach(e => {
+                    const t = eigenText(e);
+                    const n = P.normalize(t);
+                    if (n) alle[n] = Object.assign({ zeit: w }, typeof e === 'string' ? { text: e } : e);
+                });
+            });
+            Object.keys(merk).forEach(n => { if (merk[n] && merk[n].text) alle[n] = merk[n]; });
+            return alle;
+        }
+        function vorschlagMerken(eintrag) {
+            const t = eigenText(eintrag);
+            const n = P.normalize(t);
+            if (!n) return;
+            const merk = P.readJson(VORSCHLAG_KEY, {}) || {};
+            const alt = merk[n] || {};
+            merk[n] = Object.assign({}, typeof eintrag === 'string' ? { text: eintrag } : eintrag, { zeit: P.isoDate(new Date()) });
+            /* ohne Menge notiert? Dann die Menge vom letzten Mal behalten */
+            if (!merk[n].menge && alt.menge) { merk[n].menge = alt.menge; merk[n].einheit = alt.einheit; }
+            P.writeJson(VORSCHLAG_KEY, merk);
+        }
+        /* „3 Mi“ → Menge 3, Suche „Mi“; „500 g Ha“ → 500 g, Suche „Ha“ */
+        function vorschlagEingabe(wert) {
+            const v = String(wert || '').replace(/\s+/g, ' ').replace(/^\s+/, '');
+            const m = v.match(/^(\d+(?:[.,]\d+)?[½¼¾]?|[½¼¾])\s*(x\s*)?(.*)$/i);
+            if (!m) return { suche: v.trim(), menge: null, einheit: null };
+            let rest = m[3];
+            let einheit = null;
+            const u = rest.match(/^([a-zA-ZäöüÄÖÜß]+\.?)\s+(.*)$/);
+            if (!m[2] && u && einheitVon(u[1])) { einheit = einheitVon(u[1]); rest = u[2]; }
+            return { suche: rest.trim(), menge: zahlVon(m[1]), einheit };
+        }
+        function vorschlagListe(wert) {
+            const { suche } = vorschlagEingabe(wert);
+            const q = P.normalize(suche);
+            if (q.length < 2) return [];
+            const schonDa = new Set(P.getShopState(week).eigene.map(e => P.normalize(eigenText(e))));
+            const alle = eigeneVorschlaege();
+            return Object.keys(alle)
+                .filter(n => n.includes(q) && !schonDa.has(n))
+                .sort((a, b) => (b.startsWith(q) - a.startsWith(q)) || String(alle[b].zeit || '').localeCompare(String(alle[a].zeit || '')) || a.localeCompare(b))
+                .slice(0, 5)
+                .map(n => alle[n]);
+        }
+        function vorschlagHtml(wert) {
+            const liste = vorschlagListe(wert);
+            if (!liste.length) return '';
+            const { suche } = vorschlagEingabe(wert);
+            const q = suche.toLowerCase();
+            return `<div class="vorschlag-liste" role="listbox" aria-label="Schon mal notiert">
+                <p>Schon mal notiert – antippen:</p>
+                ${liste.map((v, i) => {
+                    const t = v.text;
+                    const pos = t.toLowerCase().indexOf(q);
+                    const name = pos >= 0 ? `${P.esc(t.slice(0, pos))}<b>${P.esc(t.slice(pos, pos + q.length))}</b>${P.esc(t.slice(pos + q.length))}` : P.esc(t);
+                    const kat = eigenKategorie(v);
+                    const mengeRoh = v.menge ? P.formatAmounts({ amounts: [{ amount: Number(v.menge), unit: v.einheit || 'Stück' }] }) : '';
+                    const menge = mengeRoh && /^[\d.,½¼¾\s]+$/.test(mengeRoh) ? `${mengeRoh} Stück` : mengeRoh;
+                    return `<button type="button" class="vorschlag" role="option" data-vorschlag="${i}">
+                        <span>${name}</span>
+                        <small>${P.esc(kat)}${menge ? ` · zuletzt ${P.esc(menge)}` : ''}</small>
+                    </button>`;
+                }).join('')}
+            </div>`;
+        }
+        function vorschlagZeigen() {
+            const input = document.getElementById('ownInput');
+            if (!input) return;
+            const form = document.getElementById('ownForm');
+            let box = form.querySelector('.vorschlag-platz');
+            if (!box) {
+                box = document.createElement('div');
+                box.className = 'vorschlag-platz';
+                const anker = input.parentElement === form ? input : input.parentElement;
+                anker.insertAdjacentElement('afterend', box);
+            }
+            box.innerHTML = vorschlagHtml(input.value);
+        }
+        function vorschlagNehmen(i) {
+            const input = document.getElementById('ownInput');
+            const v = vorschlagListe(input ? input.value : '')[i];
+            if (!v) return;
+            const { menge, einheit } = vorschlagEingabe(input.value);
+            const eintrag = { text: v.text, kat: v.kat || autoKategorie(v.text) };
+            if (v.gruppe !== undefined && eintrag.kat === VS) eintrag.gruppe = v.gruppe;
+            if (menge) { eintrag.menge = menge; eintrag.einheit = einheit || v.einheit || 'Stück'; }
+            else if (v.menge) { eintrag.menge = v.menge; eintrag.einheit = v.einheit || 'Stück'; }
+            vorschlagMerken(eintrag);
+            updateState(s => s.eigene.push(eintrag));
+            const neu = document.getElementById('ownInput');
+            if (neu) neu.focus();
+        }
+
+        /* Menge eines eigenen Eintrags nachträglich ändern */
+        let mengeOffen = null;
+        function mengeFeld(i, eintrag) {
+            const menge = eigenMenge(eintrag);
+            const text = menge ? P.formatAmounts({ amounts: [menge] }) : '';
+            if (mengeOffen === i) {
+                return `<span class="own-menge-form">
+                    <input type="text" class="own-menge-input" data-own-menge-input="${i}" value="${P.esc(text)}" placeholder="z. B. 3 oder 500 g" data-keine-sprache aria-label="Menge für ${P.esc(eigenText(eintrag))}" inputmode="text">
+                    <button type="button" class="small-button strong" data-own-menge-ok="${i}">OK</button>
+                </span>`;
+            }
+            return `<button type="button" class="own-menge" data-own-menge="${i}" aria-label="Menge ändern">${text ? `${P.esc(text)} ✎` : '+ Menge'}</button>`;
+        }
+        function mengeSpeichern(i) {
+            const feld = document.querySelector(`[data-own-menge-input="${i}"]`);
+            if (!feld) return;
+            const wert = feld.value.trim();
+            mengeOffen = null;
+            updateState(s => {
+                const e = s.eigene[i];
+                if (e === undefined) return;
+                const neu = typeof e === 'string' ? { text: e } : Object.assign({}, e);
+                const r = wert ? mengeAusText(`${wert} ${neu.text}`) : null;
+                const m2 = wert && !r.menge ? mengeAusText(`${neu.text} ${wert}`) : null;
+                const fertig = r && r.menge ? r : m2;
+                if (fertig && fertig.menge) { neu.menge = fertig.menge; neu.einheit = fertig.einheit; }
+                else { delete neu.menge; delete neu.einheit; }
+                s.eigene[i] = neu;
+                vorschlagMerken(neu);
+            });
+        }
+
         function gleicherArtikel(a, b) {
             const na = P.normalize(a), nb = P.normalize(b);
             if (na === nb) return true;
@@ -1066,7 +1215,8 @@
                                 const zwischen = '';
                                 const isDone = state.gekauft.includes(item.key);
                                 const id = `i-${P.esc(item.key).replace(/[^a-z0-9-]/gi, '_')}`;
-                                const amount = P.formatAmounts(item);
+                                /* eigene Einträge zeigen die Menge im Knopf darunter (zum Ändern) */
+                                const amount = item.own !== undefined && !isDone ? '' : P.formatAmounts(item);
                                 const note = noteFor(item);
                                 const action = item.own !== undefined
                                     ? `<button class="remove-own" type="button" data-remove-own="${item.own}" aria-label="${P.esc(item.name)} löschen" title="löschen">×</button>`
@@ -1080,7 +1230,7 @@
                                             ${note ? `<span class="item-note">${P.esc(note)}</span>` : ''}
                                         </label>
                                         ${action}
-                                        ${item.own !== undefined ? `<span class="own-kat-zeile">${katAuswahl(item.own, item.category, item.gruppe, item.name)}</span>` : ''}
+                                        ${item.own !== undefined ? `<span class="own-kat-zeile">${mengeFeld(item.own, state.eigene[item.own])}${katAuswahl(item.own, item.category, item.gruppe, item.name)}</span>` : ''}
                                     </li>`;
                             }).join('')}
                         </ul>
@@ -1232,6 +1382,29 @@
             }
         });
 
+        document.addEventListener('input', event => {
+            if (event.target && event.target.id === 'ownInput') vorschlagZeigen();
+        });
+        document.addEventListener('keydown', event => {
+            const f = event.target.closest && event.target.closest('[data-own-menge-input]');
+            if (f && event.key === 'Enter') { event.preventDefault(); mengeSpeichern(Number(f.dataset.ownMengeInput)); }
+            if (f && event.key === 'Escape') { mengeOffen = null; render(); }
+        });
+        document.addEventListener('click', event => {
+            const v = event.target.closest && event.target.closest('[data-vorschlag]');
+            if (v) { vorschlagNehmen(Number(v.dataset.vorschlag)); return; }
+            const m = event.target.closest && event.target.closest('[data-own-menge]');
+            if (m) {
+                mengeOffen = Number(m.dataset.ownMenge);
+                render();
+                const feld = document.querySelector(`[data-own-menge-input="${mengeOffen}"]`);
+                if (feld) { feld.focus(); feld.select(); }
+                return;
+            }
+            const ok = event.target.closest && event.target.closest('[data-own-menge-ok]');
+            if (ok) mengeSpeichern(Number(ok.dataset.ownMengeOk));
+        });
+
         document.addEventListener('submit', event => {
             if (event.target.id !== 'ownForm') return;
             event.preventDefault();
@@ -1243,6 +1416,7 @@
             if (kat === 'eigen') { P.setAbteilungFuer(text, gruppe); kat = 'Sonstiges'; gruppe = ''; }
             const eintrag = kat === OWN_CATEGORY ? { text, kat: autoKategorie(text) } : (kat === VS ? { text, kat, gruppe: gruppe || '' } : { text, kat });
             if (menge) { eintrag.menge = menge; eintrag.einheit = einheit; }
+            vorschlagMerken(eintrag);
             updateState(s => s.eigene.push(eintrag));
             const input = document.getElementById('ownInput');
             if (input) input.focus();
