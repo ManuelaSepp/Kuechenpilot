@@ -712,7 +712,7 @@
 
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/foto-text.js?v=1"></script>
+    <script src="assets/scripts/foto-text.js?v=2"></script>
     <script>
         const ER = window.KPEigeneRezepte;
         const RECIPES = (window.KP_REZEPTE && window.KP_REZEPTE.rezepte) || [];
@@ -851,7 +851,10 @@
             const ganzeSchritte = [];
             schritte.forEach(line => {
                 const vorher = ganzeSchritte[ganzeSchritte.length - 1];
-                if (vorher && !/[.!?:)]$/.test(vorher) && !/^(\d+[.)]|[-•*])\s/.test(line)) ganzeSchritte[ganzeSchritte.length - 1] = `${vorher} ${line}`;
+                /* Neuer Schritt: „2.“ / „2)“ / Aufzählungszeichen, oder „2 Zwiebel …“ wenn 2 die nächste Schrittnummer ist. */
+                const nr = line.match(/^(\d{1,2})\s+\p{Lu}/u);
+                const neu = /^(\d+[.)]|[-•*])\s/.test(line) || (nr && Number(nr[1]) === ganzeSchritte.length + 1);
+                if (vorher && !/[.!?:)]$/.test(vorher) && !neu) ganzeSchritte[ganzeSchritte.length - 1] = `${vorher} ${line}`;
                 else ganzeSchritte.push(line);
             });
             schritte.length = 0;

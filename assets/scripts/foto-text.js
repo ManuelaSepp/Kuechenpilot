@@ -66,19 +66,73 @@
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(bild, 0, 0, canvas.width, canvas.height);
+        licht(ctx, canvas.width, canvas.height);
         return canvas;
+    }
+
+    /* Handyfotos sind ungleich hell (Schatten von Hand und Handy, Lampe von der Seite). Tesseract trennt
+       Schrift und Papier mit EINER Helligkeitsgrenze fürs ganze Bild, dann wird der Schatten zu Zeichensalat.
+       Darum teilen wir jeden Punkt durch die Helligkeit seiner Umgebung: Papier wird überall hell,
+       Schrift bleibt dunkel. Ergebnis ist ein Graustufenbild. */
+    function licht(ctx, b, h) {
+        const bild = ctx.getImageData(0, 0, b, h);
+        const px = bild.data;
+        const n = b * h;
+        const grau = new Uint8ClampedArray(n);
+        for (let i = 0, j = 0; i < n; i++, j += 4) grau[i] = (px[j] * 77 + px[j + 1] * 150 + px[j + 2] * 29) >> 8;
+        const summe = new Uint32Array((b + 1) * (h + 1));
+        for (let y = 1; y <= h; y++) {
+            let zeile = 0;
+            for (let x = 1; x <= b; x++) {
+                zeile += grau[(y - 1) * b + x - 1];
+                summe[y * (b + 1) + x] = summe[(y - 1) * (b + 1) + x] + zeile;
+            }
+        }
+        const r = Math.max(15, Math.round(Math.max(b, h) / 40));
+        for (let y = 0; y < h; y++) {
+            const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+            for (let x = 0; x < b; x++) {
+                const x0 = Math.max(0, x - r), x1 = Math.min(b, x + r + 1);
+                const flaeche = (y1 - y0) * (x1 - x0);
+                const s = summe[y1 * (b + 1) + x1] - summe[y0 * (b + 1) + x1] - summe[y1 * (b + 1) + x0] + summe[y0 * (b + 1) + x0];
+                const mittel = s / flaeche;
+                const i = y * b + x;
+                const v = mittel > 0 ? Math.min(255, (grau[i] / mittel) * 235) : 255;
+                const j = i * 4;
+                px[j] = px[j + 1] = px[j + 2] = v;
+            }
+        }
+        ctx.putImageData(bild, 0, 0);
+    }
+
+    /* Wörter, bei denen sich die Texterkennung sehr unsicher ist (Bilder, Muster, Knicke), fliegen raus.
+       Eine Zeile bleibt nur, wenn sie überwiegend aus sicher erkannten, echten Wörtern besteht. */
+    const ECHT = /^[\p{L}\d½¼¾⅓⅔.,:;!?()%°'"„“–-]+$/u;
+    function guteZeile(alle) {
+        /* Aufzählungszeichen (•, *, -) zählen nicht mit. */
+        const woerter = alle.filter(w => /[\p{L}\d]/u.test(w.text));
+        const gut = woerter.filter(w => (w.confidence ?? 100) >= 30 && ECHT.test(w.text));
+        const zeichen = woerter.reduce((n, w) => n + w.text.length, 0);
+        const gutZeichen = gut.reduce((n, w) => n + w.text.length, 0);
+        const buchstaben = woerter.reduce((n, w) => n + (w.text.match(/\p{L}/gu) || []).length, 0);
+        const echtesWort = gut.some(w => /\p{L}{3}/u.test(w.text));
+        return zeichen > 0 && echtesWort && gutZeichen / zeichen >= 0.6 && buchstaben / zeichen >= 0.45;
+    }
+
+    function alleZeilen(data) {
+        const zeilen = [];
+        if (!data || !Array.isArray(data.blocks)) return zeilen;
+        data.blocks.forEach(bl => (bl.paragraphs || []).forEach(pa => (pa.lines || []).forEach(li => {
+            const woerter = (li.words || []).filter(w => w.text && w.text.trim() && w.bbox).sort((a, b) => a.bbox.x0 - b.bbox.x0);
+            if (woerter.length && guteZeile(woerter)) zeilen.push({ woerter, y: li.bbox ? li.bbox.y0 : woerter[0].bbox.y0, h: Math.max(8, li.bbox ? li.bbox.y1 - li.bbox.y0 : 20) });
+        })));
+        return zeilen.sort((a, b) => a.y - b.y);
     }
 
     /* Kochbücher haben oft zwei Spalten: links Zutaten, rechts Schritte. Tesseract liest dann quer
        über beide Spalten. Anhand der Wortpositionen trennen wir die Spalten wieder:
        erst was über die ganze Breite geht (Überschrift), dann linke Spalte, dann rechte. */
-    function spaltenText(data) {
-        if (!data || !Array.isArray(data.blocks)) return '';
-        const zeilen = [];
-        data.blocks.forEach(bl => (bl.paragraphs || []).forEach(pa => (pa.lines || []).forEach(li => {
-            const woerter = (li.words || []).filter(w => w.text && w.text.trim() && w.bbox).sort((a, b) => a.bbox.x0 - b.bbox.x0);
-            if (woerter.length) zeilen.push({ woerter, y: li.bbox ? li.bbox.y0 : woerter[0].bbox.y0, h: Math.max(8, li.bbox ? li.bbox.y1 - li.bbox.y0 : 20) });
-        })));
+    function spaltenText(zeilen) {
         if (zeilen.length < 3) return '';
         const hoehen = zeilen.map(z => z.h).sort((a, b) => a - b);
         const zh = hoehen[Math.floor(hoehen.length / 2)];
@@ -135,7 +189,9 @@
         const w = await holeWorker();
         const { data } = await w.recognize(bild, {}, { text: true, blocks: true });
         melde(100);
-        return aufraeumen(spaltenText(data) || (data && data.text));
+        const zeilen = alleZeilen(data);
+        if (!zeilen.length) return aufraeumen(Array.isArray(data && data.blocks) ? '' : (data && data.text));
+        return aufraeumen(spaltenText(zeilen) || zeilen.map(z => z.woerter.map(w => w.text).join(' ')).join('\n'));
     }
 
     root.KPFotoText = { lesen, aufraeumen };
