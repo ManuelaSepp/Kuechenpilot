@@ -725,7 +725,7 @@
     <script src="assets/scripts/portionen.js?v=5"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=21"></script>
+    <script src="assets/scripts/planer.js?v=22"></script>
     <script>
         const P = window.KPPlaner;
         let week = P.currentWeek();
@@ -846,12 +846,13 @@
             const wochen = P.readJson('kuechenpilotEinkauf', {}) || {};
             Object.keys(wochen).sort().forEach(w => {
                 ((wochen[w] && wochen[w].eigene) || []).forEach(e => {
+                    if (P.istRezeptEintrag(e)) return;
                     const t = eigenText(e);
                     const n = P.normalize(t);
                     if (n) alle[n] = Object.assign({ zeit: w }, typeof e === 'string' ? { text: e } : e);
                 });
             });
-            Object.keys(merk).forEach(n => { if (merk[n] && merk[n].text) alle[n] = merk[n]; });
+            Object.keys(merk).forEach(n => { if (merk[n] && merk[n].text && !P.istRezeptEintrag(merk[n])) alle[n] = merk[n]; });
             return alle;
         }
         function vorschlagMerken(eintrag) {
@@ -882,8 +883,10 @@
             if (q.length < 2) return [];
             const schonDa = new Set(P.getShopState(week).eigene.map(e => P.normalize(eigenText(e))));
             const alle = eigeneVorschlaege();
+            /* passt, wenn ein Wort mit dem Getippten anfängt („Ei“ → „Eier“, nicht „kleine“) */
+            const wortAnfang = t => String(t).toLowerCase().split(/[^a-zäöüß0-9]+/).some(w => w && P.normalize(w).startsWith(q));
             return Object.keys(alle)
-                .filter(n => n.includes(q) && !schonDa.has(n))
+                .filter(n => !schonDa.has(n) && (n.startsWith(q) || wortAnfang(alle[n].text)))
                 .sort((a, b) => (b.startsWith(q) - a.startsWith(q)) || String(alle[b].zeit || '').localeCompare(String(alle[a].zeit || '')) || a.localeCompare(b))
                 .slice(0, 5)
                 .map(n => alle[n]);
@@ -897,7 +900,9 @@
                 <p>Schon mal notiert – antippen:</p>
                 ${liste.map((v, i) => {
                     const t = v.text;
-                    const pos = t.toLowerCase().indexOf(q);
+                    const tl = t.toLowerCase();
+                    let pos = tl.startsWith(q) ? 0 : tl.search(new RegExp('(^|[^a-zäöüß0-9])' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+                    if (pos > 0 || (pos === 0 && !tl.startsWith(q))) pos = tl.indexOf(q, pos);
                     const name = pos >= 0 ? `${P.esc(t.slice(0, pos))}<b>${P.esc(t.slice(pos, pos + q.length))}</b>${P.esc(t.slice(pos + q.length))}` : P.esc(t);
                     const kat = eigenKategorie(v);
                     const mengeRoh = v.menge ? P.formatAmounts({ amounts: [{ amount: Number(v.menge), unit: v.einheit || 'Stück' }] }) : '';
@@ -940,6 +945,7 @@
         /* Menge eines eigenen Eintrags nachträglich ändern */
         let mengeOffen = null;
         function mengeFeld(i, eintrag) {
+            if (P.istRezeptEintrag(eintrag)) return '';
             const menge = eigenMenge(eintrag);
             const text = menge ? P.formatAmounts({ amounts: [menge] }) : '';
             if (mengeOffen === i) {
@@ -1202,8 +1208,11 @@
             const stockHint = result.stockKnown ? '' : `
                 <p class="hint">Tipp: Du hast noch keinen Vorrat gespeichert. <a href="vorrat.html">Trag ihn hier ein</a>, dann lasse ich weg, was du schon hast.</p>`;
 
-            const mitgenommen = state.uebernommenAnzahl ? `
-                <p class="hint">🧺 Aus der Woche davor mitgenommen: ${state.uebernommenAnzahl === 1 ? 'eine Sache' : state.uebernommenAnzahl + ' Sachen'}, die du dir notiert und noch nicht gekauft hast. Die frühere Liste findest du oben mit ‹.</p>` : '';
+            /* Hinweis nur, solange etwas Mitgenommenes noch offen auf der Liste steht */
+            const offenEigen = new Set(buy.filter(i => i.own !== undefined && !state.gekauft.includes(i.key)).map(i => P.normalize(i.name)));
+            const nochOffen = state.uebernommenNamen.filter(n => offenEigen.has(P.normalize(n)));
+            const mitgenommen = nochOffen.length ? `
+                <p class="hint">🧺 Aus der Woche davor mitgenommen (noch nicht gekauft): ${nochOffen.map(n => P.esc(n)).join(', ')}.</p>` : '';
 
             listSheet.innerHTML = `
                 ${stockHint}${mitgenommen}

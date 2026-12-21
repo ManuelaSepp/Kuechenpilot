@@ -1420,6 +1420,12 @@
     }
 
     /* Neue Woche: Was in der letzten Liste selbst notiert und noch nicht gekauft war, kommt einmal mit (beim ersten Öffnen). */
+    /* Zutat, die über „Zutaten auf die Einkaufsliste“ von einer Rezeptseite kam (keine eigene Notiz) */
+    function istRezeptEintrag(e) {
+        if (e && typeof e === 'object') return !!e.rezept;
+        return typeof e === 'string' && /^\s*[\d½¼¾]/.test(e);
+    }
+
     function offeneEigeneUebernehmen(all, monday) {
         /* Diese Woche – oder schon die nächste, wenn am Wochenende vorausgeplant und eingekauft wird. */
         const diese = isoDate(mondayOf(new Date()));
@@ -1433,18 +1439,18 @@
         const altEigene = Array.isArray(alt.eigene) ? alt.eigene : [];
         const neuEigene = Array.isArray(jetzt.eigene) ? jetzt.eigene.slice() : [];
         const schonDa = new Set(neuEigene.map(e => normalize(typeof e === 'string' ? e : (e && e.text) || '')));
-        let anzahl = 0;
+        const namen = [];
         altEigene.forEach((e, i) => {
-            if (eigenerErledigt(e, i, alt)) return;
+            if (istRezeptEintrag(e) || eigenerErledigt(e, i, alt)) return;
             const n = normalize(typeof e === 'string' ? e : e.text);
             if (schonDa.has(n)) return;
             schonDa.add(n);
             neuEigene.push(typeof e === 'string' ? e : Object.assign({}, e));
-            anzahl++;
+            namen.push(typeof e === 'string' ? e : e.text);
         });
-        if (!anzahl) return null;
+        if (!namen.length) return null;
         all[monday] = Object.assign({ gekauft: [], habeIch: [], dochKaufen: [], eingeraeumt: [] }, jetzt,
-            { eigene: neuEigene, uebernommenAus: von, uebernommenAnzahl: anzahl });
+            { eigene: neuEigene, uebernommenAus: von, uebernommenNamen: namen });
         writeJson(KEYS.einkauf, all);
         return all[monday];
     }
@@ -1459,7 +1465,7 @@
             eigene: Array.isArray(s.eigene) ? s.eigene : [],
             eingeraeumt: Array.isArray(s.eingeraeumt) ? s.eingeraeumt : [],
             uebernommenAus: typeof s.uebernommenAus === 'string' ? s.uebernommenAus : '',
-            uebernommenAnzahl: Number(s.uebernommenAnzahl) || 0
+            uebernommenNamen: Array.isArray(s.uebernommenNamen) ? s.uebernommenNamen : []
         };
     }
 
@@ -1483,7 +1489,7 @@
 
     window.KPPlaner = {
         KEYS, RECIPES, BY_ID, CATEGORY_ORDER, katName,
-        readJson, writeJson, esc, normalize,
+        readJson, writeJson, esc, normalize, istRezeptEintrag,
         getPersonen, setPersonen,
         getEigeneAbteilungen, addAbteilung, getAbteilungFuer, setAbteilungFuer, renameAbteilung, removeAbteilung, VORRAT_GRUPPEN, vorratAbteilungen, abteilungSetzen, vorratGruppe,
         getLagerorte, addLagerort, moveLagerort, hatEigeneOrtReihenfolge, sortLagerorteAlphabetisch, getOrtFuer, setOrtFuer, renameLagerort, removeLagerort, vorschlagOrt,
