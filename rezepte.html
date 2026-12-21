@@ -143,6 +143,69 @@
 
         /* ---------- Knöpfe „Suchen“ und „Eigenes Rezept“ ---------- */
 
+        /* Vorrat: wie viel ist schon da? (gleicher Stil wie auf Heute/Wochenkorb) */
+        .stock-badge {
+            align-self: flex-start;
+            padding: 2px 10px;
+            border-radius: 999px;
+            background: #e8f4e1;
+            color: #3d6b28;
+            font-style: normal;
+            font-size: 0.92rem;
+        }
+
+        .stock-badge.is-full {
+            background: #5b9a3c;
+            color: #ffffff;
+        }
+
+        .list-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px 14px;
+        }
+
+        .list-bar .result-line {
+            margin: 0;
+        }
+
+        .vorrat-sort {
+            min-height: 44px;
+            padding: 6px 14px;
+            border: 2px solid #8bbd6e;
+            border-radius: 999px;
+            background: #ffffff;
+            color: #3d6b28;
+            font: inherit;
+            font-size: 0.98rem;
+            cursor: pointer;
+        }
+
+        .vorrat-sort[aria-pressed="true"] {
+            background: #5b9a3c;
+            border-color: #5b9a3c;
+            color: #ffffff;
+        }
+
+        .stock-line {
+            margin: -4px 0 12px;
+            color: #3d6b28;
+            font-size: 1rem;
+        }
+
+        .im-vorrat {
+            display: inline-block;
+            margin-left: 6px;
+            padding: 0 8px;
+            border-radius: 999px;
+            background: #e8f4e1;
+            color: #3d6b28;
+            font-size: 0.85rem;
+            white-space: nowrap;
+        }
+
         .tool-row {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -964,7 +1027,10 @@
                 <div class="cat-grid" id="categoryTiles"></div>
             </section>
 
-            <p class="result-line" id="resultLine" aria-live="polite"></p>
+            <div class="list-bar">
+                <p class="result-line" id="resultLine" aria-live="polite"></p>
+                <button class="vorrat-sort" type="button" id="vorratSort" aria-pressed="false" hidden>🧺 Viel im Vorrat zuerst</button>
+            </div>
             <div class="recipe-grid" id="recipeGrid"></div>
         </div>
 
@@ -1085,12 +1151,64 @@
                 <a class="recipe-card" href="#rezept/${encodeURIComponent(r.id)}">
                     <span class="kategorie">${esc(r.kategorie)}</span>
                     <h3>${esc(r.titel)}</h3>
+                    ${vorratBadge(r)}
                     <div class="facts">${facts.map(f => `<span>${esc(f)}</span>`).join('<span aria-hidden="true">·</span>')}${open}</div>
                 </a>`;
         }
 
+        /* ---------- Vorrat: wie viel von einem Rezept ist schon da? ---------- */
+
+        const VORRAT_SORT_KEY = 'kuechenpilotRezepteVorratZuerst';
+        let vorratCache = null;
+
+        function vorrat() {
+            if (vorratCache === null) vorratCache = window.KPPlaner ? (KPPlaner.getStock() || false) : false;
+            return vorratCache || null;
+        }
+
+        function abdeckung(r) {
+            const stock = vorrat();
+            return stock ? KPPlaner.stockCoverage(r, stock) : null;
+        }
+
+        function vorratBadge(r) {
+            const cov = abdeckung(r);
+            if (!cov || !cov.total) return '';
+            const voll = cov.have === cov.total;
+            return `<em class="stock-badge${voll ? ' is-full' : ''}">${voll ? '✓ Alles im Vorrat' : `${cov.have} von ${cov.total} Zutaten im Vorrat`}</em>`;
+        }
+
+        /* Ist diese Zutat im Vorrat? (Gewürze zählen wie bei „X von Y“ nicht mit) */
+        function zutatImVorrat(z) {
+            const stock = vorrat();
+            if (!stock) return false;
+            const P = KPPlaner;
+            return P.splitList(z).some(piece => {
+                const cls = P.classify(piece);
+                return cls && cls.category !== 'Gewürze & Kräuter' && P.findStock({ name: cls.name, group: cls.group, category: cls.category }, stock);
+            });
+        }
+
+        function vorratZuerst() {
+            try { return localStorage.getItem(VORRAT_SORT_KEY) === '1'; } catch (e) { return false; }
+        }
+
+        document.getElementById('vorratSort').addEventListener('click', () => {
+            try { localStorage.setItem(VORRAT_SORT_KEY, vorratZuerst() ? '0' : '1'); } catch (e) { /* ohne Speicher */ }
+            renderList();
+        });
+
         function renderList() {
-            const list = filtered();
+            vorratCache = null;
+            let list = filtered();
+            const sortBtn = document.getElementById('vorratSort');
+            sortBtn.hidden = !vorrat();
+            sortBtn.setAttribute('aria-pressed', String(vorratZuerst() && !!vorrat()));
+            if (vorrat() && vorratZuerst()) {
+                const quote = r => { const c = abdeckung(r); return c && c.total ? c.have / c.total : 0; };
+                list = list.map((r, i) => ({ r, q: quote(r), i }))
+                    .sort((a, b) => b.q - a.q || a.i - b.i).map(x => x.r);
+            }
             els.resultLine.textContent = list.length === RECIPES.length
                 ? `${list.length} Rezepte in deiner Sammlung`
                 : `${list.length} von ${RECIPES.length} Rezepten`;
@@ -1119,7 +1237,8 @@
                         const name = amount ? z.name : (z.name || z.text);
                         const ersatz = window.KPErsatz && current ? KPErsatz.fuerZutat(z, KPErsatz.gewaehlte(current.recipe.id), current.recipe) : [];
                         const hinweis = ersatz.map(e => e.vorschlaege.join(' oder ')).join(' · ');
-                        return `<li><span class="menge">${esc(amount)}</span><span>${esc(name)}${hinweis ? `<small class="ersatz-hinweis">Ersatz: ${esc(hinweis)}</small>` : ''}</span></li>`;
+                        const da = zutatImVorrat(z) ? '<span class="im-vorrat">✓ im Vorrat</span>' : '';
+                        return `<li><span class="menge">${esc(amount)}</span><span>${esc(name)}${da}${hinweis ? `<small class="ersatz-hinweis">Ersatz: ${esc(hinweis)}</small>` : ''}</span></li>`;
                     }).join('')}
                 </ul>`).join('');
         }
@@ -1179,6 +1298,7 @@
         }
 
         function renderDetail(r, wunsch, planRef) {
+            vorratCache = null;
             const n = r.naehrwerte || {};
             const standard = KPPortionen.standard(r);
             const personenRezept = KPPortionen.basis(r).personen;
@@ -1241,6 +1361,7 @@
                 <div class="detail-columns">
                     <section class="sheet ingredients">
                         <h2>Zutaten</h2>
+                        ${(() => { const c = abdeckung(r); return c && c.total ? `<p class="stock-line">🧺 ${c.have === c.total ? 'Alles schon im Vorrat!' : `${c.have} von ${c.total} Zutaten schon im Vorrat`}</p>` : ''; })()}
                         <p class="scale-note" id="scaleNote" hidden></p>
                         <div id="ingredientList"></div>
                         <button class="next-button shop-button" type="button" id="shopButton">
