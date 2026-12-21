@@ -194,7 +194,22 @@
         });
     }
 
+    /* Große Handy-Schrift: Ist ein Wort der Überschrift breiter als die Kachel, wird sie gerade so weit verkleinert, dass es passt. */
+    function ueberschriftEinpassen() {
+        document.querySelectorAll('h1').forEach(h1 => {
+            h1.style.fontSize = '';
+            const platz = h1.clientWidth;
+            if (!platz || h1.scrollWidth <= platz) return;
+            const groesse = parseFloat(getComputedStyle(h1).fontSize);
+            h1.style.fontSize = Math.floor(groesse * platz / h1.scrollWidth * 10) / 10 + 'px';
+        });
+    }
+
     function bauen() {
+        ueberschriftEinpassen();
+        window.addEventListener('resize', ueberschriftEinpassen);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(ueberschriftEinpassen);
+
         const style = document.createElement('style');
         style.textContent = CSS;
         document.head.appendChild(style);

@@ -1,0 +1,98 @@
+/*
+ * Große Handy-Schrift: Wer in den Handy-Einstellungen eine größere Schrift wählt,
+ * vergrößert nur den Text, nicht die Kästen darum. Darum gilt hier am Handy überall:
+ * Was nebeneinander nicht mehr passt, rutscht untereinander, und feste Höhen wachsen mit.
+ * (min-width: fit-content sorgt dafür, dass ein Knopf umbricht, bevor sein Text abgeschnitten wird.)
+ *
+ * Nach allen anderen Stilen einbinden. „html body“ steht davor, weil einige Skripte
+ * ihre Stile erst später einfügen.
+ */
+@media (max-width: 760px) {
+    /* Karten dürfen nie breiter als der Bildschirm werden. */
+    html body :is(.today-page, .content, .recipe-area, .detail-columns, .add-grid, .stock-form, .place-sections, .um-leiste, .einraeumen-box, .person-cards) { grid-template-columns: minmax(0, 1fr); }
+    html body :is(h2, h3, p, li, dd, .next-button, .action-button, .link-button) { overflow-wrap: break-word; }
+    html body :is(.ingredients li span:not(.menge), .tipp, .guide li, .guide .titel) { min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+
+    /* ---------- Knöpfe nebeneinander ---------- */
+    html body :is(.button-row.double:not(.intro-actions), .stock-actions, .tool-row, .sc-row) { display: flex; flex-wrap: wrap; }
+    html body :is(.button-row.double, .stock-actions, .tool-row) > *,
+    html body .sc-row > .sc-btn { flex: 1 1 calc(50% - 8px); width: auto; min-width: fit-content !important; }
+    html body .tool-row > .tool-button { flex-basis: auto; }
+    html body .tool-row { gap: 10px; }
+    html body .tool-button { padding-inline: 10px; white-space: normal; }
+
+    html body .sc-act { flex-wrap: wrap; }
+    html body .sc-act button { min-width: fit-content; }
+
+    /* ---------- Felder und kleine Knöpfe: Höhe wächst mit ---------- */
+    html body :is(.stock-quantity, .custom-field, .place-line, .place-rename, .place-new, .pack-info, .um-feld, .abt-neu, .abt-liste, .sc-sheet, .place-sheet, .own-kat-zeile, .own-menge-form) :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select),
+    html body :is(.um-neu, .en-btn, .own-menge, .own-kat, .pack-ok) { height: auto; }
+    html body :is(.custom-field, .place-rename, .place-new, .um-feld, .abt-neu, .abt-liste, .sc-sheet) :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select),
+    html body .um-neu { min-height: 42px; }
+    html body :is(.stock-quantity, .place-line, .pack-info) :is(input, select),
+    html body .en-btn { min-height: 38px; }
+    html body :is(.own-menge, .own-kat) { min-height: 30px; }
+    html body .stock-option .place-line.is-compact .place-chip { height: auto; min-height: 26px; }
+    html body .vs-feld { height: auto; min-height: 50px; }
+
+    /* ---------- Vorrat ---------- */
+    html body .stock-option .stock-quantity,
+    html body .stock-option[data-stock-name] .stock-quantity { display: flex; flex-wrap: wrap; padding-left: 0; }
+    html body .stock-option.is-inactive .stock-quantity { display: none; }
+    html body .stock-option .stock-quantity input { flex: 1 0 60px; width: 60px; padding-inline: 4px; text-align: center; }
+    html body .stock-option .stock-quantity select { flex: 1 0 auto; width: auto; field-sizing: content; }
+    html body .custom-stock-entry { display: flex; flex-wrap: wrap; }
+    html body .custom-stock-entry > * { flex: 1 1 100%; min-width: 0; }
+    html body .custom-stock-entry > .custom-field:not(.custom-name, .custom-wo) { flex: 1 1 110px; }
+    html body .um-feld { grid-template-columns: max-content minmax(0, 1fr); }
+
+    /* ---------- Einkauf: Name bekommt die Zeile, „für welches Gericht“ steht darunter in voller Breite ---------- */
+    html body .item > label { display: contents; }
+    html body .item > label > .item-name { display: block; min-width: 0; overflow: visible; overflow-wrap: break-word; hyphens: auto; }
+    html body .item > input:first-child { grid-area: 1 / 1; }
+    html body .item > label > .item-name { grid-area: 1 / 2; }
+    html body .item > label ~ :not(.own-kat-zeile) { grid-area: 1 / 3; }
+    html body .item > label > .item-note { grid-column: 2 / -1; margin-top: -8px; overflow-wrap: break-word; hyphens: auto; }
+
+    html body .einraeumen-zeile { flex-wrap: wrap; }
+    html body .einraeumen-zeile > span { min-width: 0; overflow-wrap: break-word; }
+    html body .einraeumen-zeile > .small-button { margin-left: auto; }
+
+    /* ---------- Startseite ---------- */
+    html body .menu-grid { display: flex; flex-wrap: wrap; }
+    html body .menu-grid > li { flex: 1 1 calc(50% - 5px); min-width: min-content; }
+    html body .menu-tile { padding-inline: 4px; }
+
+    /* ---------- Rezepte ---------- */
+    html body .search-sheet > .sheet-label:first-of-type, html body .search-sheet > label:first-of-type .sheet-label { padding-right: 44px; }
+    html body .cat-grid { display: flex; flex-wrap: wrap; }
+    html body .cat-tile { flex: 1 1 calc(50% - 5px); min-width: min-content; }
+    html body .cat-tile strong { overflow-wrap: normal; }
+    html body .servings { max-width: 100%; gap: 4px; padding-inline: 6px; }
+    html body .servings button { flex: none; }
+    html body .servings output { flex: 1 1 auto; min-width: 0; }
+
+    /* ---------- Personen ---------- */
+    html body .allergy-chip { max-width: 100%; }
+    html body .allergy-fieldset { min-width: 0; }
+    html body .person-options-grid { grid-template-columns: minmax(0, 1fr); }
+
+    /* ---------- Wochenkorb ---------- */
+    html body :is(.persons, .day-head) { flex-wrap: wrap; }
+
+    /* ---------- Was war auf dem Teller? ---------- */
+    html body .day-label { flex: 1 1 0; min-width: 0; }
+    html body .goal-row input { width: 102px; padding-inline: 8px; }
+    html body .free-entry { display: flex; flex-wrap: wrap; }
+    html body .free-entry > * { flex: 1 1 160px; min-width: 0; }
+    html body .free-entry > input:last-child { flex: 1 1 88px; width: 88px; padding-inline: 10px; }
+    html body :is(.entries, .suggestion, .steps) span { overflow-wrap: break-word; hyphens: auto; }
+    html body .suggestion > span { min-width: 0; }
+
+    /* ---------- Mehr und Anleitung ---------- */
+    html body .facts { grid-template-columns: fit-content(45%) minmax(0, 1fr); }
+    html body .facts :is(dt, dd) { overflow-wrap: break-word; hyphens: auto; }
+    html body .sich-eintrag { flex-wrap: wrap; }
+    html body .guide .knopf { white-space: normal; }
+    html body .guide summary .emoji { width: auto; min-width: 34px; height: auto; }
+}
