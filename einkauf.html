@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
     <meta charset="UTF-8">
-    <script src="assets/scripts/sync.js?v=3"></script>
+    <script src="assets/scripts/sync.js?v=4"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Küchenpilot - Einkauf</title>
     <style>
@@ -699,7 +699,7 @@
     <script src="assets/scripts/portionen.js?v=5"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=19"></script>
+    <script src="assets/scripts/planer.js?v=20"></script>
     <script>
         const P = window.KPPlaner;
         let week = P.currentWeek();
@@ -995,6 +995,7 @@
                     <div class="empty">
                         <img src="assets/figuren/pilot-hinweis-halb.png" alt="">
                         <p>Für diese Woche ist noch nichts geplant.<br>Leg im Wochenkorb fest, was ihr essen wollt – dann schreibe ich die Liste.</p>
+                        <p class="kp-alte-woche">Frühere Wochen findest du oben mit ‹.</p>
                         <a class="cook-button" href="wochenkorb.html">
                             <img src="assets/icons/wochenkorb.png" alt="" aria-hidden="true">
                             <span>Zum Wochenkorb</span>
@@ -1012,8 +1013,11 @@
             const stockHint = result.stockKnown ? '' : `
                 <p class="hint">Tipp: Du hast noch keinen Vorrat gespeichert. <a href="vorrat.html">Trag ihn hier ein</a>, dann lasse ich weg, was du schon hast.</p>`;
 
+            const mitgenommen = state.uebernommenAnzahl && week === P.isoDate(P.mondayOf(new Date())) ? `
+                <p class="hint">🧺 Aus der letzten Woche mitgenommen: ${state.uebernommenAnzahl === 1 ? 'eine Sache' : state.uebernommenAnzahl + ' Sachen'}, die du dir notiert und noch nicht gekauft hast. Die alte Liste findest du oben mit ‹.</p>` : '';
+
             listSheet.innerHTML = `
-                ${stockHint}
+                ${stockHint}${mitgenommen}
                 ${groups.length ? groups.map(g => `
                     <div class="group">
                         <h2>${P.esc(g.label)}</h2>
