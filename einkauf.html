@@ -1150,7 +1150,18 @@
                     if (!s.dochKaufen.includes(buy.dataset.buy)) s.dochKaufen.push(buy.dataset.buy);
                 });
             } else if (removeOwn) {
-                updateState(s => { s.eigene.splice(Number(removeOwn.dataset.removeOwn), 1); s.gekauft = s.gekauft.filter(k => !k.startsWith('eigen:')); });
+                updateState(s => {
+                    const weg = Number(removeOwn.dataset.removeOwn);
+                    s.eigene.splice(weg, 1);
+                    /* Nur der gelöschte Eintrag verliert seinen Haken; die Nummern der folgenden rücken eins nach vorn. */
+                    s.gekauft = s.gekauft.flatMap(k => {
+                        const m = /^eigen:(\d+):(.*)$/.exec(k);
+                        if (!m) return [k];
+                        const n = Number(m[1]);
+                        if (n === weg) return [];
+                        return [n > weg ? `eigen:${n - 1}:${m[2]}` : k];
+                    });
+                });
             } else if (event.target.closest('[data-remind-add]')) {
                 const b = event.target.closest('[data-remind-add]');
                 updateState(s => { if (!s.eigene.some(e => eigenText(e) === b.dataset.name)) s.eigene.push(b.dataset.name); });
