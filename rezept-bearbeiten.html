@@ -402,6 +402,14 @@
             color: #ffffff;
         }
 
+        .teil-foto {
+            margin-bottom: 12px;
+        }
+
+        .teil-foto .foto-button {
+            flex: 1 1 auto;
+        }
+
         .foto-status {
             margin: 0 0 12px;
             padding: 10px 14px;
@@ -589,7 +597,7 @@
 
             <section class="sheet" aria-label="Einfügen oder fotografieren" id="importSheet" hidden>
                 <h2>📷 Einfügen oder fotografieren</h2>
-                <p class="lead">Fotografier die Rezeptseite oder kopier den Text von einer Webseite hier hinein. Ich fülle dann Name, Zutaten und Schritte für dich aus, du kannst danach alles ändern.</p>
+                <p class="lead">Fotografier die Rezeptseite oder kopier den Text von einer Webseite hier hinein. Ich fülle dann Name, Zutaten und Schritte für dich aus, du kannst danach alles ändern. Lieber Stück für Stück? Weiter unten haben Zutaten und Zubereitung eigene Foto-Knöpfe.</p>
                 <div class="foto-row">
                     <label class="next-button foto-button">
                         <input id="fotoKamera" type="file" accept="image/*" capture="environment" class="visually-hidden">
@@ -649,6 +657,13 @@
             <section class="sheet rezept-teil" aria-label="Zutaten" hidden>
                 <h2>Zutaten</h2>
                 <p class="lead">Eine Zutat pro Zeile, Menge zuerst. Eine Zeile mit Doppelpunkt am Ende wird eine Überschrift, z. B. „Für die Soße:“.</p>
+                <div class="foto-row teil-foto">
+                    <label class="next-button foto-button">
+                        <input id="fotoZutaten" type="file" accept="image/*" class="visually-hidden">
+                        <span aria-hidden="true">📷</span><span>Zutaten fotografieren</span>
+                    </label>
+                </div>
+                <p class="foto-status" id="fotoZutatenStatus" role="status" hidden></p>
                 <label class="field" id="zutatenField">
                     <span class="visually-hidden">Zutaten</span>
                     <textarea id="zutaten" placeholder="500 g Kartoffeln&#10;1 Zwiebel&#10;750 ml Gemüsebrühe&#10;Salz und Pfeffer"></textarea>
@@ -664,6 +679,13 @@
                 </label>
                 <div id="schritteTeil">
                     <p class="lead">Ein Schritt pro Zeile. Mengen in den Schritten rechnet der Küchenpilot später auch um.</p>
+                    <div class="foto-row teil-foto">
+                        <label class="next-button foto-button">
+                            <input id="fotoSchritte" type="file" accept="image/*" class="visually-hidden">
+                            <span aria-hidden="true">📷</span><span>Zubereitung fotografieren</span>
+                        </label>
+                    </div>
+                    <p class="foto-status" id="fotoSchritteStatus" role="status" hidden></p>
                     <label class="field" id="schritteField">
                         <span class="visually-hidden">Zubereitung</span>
                         <textarea id="schritte" placeholder="Kartoffeln und Zwiebel schälen und würfeln.&#10;Mit der Brühe 20 Minuten köcheln lassen.&#10;Pürieren und abschmecken."></textarea>
@@ -712,7 +734,7 @@
 
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/foto-text.js?v=3"></script>
+    <script src="assets/scripts/foto-text.js?v=4"></script>
     <script>
         const ER = window.KPEigeneRezepte;
         const RECIPES = (window.KP_REZEPTE && window.KP_REZEPTE.rezepte) || [];
@@ -999,6 +1021,41 @@
         }
         $('fotoKamera').addEventListener('change', e => fotoLesen(e.target));
         $('fotoDatei').addEventListener('change', e => fotoLesen(e.target));
+
+        /* Zwei Schritte: nur die Zutaten oder nur die Zubereitung fotografieren. Der Text geht direkt
+           in dieses Feld (ein weiteres Foto wird angehängt), die App muss nichts sortieren. */
+        async function fotoInsFeld(input, feldId, art) {
+            const datei = input.files && input.files[0];
+            input.value = '';
+            if (!datei || liestGerade) return;
+            liestGerade = true;
+            const status = $(`${input.id}Status`);
+            status.hidden = false;
+            status.textContent = '📖 Ich lese das Foto … Beim ersten Mal dauert es etwas länger.';
+            try {
+                const text = await window.KPFotoText.lesen(datei, prozent => {
+                    status.textContent = `📖 Ich lese das Foto … ${prozent} %`;
+                });
+                const r = importText(`${art === 'zutaten' ? 'Zutaten' : 'Zubereitung'}\n${text || ''}`);
+                const neu = art === 'zutaten' ? r.zutaten : r.schritte;
+                if (!neu || neu.replace(/\s/g, '').length < 5) {
+                    status.textContent = 'Auf dem Foto konnte ich kaum Text lesen. Versuch es nochmal, gerade von oben, mit gutem Licht und ohne Schatten.';
+                    return;
+                }
+                const feld = $(feldId);
+                const alt = feld.value.trim();
+                feld.value = alt ? `${alt}\n${neu}` : neu;
+                if (art === 'zutaten') renderPreview();
+                const anzahl = neu.split('\n').filter(Boolean).length;
+                status.textContent = `✓ ${anzahl} ${art === 'zutaten' ? (anzahl === 1 ? 'Zutat' : 'Zutaten') : (anzahl === 1 ? 'Schritt' : 'Schritte')} ${alt ? 'unten angehängt' : 'eingetragen'}. Bitte kurz prüfen, Lesefehler kannst du im Feld verbessern.`;
+            } catch (e) {
+                status.textContent = 'Das hat leider nicht geklappt. Bitte prüf die Internetverbindung (beim ersten Mal lädt die Texterkennung) und versuch es nochmal.';
+            } finally {
+                liestGerade = false;
+            }
+        }
+        $('fotoZutaten').addEventListener('change', e => fotoInsFeld(e.target, 'zutaten', 'zutaten'));
+        $('fotoSchritte').addEventListener('change', e => fotoInsFeld(e.target, 'schritte', 'schritte'));
 
         renderPreview();
         $('zutaten').addEventListener('input', renderPreview);

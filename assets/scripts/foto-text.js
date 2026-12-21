@@ -115,7 +115,9 @@
         const zeichen = woerter.reduce((n, w) => n + w.text.length, 0);
         const gutZeichen = gut.reduce((n, w) => n + w.text.length, 0);
         const buchstaben = woerter.reduce((n, w) => n + (w.text.match(/\p{L}/gu) || []).length, 0);
-        const echtesWort = gut.some(w => /\p{L}{3}/u.test(w.text));
+        /* Ein echtes Wort (3 Buchstaben) oder eine kurze Zutat wie „1 Ei“ (Menge + Wort). */
+        const echtesWort = gut.some(w => /\p{L}{3}/u.test(w.text))
+            || (gut.length >= 2 && /^[\d½¼¾⅓⅔]/.test(gut[0].text) && gut.slice(1).some(w => /\p{L}{2}/u.test(w.text)));
         return zeichen > 0 && echtesWort && gutZeichen / zeichen >= 0.6 && buchstaben / zeichen >= 0.45;
     }
 
@@ -201,6 +203,8 @@
                 .replace(/^[eoaO]\s+(?=[\d½¼¾⅓A-ZÄÖÜ])/, '')
                 .replace(/\s+/g, ' ')
                 .trim()
+                /* „2, Teig …“ → „2. Teig …“ */
+                .replace(/^(\d{1,2}),\s/, '$1. ')
                 /* „1 l Milch“ wird oft als „11 Milch“ gelesen. */
                 .replace(/^(\d)1 (?=\p{L}*(brühe|milch|wasser|sahne|fond|saft|wein|drink|bier)\b)/iu, '$1 l '))
             /* Zeilen mit weniger als zwei Buchstaben oder Ziffern sind meist Flecken oder Knicke im Foto. */
