@@ -544,6 +544,15 @@
             font-family: inherit;
         }
 
+        .einraeumen-box { justify-items: stretch; text-align: left; }
+        .einraeumen-box h3 { margin: 0; font-family: "Architects Daughter", cursive; font-size: 1.3rem; }
+        .einraeumen-liste { list-style: none; margin: 0; padding: 0; display: grid; }
+        .einraeumen-zeile { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(245, 166, 35, 0.3); overflow-wrap: anywhere; }
+        .einraeumen-zeile .small-button { flex: none; }
+        .von-dir { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #e8f5e9; color: #2e7d32; font-size: 0.8rem; }
+        .einraeumen-box .cook-button { justify-self: center; }
+        details.erledigt { margin-top: 16px; }
+
         .stock-result {
             margin: 14px 0 0;
             padding: 14px 16px;
@@ -844,8 +853,11 @@
             const state = P.getShopState(week);
             const buy = [];
             const have = [];
+            const erledigt = []; /* gekauft und schon eingeräumt */
+            const istErledigt = key => state.gekauft.includes(key) && state.eingeraeumt.includes(key);
 
             result.items.forEach(item => {
+                if (istErledigt(item.key)) { erledigt.push(item); return; }
                 const coveredByStock = item.stock && !item.remaining;
                 const markedHave = state.habeIch.includes(item.key);
                 const forcedBuy = state.dochKaufen.includes(item.key);
@@ -860,17 +872,19 @@
                 const text = eigenText(eintrag);
                 const menge = eigenMenge(eintrag);
                 /* Steht es schon für ein Rezept auf der Liste? Dann nicht doppelt zeigen, sondern zusammenlegen. */
-                const treffer = buy.find(it => it.own === undefined && gleicherArtikel(it.name, text));
+                const treffer = buy.find(it => it.own === undefined && gleicherArtikel(it.name, text))
+                    || erledigt.find(it => it.own === undefined && gleicherArtikel(it.name, text));
                 if (treffer) {
                     treffer.vonDir = treffer.vonDir || [];
                     treffer.vonDir.push({ name: text, menge });
                     return;
                 }
-                buy.push({ key: `eigen:${i}:${P.normalize(text)}`, name: text, category: eigenKategorie(eintrag), amounts: menge ? [menge] : [], recipes: [], own: i });
+                const eigen = { key: `eigen:${i}:${P.normalize(text)}`, name: text, category: eigenKategorie(eintrag), amounts: menge ? [menge] : [], recipes: [], own: i };
+                (istErledigt(eigen.key) ? erledigt : buy).push(eigen);
             });
 
-            const toStore = buy.filter(i => i.own === undefined && state.gekauft.includes(i.key) && !state.eingeraeumt.includes(i.key));
-            return { result, state, buy, have, toStore };
+            const toStore = buy.filter(i => state.gekauft.includes(i.key) && !state.eingeraeumt.includes(i.key));
+            return { result, state, buy, have, toStore, erledigt };
         }
 
         let stockResult = null; /* { changes, snap } nach "In den Vorrat legen" */
@@ -922,17 +936,43 @@
                 </div>` : '';
             if (!toStore.length) return result;
             return `
-                <div class="stock-move">
-                    <p>Fertig eingekauft? Dann lege ich das Abgehakte in deinen Vorrat.</p>
+                <div class="stock-move einraeumen-box">
+                    <h3>📥 Noch einräumen (${toStore.length})</h3>
+                    <p>Gekauft, aber noch nicht im Vorrat:</p>
+                    <ul class="einraeumen-liste">
+                        ${toStore.map(item => {
+                            const amount = P.formatAmounts(item);
+                            return `
+                            <li class="einraeumen-zeile">
+                                <span>${P.esc(item.name)}${amount ? ` · ${P.esc(amount)}` : ''}${item.own !== undefined ? ' <span class="von-dir">von dir</span>' : ''}</span>
+                                <button class="small-button strong" type="button" data-store-one="${P.esc(item.key)}" aria-label="${P.esc(item.name)} einräumen">Einräumen</button>
+                            </li>`;
+                        }).join('')}
+                    </ul>
                     <button class="cook-button" type="button" id="storeBought">
                         <img src="assets/icons/regal.png" alt="" aria-hidden="true">
-                        <span>In den Vorrat legen (${toStore.length})</span>
+                        <span>${toStore.length === 1 ? 'Einräumen' : 'Alles einräumen'}</span>
                     </button>
                 </div>${result}`;
         }
 
-        function storeBought() {
-            const { toStore } = compute();
+        function erledigtHtml(erledigt) {
+            if (!erledigt.length) return '';
+            return `
+                <details class="have erledigt">
+                    <summary>✓ Erledigt <span>(${erledigt.length === 1 ? '1 Sache' : erledigt.length + ' Sachen'} gekauft und eingeräumt)</span></summary>
+                    <ul class="items">
+                        ${erledigt.map(item => `
+                            <li class="item is-done">
+                                <span><span class="item-name">${P.esc(item.name)}</span></span>
+                            </li>`).join('')}
+                    </ul>
+                </details>`;
+        }
+
+        function storeBought(nurKey) {
+            let { toStore } = compute();
+            if (nurKey) toStore = toStore.filter(i => i.key === nurKey);
             if (!toStore.length) return;
             const ohne = toStore.filter(i => !P.getOrtFuer(i.name));
             if (ohne.length) {
@@ -980,7 +1020,7 @@
         function render() {
             P.setWeek(week);
             document.getElementById('weekLabel').textContent = P.weekLabel(week);
-            const { result, state, buy, have, toStore } = compute();
+            const { result, state, buy, have, toStore, erledigt } = compute();
             renderReminders(buy);
             const done = buy.filter(i => state.gekauft.includes(i.key)).length;
 
@@ -990,7 +1030,7 @@
                 `<span class="stat"><strong>${result.recipesCount}</strong> ${result.recipesCount === 1 ? 'Gericht' : 'Gerichte'}</span>`
             ].join('') : '';
 
-            if (!result.recipesCount && !result.items.length && !state.eigene.length) {
+            if (!result.recipesCount && !result.items.length && !state.eigene.length && !erledigt.length) {
                 listSheet.innerHTML = `
                     <div class="empty">
                         <img src="assets/figuren/pilot-hinweis-halb.png" alt="">
@@ -1030,6 +1070,7 @@
                                 const note = noteFor(item);
                                 const action = item.own !== undefined
                                     ? `<button class="remove-own" type="button" data-remove-own="${item.own}" aria-label="${P.esc(item.name)} löschen" title="löschen">×</button>`
+                                    : isDone ? '<span aria-hidden="true"></span>'
                                     : `<button class="small-button" type="button" data-have="${P.esc(item.key)}" aria-label="${P.esc(item.name)} habe ich schon">hab ich</button>`;
                                 return `${zwischen}
                                     <li class="item${isDone ? ' is-done' : ''}">
@@ -1046,6 +1087,7 @@
                     </div>`).join('') : '<p class="lead">Alles da! Für diese Woche musst du nichts einkaufen. 🎉</p>'}
                 ${ownForm()}
                 ${stockMoveHtml(toStore)}
+                ${erledigtHtml(erledigt)}
                 <div class="list-tools">
                     <button class="link-button" type="button" id="copyList">Liste kopieren</button>
                     <button class="link-button" type="button" id="resetChecks">Haken zurücksetzen</button>
@@ -1154,13 +1196,15 @@
                     const weg = Number(removeOwn.dataset.removeOwn);
                     s.eigene.splice(weg, 1);
                     /* Nur der gelöschte Eintrag verliert seinen Haken; die Nummern der folgenden rücken eins nach vorn. */
-                    s.gekauft = s.gekauft.flatMap(k => {
+                    const nachruecken = k => {
                         const m = /^eigen:(\d+):(.*)$/.exec(k);
                         if (!m) return [k];
                         const n = Number(m[1]);
                         if (n === weg) return [];
                         return [n > weg ? `eigen:${n - 1}:${m[2]}` : k];
-                    });
+                    };
+                    s.gekauft = s.gekauft.flatMap(nachruecken);
+                    s.eingeraeumt = s.eingeraeumt.flatMap(nachruecken);
                 });
             } else if (event.target.closest('[data-remind-add]')) {
                 const b = event.target.closest('[data-remind-add]');
@@ -1173,6 +1217,8 @@
             } else if (event.target.closest('#cancelPlace')) {
                 placePending = null;
                 render();
+            } else if (event.target.closest('[data-store-one]')) {
+                storeBought(event.target.closest('[data-store-one]').dataset.storeOne);
             } else if (event.target.closest('#storeBought')) {
                 storeBought();
             } else if (event.target.id === 'undoStock' && stockResult) {
