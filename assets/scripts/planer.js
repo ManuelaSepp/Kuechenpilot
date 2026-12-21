@@ -1419,9 +1419,11 @@
         });
     }
 
-    /* Neue Woche: Was in der letzten Liste selbst notiert und noch nicht gekauft war, kommt einmal mit. */
+    /* Neue Woche: Was in der letzten Liste selbst notiert und noch nicht gekauft war, kommt einmal mit (beim ersten Öffnen). */
     function offeneEigeneUebernehmen(all, monday) {
-        if (monday !== isoDate(mondayOf(new Date()))) return null;
+        /* Diese Woche – oder schon die nächste, wenn am Wochenende vorausgeplant und eingekauft wird. */
+        const diese = isoDate(mondayOf(new Date()));
+        if (monday !== diese && monday !== shiftWeek(diese, 1)) return null;
         const jetzt = all[monday] || {};
         if (jetzt.uebernommenAus) return null;
         const frueher = Object.keys(all).filter(k => k < monday && /^\d{4}-\d{2}-\d{2}$/.test(k)).sort();

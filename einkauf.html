@@ -708,7 +708,7 @@
     <script src="assets/scripts/portionen.js?v=5"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=20"></script>
+    <script src="assets/scripts/planer.js?v=21"></script>
     <script>
         const P = window.KPPlaner;
         let week = P.currentWeek();
@@ -1053,8 +1053,8 @@
             const stockHint = result.stockKnown ? '' : `
                 <p class="hint">Tipp: Du hast noch keinen Vorrat gespeichert. <a href="vorrat.html">Trag ihn hier ein</a>, dann lasse ich weg, was du schon hast.</p>`;
 
-            const mitgenommen = state.uebernommenAnzahl && week === P.isoDate(P.mondayOf(new Date())) ? `
-                <p class="hint">🧺 Aus der letzten Woche mitgenommen: ${state.uebernommenAnzahl === 1 ? 'eine Sache' : state.uebernommenAnzahl + ' Sachen'}, die du dir notiert und noch nicht gekauft hast. Die alte Liste findest du oben mit ‹.</p>` : '';
+            const mitgenommen = state.uebernommenAnzahl ? `
+                <p class="hint">🧺 Aus der Woche davor mitgenommen: ${state.uebernommenAnzahl === 1 ? 'eine Sache' : state.uebernommenAnzahl + ' Sachen'}, die du dir notiert und noch nicht gekauft hast. Die frühere Liste findest du oben mit ‹.</p>` : '';
 
             listSheet.innerHTML = `
                 ${stockHint}${mitgenommen}
