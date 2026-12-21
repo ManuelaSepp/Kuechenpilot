@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
     <meta charset="UTF-8">
-    <script src="assets/scripts/sync.js?v=3"></script>
+    <script src="assets/scripts/sync.js?v=4"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Küchenpilot - Mehr</title>
     <style>
@@ -262,6 +262,39 @@
             font-size: 1.02rem;
         }
 
+        .sich-liste {
+            list-style: none;
+            margin: 12px 0 0;
+            padding: 0;
+            display: grid;
+            gap: 8px;
+        }
+
+        .sich-eintrag {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 14px;
+            border: 2px solid #f0dcc8;
+            border-radius: 14px;
+            background: #fffaf5;
+        }
+
+        .sich-eintrag small {
+            display: block;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .sich-eintrag .action-button {
+            min-height: 42px;
+            padding: 6px 14px;
+            font-size: 1rem;
+            width: auto;
+            flex: none;
+        }
+
         .tipps-schalter-zeile {
             display: flex;
             align-items: center;
@@ -386,9 +419,26 @@
                 </div>
             </section>
 
+            <section class="sheet" id="sicherungPlatz" aria-label="Tägliche Sicherung" hidden>
+                <h2>🗓️ Tägliche Sicherung</h2>
+                <p id="sicherungText">Wenn du über ☁️ angemeldet bist, lege ich jeden Tag beim ersten Öffnen eine Sicherung in der Wolke an. Ging etwas verloren, holst du hier einen früheren Tag zurück.</p>
+                <div class="actions" id="sicherungKnopfZeile" hidden>
+                    <button class="action-button" type="button" id="sicherungZeigen">Sicherungen anzeigen</button>
+                </div>
+                <ul class="sich-liste" id="sicherungListe" hidden></ul>
+                <div class="confirm-box" id="sicherungFrage" hidden>
+                    <p id="sicherungFrageText"></p>
+                    <div class="actions">
+                        <button class="action-button danger" type="button" id="sicherungJa">Ja, zurückholen</button>
+                        <button class="action-button" type="button" id="sicherungNein">Abbrechen</button>
+                    </div>
+                </div>
+                <p class="message" id="sicherungMeldung" role="status"></p>
+            </section>
+
             <section class="sheet" aria-label="Deine Daten">
                 <h2>Deine Daten</h2>
-                <p>Alles, was du eingibst, bleibt nur in diesem Browser gespeichert. Mit einer Sicherung nimmst du es auf ein anderes Gerät mit.</p>
+                <p>Hier kannst du alles als Datei sichern und auf einem anderen Gerät wieder einspielen.</p>
                 <div class="actions">
                     <button class="action-button" type="button" id="exportButton">Sicherung herunterladen</button>
                     <button class="action-button" type="button" id="importButton">Sicherung einspielen</button>
@@ -516,6 +566,70 @@
             document.getElementById('stockInfo').textContent = 'Was ist im Vorrat?';
             document.getElementById('goalInfo').textContent = 'Kalorien im Blick';
         });
+
+        /* Tägliche Sicherung in der Wolke: anzeigen und zurückholen (sync.js) */
+        (function () {
+            const S = window.KPSync;
+            if (!S || !S.aktiv) return;
+            $('sicherungPlatz').hidden = false;
+            let gewaehlt = null;
+            const tage = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+            function datumText(d) {
+                if (!d) return 'gerade eben';
+                return `${tage[d.getDay()]}, ${d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric', year: 'numeric' })}, ${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`;
+            }
+            function meld(t) { $('sicherungMeldung').textContent = t; }
+            function zustand() {
+                const ok = S.verbunden && S.verbunden();
+                $('sicherungKnopfZeile').hidden = !ok;
+                $('sicherungText').textContent = ok
+                    ? 'Jeden Tag lege ich beim ersten Öffnen automatisch eine Sicherung in der Wolke an. Ging etwas verloren, holst du hier einen früheren Tag zurück.'
+                    : 'Wenn du über ☁️ angemeldet bist, lege ich jeden Tag beim ersten Öffnen eine Sicherung in der Wolke an. Ging etwas verloren, holst du hier einen früheren Tag zurück.';
+                if (!ok) { $('sicherungListe').hidden = true; $('sicherungFrage').hidden = true; }
+            }
+            document.addEventListener('kp-sync-zustand', zustand);
+            zustand();
+            $('sicherungZeigen').addEventListener('click', async () => {
+                meld('Einen Moment …');
+                try {
+                    const liste = await S.sicherungen();
+                    const ul = $('sicherungListe');
+                    if (!liste || !liste.length) { ul.hidden = true; meld('Noch keine Sicherung da. Die erste lege ich heute noch an, schau morgen wieder rein.'); return; }
+                    ul.innerHTML = liste.map(x => `
+                        <li class="sich-eintrag">
+                            <span><strong>${datumText(x.zeit)}</strong><small>${x.quelle.replace(/[&<>"']/g, '')}</small></span>
+                            <button class="action-button" type="button" data-sicherung="${x.id.replace(/[^A-Za-z0-9_-]/g, '')}" data-text="${datumText(x.zeit)}">Zurückholen</button>
+                        </li>`).join('');
+                    ul.hidden = false;
+                    meld('');
+                } catch (e) {
+                    console.warn(e);
+                    meld('Die Sicherungen konnte ich gerade nicht laden. Ist Internet da?');
+                }
+            });
+            $('sicherungListe').addEventListener('click', e => {
+                const b = e.target.closest('[data-sicherung]');
+                if (!b) return;
+                gewaehlt = b.dataset.sicherung;
+                $('sicherungFrageText').textContent = `Stand vom ${b.dataset.text} zurückholen? Alles, was du seitdem eingetragen hast, wird ersetzt – auch auf deinen anderen Geräten. Den jetzigen Stand sichere ich vorher, du kannst also auch wieder zurück.`;
+                $('sicherungFrage').hidden = false;
+                $('sicherungFrage').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+            $('sicherungNein').addEventListener('click', () => { $('sicherungFrage').hidden = true; gewaehlt = null; });
+            $('sicherungJa').addEventListener('click', async () => {
+                if (!gewaehlt) return;
+                $('sicherungFrage').hidden = true;
+                meld('Hole die Sicherung zurück …');
+                try {
+                    await S.zurueckholen(gewaehlt);
+                    meld('Fertig! Die Sicherung ist wieder da.');
+                    setTimeout(() => location.reload(), 1200);
+                } catch (e) {
+                    console.warn(e);
+                    meld('Das hat leider nicht geklappt. Ist Internet da?');
+                }
+            });
+        })();
 
         renderInfo();
 

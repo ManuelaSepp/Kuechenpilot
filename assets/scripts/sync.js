@@ -216,6 +216,7 @@
 
     function zustandZeigen(z) {
         zustand = z;
+        try { document.dispatchEvent(new CustomEvent('kp-sync-zustand', { detail: z })); } catch (e) { /* egal */ }
         if (!wolke) return;
         wolke.classList.remove('kp-ok', 'kp-wartet', 'kp-fehler');
         const i = wolke.querySelector('i');
@@ -579,6 +580,58 @@
         try { schreibenRoh(META + 'sicherung', JSON.stringify({ zeit: Date.now(), quelle: quelle, daten: daten })); } catch (e) { /* zu groß */ }
     }
 
+    /* ---------- Tägliche Sicherung in der Wolke ---------- */
+    /* Einmal am Tag (beim ersten Öffnen) eine Kopie des Haushalts ablegen. Feste ID pro Tag:
+       Hat ein anderes Gerät heute schon gesichert, lehnt Firestore das zweite Anlegen ab – passt. */
+    const M_TAG = META + 'tagSicherung';
+    function heuteText() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    async function taeglichSichern() {
+        const ref = haushaltRef;
+        const daten = haushaltDaten && haushaltDaten.daten;
+        if (!ref || !daten || !Object.keys(daten).length) return;
+        const heute = heuteText();
+        if (lesen(M_TAG) === haushaltId + '|' + heute) return;
+        schreibenRoh(M_TAG, haushaltId + '|' + heute);
+        try {
+            await ref.collection('sicherungen').doc('tag-' + heute).set({
+                daten: daten, quelle: 'Tägliche Sicherung',
+                zeit: fb.firestore.FieldValue.serverTimestamp(),
+                von: nutzer ? nutzer.uid : null
+            });
+        } catch (e) { /* heute schon gesichert (anderes Gerät) oder offline */ }
+    }
+
+    /* Liste der Sicherungen (neueste zuerst) für die Seite „Mehr“. */
+    KP.sicherungen = async function () {
+        if (!haushaltRef) return null;
+        const snap = await haushaltRef.collection('sicherungen').orderBy('zeit', 'desc').limit(30).get();
+        return snap.docs.map(d => {
+            const x = d.data() || {};
+            const daten = x.daten || {};
+            return { id: d.id, zeit: x.zeit && x.zeit.toDate ? x.zeit.toDate() : null, quelle: x.quelle || '', bereiche: Object.keys(daten).length };
+        });
+    };
+
+    /* Eine Sicherung zurückholen: der jetzige Stand wird vorher selbst gesichert. */
+    KP.zurueckholen = async function (id) {
+        const ref = haushaltRef;
+        if (!ref) throw new Error('nicht angemeldet');
+        const d = await ref.collection('sicherungen').doc(id).get();
+        const daten = d.exists && d.data().daten;
+        if (!daten || !Object.keys(daten).length) throw new Error('leer');
+        const jetzt = (haushaltDaten && haushaltDaten.daten) || lokaleDaten();
+        await sichern(ref, jetzt, 'Stand vor dem Zurückholen');
+        clearTimeout(sendeTimer);
+        offen.clear(); offeneSpeichern(offen);
+        await ref.update({ daten: daten, geaendert: fb.firestore.FieldValue.serverTimestamp() });
+        uebernehmen(daten);
+        schreibenRoh(M_ZULETZT, String(Date.now()));
+    };
+    KP.verbunden = function () { return !!haushaltRef; };
+
     /* Cloud-Stand in den Browser schreiben. */
     let wurdeGeaendert = false;
     function uebernehmen(cloud, ausser) {
@@ -636,7 +689,7 @@
             wurdeGeaendert = false;
             /* Was hier noch nicht gesendet ist, hat Vorrang. */
             uebernehmen(haushaltDaten.daten || {}, offen);
-            if (!snap.metadata.fromCache) schreibenRoh(M_ZULETZT, String(Date.now()));
+            if (!snap.metadata.fromCache) { schreibenRoh(M_ZULETZT, String(Date.now())); taeglichSichern(); }
             if (wurdeGeaendert) neuLaden(erstes);
             erstes = false;
             if (!offen.size) zustandZeigen(snap.metadata.fromCache ? zustand : 'ok');

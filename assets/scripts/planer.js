@@ -1405,15 +1405,59 @@
 
     /* ---------- Einkauf-Status (abgehakt usw.) ---------- */
 
+    /* Eigener Eintrag schon gekauft? (auch wenn er mit einer Rezept-Zutat zusammengelegt war) */
+    function eigenerErledigt(eintrag, i, s) {
+        const text = typeof eintrag === 'string' ? eintrag : (eintrag && eintrag.text) || '';
+        const n = normalize(text);
+        if (!n) return true;
+        const gekauft = Array.isArray(s.gekauft) ? s.gekauft : [];
+        const eingeraeumt = Array.isArray(s.eingeraeumt) ? s.eingeraeumt : [];
+        return gekauft.concat(eingeraeumt).some(k => {
+            if (k === `eigen:${i}:${n}`) return true;
+            if (k.startsWith('eigen:')) return false;
+            return k === n || (n.length > 3 && k.endsWith(n)) || (k.length > 3 && n.endsWith(k));
+        });
+    }
+
+    /* Neue Woche: Was in der letzten Liste selbst notiert und noch nicht gekauft war, kommt einmal mit. */
+    function offeneEigeneUebernehmen(all, monday) {
+        if (monday !== isoDate(mondayOf(new Date()))) return null;
+        const jetzt = all[monday] || {};
+        if (jetzt.uebernommenAus) return null;
+        const frueher = Object.keys(all).filter(k => k < monday && /^\d{4}-\d{2}-\d{2}$/.test(k)).sort();
+        if (!frueher.length) return null;
+        const von = frueher[frueher.length - 1];
+        const alt = all[von] || {};
+        const altEigene = Array.isArray(alt.eigene) ? alt.eigene : [];
+        const neuEigene = Array.isArray(jetzt.eigene) ? jetzt.eigene.slice() : [];
+        const schonDa = new Set(neuEigene.map(e => normalize(typeof e === 'string' ? e : (e && e.text) || '')));
+        let anzahl = 0;
+        altEigene.forEach((e, i) => {
+            if (eigenerErledigt(e, i, alt)) return;
+            const n = normalize(typeof e === 'string' ? e : e.text);
+            if (schonDa.has(n)) return;
+            schonDa.add(n);
+            neuEigene.push(typeof e === 'string' ? e : Object.assign({}, e));
+            anzahl++;
+        });
+        if (!anzahl) return null;
+        all[monday] = Object.assign({ gekauft: [], habeIch: [], dochKaufen: [], eingeraeumt: [] }, jetzt,
+            { eigene: neuEigene, uebernommenAus: von, uebernommenAnzahl: anzahl });
+        writeJson(KEYS.einkauf, all);
+        return all[monday];
+    }
+
     function getShopState(monday) {
-        const all = readJson(KEYS.einkauf, {});
-        const s = (all && all[monday]) || {};
+        const all = readJson(KEYS.einkauf, {}) || {};
+        const s = offeneEigeneUebernehmen(all, monday) || all[monday] || {};
         return {
             gekauft: Array.isArray(s.gekauft) ? s.gekauft : [],
             habeIch: Array.isArray(s.habeIch) ? s.habeIch : [],
             dochKaufen: Array.isArray(s.dochKaufen) ? s.dochKaufen : [],
             eigene: Array.isArray(s.eigene) ? s.eigene : [],
-            eingeraeumt: Array.isArray(s.eingeraeumt) ? s.eingeraeumt : []
+            eingeraeumt: Array.isArray(s.eingeraeumt) ? s.eingeraeumt : [],
+            uebernommenAus: typeof s.uebernommenAus === 'string' ? s.uebernommenAus : '',
+            uebernommenAnzahl: Number(s.uebernommenAnzahl) || 0
         };
     }
 
