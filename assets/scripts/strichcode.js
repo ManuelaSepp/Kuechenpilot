@@ -470,6 +470,10 @@
 .sc-ortzeile{flex:1 1 100%;display:flex;align-items:center;gap:8px;min-width:0}
 .sc-ortzeile small{font-family:"Architects Daughter",cursive;font-size:.95rem;color:var(--orange-dark);white-space:nowrap}
 .sc-sheet .sc-ortzeile select{flex:1;min-width:0;height:38px;font-size:.92rem;padding:4px 6px}
+.sc-gr{display:flex;align-items:center;gap:6px}
+.sc-sheet .sc-gr input{width:72px;flex:none;height:38px;border:2px solid rgba(245,166,35,.55);border-radius:10px;background:#fff;text-align:center;font:inherit;font-size:1rem;color:var(--text);padding:0 4px}
+.sc-sheet .sc-gr select{flex:none;width:auto;min-width:70px;height:38px;font-size:.92rem;padding:4px 6px}
+.sc-gr-gross small{display:none}
 .sc-neuort{flex:1 1 100%;margin:6px 0 2px;padding:10px 12px;border:2px dashed rgba(245,166,35,.6);border-radius:14px;background:#fffaf0}
 .sc-neuort label{display:block;font-family:"Architects Daughter",cursive;font-size:1.05rem;color:var(--orange-dark);margin-bottom:4px}
 .sc-neuort-act{display:flex;gap:8px;margin-top:8px}
@@ -618,6 +622,7 @@
             ${korrigieren ? `<p class="sc-note">${off ? 'Ist das nicht dein Produkt?' : 'Vertippt?'} <button type="button" class="sc-link" data-korr>✏️ Zahlen korrigieren</button></p>` : ''}
             <div class="sc-field"><label for="scName">${off ? 'Heißt bei dir' : 'Was ist das?'}</label>
             <input type="text" id="scName" list="scNamen" autocomplete="off" value="${esc(vorschlag)}" placeholder="z. B. Bergkäse"></div>
+            <div class="sc-field"><label for="scGr">📦 Packungsgröße</label><span class="sc-gr sc-gr-gross">${groesseEingabe('id="scGr"', groesseVorschlag(vorschlag, off && off.menge), 'Packungsgröße')}</span></div>
             <div class="sc-field"><label for="scAbt">Abteilung</label>${abteilungsAuswahl('id="scAbt"', (off && off.cat) || kategorie(vorschlag || ''), 'Abteilung')}</div>
             ${mitOrt ? `<div class="sc-field"><label for="scOrt">📍 Wohin?</label>${ortAuswahl('id="scOrt"', wohinVorschlag(vorschlag || '', (off && off.cat) || kategorie(vorschlag || '')), 'Wohin räumst du das?')}</div>` : ''}
             <datalist id="scNamen">${alleNamen().map(n => `<option value="${esc(n)}">`).join('')}</datalist>
@@ -625,6 +630,10 @@
             <div class="sc-act"><button type="button" class="sec" data-ab>${esc(titel)}</button><button type="button" class="main" data-ok>Weiter →</button></div>`);
         const input = $('#scName');
         const abt = $('#scAbt');
+        const gr = $('#scGr'), grE = $('#scGrE');
+        let grSelbst = !!(off && off.menge);
+        gr.addEventListener('change', () => { grSelbst = true; });
+        grE.addEventListener('change', () => { grSelbst = true; });
         const ortSel = $('#scOrt');
         let abtSelbst = false, ortSelbst = false;
         const ortVorschlagen = () => {
@@ -638,14 +647,23 @@
             if (!abtSelbst) {
                 const c = P.classify(input.value.trim());
                 if (off && off.cat) abt.value = off.cat;
-                else if (c && c.category) abt.value = c.category;
+                else {
+                    const k = kategorie(input.value.trim());
+                    if (k && [...abt.options].some(o => o.value === k)) abt.value = k;
+                    else if (c && c.category && [...abt.options].some(o => o.value === c.category)) abt.value = c.category;
+                }
             }
             ortVorschlagen();
+            if (!grSelbst) {
+                const g = groesseVorschlag(input.value.trim(), null);
+                gr.value = g ? zahl(g.amount) : '';
+                if (g) grE.value = g.unit;
+            }
         });
         const ok = () => {
             const name = input.value.trim();
             if (!name) { input.focus(); return; }
-            const eintrag = { name, cat: abt.value, menge: off ? off.menge : null, off: off ? off.titel : '' };
+            const eintrag = { name, cat: abt.value, menge: groesseLesen(gr.value, grE.value), off: off ? off.titel : '' };
             codeMerken(code, eintrag);
             fertig(eintrag, ortSel && ortSelbst ? ortSel.value : null);
         };
@@ -693,6 +711,52 @@
             <button type="button" class="mini" data-plus="${i}" aria-label="${esc(x.name)} einmal mehr">+</button></span>`;
     }
 
+    /* Packungsgröße: vom Strichcode (Open Food Facts) oder Standard, gleich beim Scannen änderbar */
+    function groesseVorschlag(name, menge) {
+        if (menge && menge.amount > 0) return menge;
+        const std = P.standardPackung ? P.standardPackung(name || '') : null;
+        return std ? { amount: std.amount, unit: std.unit } : null;
+    }
+
+    function groesseEingabe(attrs, g, label) {
+        const u = g ? g.unit : 'g';
+        return `<input type="text" inputmode="decimal" autocomplete="off" ${attrs} value="${g ? zahl(g.amount) : ''}" placeholder="?" aria-label="${esc(label)}">
+            <select ${attrs.replace('data-gr=', 'data-gre=').replace('id="scGr"', 'id="scGrE"')} aria-label="Einheit ${esc(label)}">${['g', 'ml', 'Stück'].map(e => `<option${e === u ? ' selected' : ''}>${e}</option>`).join('')}</select>`;
+    }
+
+    /* "1,5" + "kg" usw. → { amount, unit } in g/ml/Stück oder null */
+    function groesseLesen(wert, einheit) {
+        const n = P.parseNumber(String(wert || '').replace(/[^\d,.\/½¼¾]/g, ''));
+        return n && n > 0 ? { amount: n, unit: einheit || 'g' } : null;
+    }
+
+    function groesseFeld(x, i) {
+        return `<span class="sc-ortzeile sc-gr"><small>📦 Packung à</small>${groesseEingabe(`data-gr="${i}"`, groesseVorschlag(x.name, x.menge), `Packungsgröße ${x.name}`)}</span>`;
+    }
+
+    /* Geänderte Packungsgröße in der Runde und beim Strichcode merken */
+    function groesseSteuern(box, lokal) {
+        box.addEventListener('focusin', e => { if (e.target.matches('[data-gr]')) e.target.select(); });
+        box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-gr]')) e.target.blur(); });
+        box.addEventListener('change', e => {
+            const f = e.target.closest('[data-gr], [data-gre]');
+            if (!f) return;
+            const i = Number(f.dataset.gr !== undefined ? f.dataset.gr : f.dataset.gre);
+            const zahlFeld = box.querySelector(`[data-gr="${i}"]`);
+            const einheit = box.querySelector(`[data-gre="${i}"]`);
+            const menge = groesseLesen(zahlFeld && zahlFeld.value, einheit && einheit.value);
+            const r = runde();
+            if (!r[i]) return;
+            r[i].menge = menge;
+            rundeSpeichern(r);
+            if (lokal && lokal[i]) lokal[i].menge = menge;
+            if (r[i].code) {
+                const c = codes();
+                if (c[r[i].code]) { c[r[i].code].menge = menge; P.writeJson(CODES_KEY, c); }
+            }
+        });
+    }
+
     /* −, + und selbst eingetippte Anzahl; 0 nimmt es aus der Liste */
     function anzahlSteuern(box, neuZeichnen) {
         const setzen = (i, n) => {
@@ -725,6 +789,7 @@
             const ort = x.ort || wohinVorschlag(x.name, x.cat);
             return `<li><span class="nm">${esc(x.name)}${liste ? '<small>✓ stand auf der Einkaufsliste</small>' : ''}</span>
                 ${anzahlFeld(x, i)}
+                ${groesseFeld(x, i)}
                 <span class="sc-ortzeile"><small>📍 Wohin?</small>${ortAuswahl(`data-rort="${i}"`, ort, `Wohin mit ${x.name}?`)}</span></li>`;
         }).join('') + '</ul>';
     }
@@ -764,6 +829,7 @@
             }
         };
         anzahlSteuern($('[data-liste]'), neuZeichnen);
+        groesseSteuern($('[data-liste]'));
         ortWahlBeleben($('[data-liste]'), '[data-rort]', ortGewaehlt);
         const hinzu = (code, eintrag, ort) => {
             const r = runde();
@@ -806,6 +872,7 @@
                 const cat = x.cat || kategorie(x.name);
                 const vor = x.ort || wohinVorschlag(x.name, cat);
                 return `<li><span class="nm">${esc(x.name)}</span>${anzahlFeld(x, i)}
+                    ${groesseFeld(x, i)}
                     <span class="sc-wahl"><small>Abteilung</small>${abteilungsAuswahl(`data-abt="${i}"`, cat, `Abteilung für ${x.name}`)}</span>
                     <span class="sc-wahl"><small>Wohin?</small>${ortAuswahl(`data-ort="${i}"`, vor, `Wohin mit ${x.name}?`)}</span></li>`;
             }).join('')}</ul>` : '<p>Du hast noch nichts gescannt.</p>'}
@@ -823,6 +890,7 @@
                 if (f) f.value = x.anzahl;
             });
         });
+        if (liste) groesseSteuern(liste, r);
         if (liste) ortWahlBeleben(liste, '[data-ort]', (s, ort) => {
             const i = Number(s.dataset.ort);
             const neu = runde();
