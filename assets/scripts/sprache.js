@@ -130,11 +130,21 @@
                 feld.value = teil;
                 feld.form.requestSubmit ? feld.form.requestSubmit() : feld.form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
             });
+            /* Nach dem Sprechen keine Tastatur aufklappen */
+            if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
             return;
         }
         if (el.tagName === 'TEXTAREA') {
-            const zeilen = (el.id === 'zutaten') ? teile(text) : [text.charAt(0).toUpperCase() + text.slice(1) + (/[.!?]$/.test(text) ? '' : '.')];
-            el.value = (el.value.replace(/\s+$/, '') + (el.value.trim() ? '\n' : '') + zeilen.join('\n'));
+            const vorher = el.value.replace(/\s+$/, '');
+            if (el.id === 'zutaten') {
+                el.value = vorher + (vorher ? '\n' : '') + teile(text).join('\n');
+            } else if (/^(schritte|tipps|linkNotiz|importText)$/.test(el.id)) {
+                const satz = text.charAt(0).toUpperCase() + text.slice(1) + (/[.!?]$/.test(text) ? '' : '.');
+                el.value = vorher + (vorher ? '\n' : '') + satz;
+            } else {
+                /* Listen wie „Mag ich nicht“: mit Komma anhängen */
+                el.value = vorher + (vorher ? ', ' : '') + text;
+            }
         } else if (el.type === 'search') {
             el.value = text;
         } else {
@@ -213,7 +223,7 @@
         if (wartet) return;
         wartet = true;
         requestAnimationFrame(() => { wartet = false; alles(); });
-    }).observe(document.documentElement, { childList: true, subtree: true });
+    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', alles); else alles();
 
     window.KPSprache = { kannHoeren: !!SR, kannVorlesen, aufraeumen, teile };
