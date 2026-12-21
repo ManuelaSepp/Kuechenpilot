@@ -37,8 +37,8 @@
             langPath: BASIS,
             gzip: true,
             logger: m => {
-                if (m && m.status === 'recognizing text') melde(Math.round(40 + m.progress * 60));
-                else if (m && typeof m.progress === 'number') melde(Math.round(m.progress * 40));
+                if (m && m.status === 'recognizing text') melde(Math.round(30 + m.progress * 70));
+                else if (m && typeof m.progress === 'number') melde(Math.round(m.progress * 30));
             }
         });
         return worker;
@@ -107,7 +107,7 @@
 
     /* Wörter, bei denen sich die Texterkennung sehr unsicher ist (Bilder, Muster, Knicke), fliegen raus.
        Eine Zeile bleibt nur, wenn sie überwiegend aus sicher erkannten, echten Wörtern besteht. */
-    const ECHT = /^[\p{L}\d½¼¾⅓⅔.,:;!?()%°'"„“–-]+$/u;
+    const ECHT = /^[\p{L}\d½¼¾⅓⅔.,:;!?()%°'"„“–\/+×&-]+$/u;
     function guteZeile(alle) {
         /* Aufzählungszeichen (•, *, -) zählen nicht mit. */
         const woerter = alle.filter(w => /[\p{L}\d]/u.test(w.text));
@@ -130,10 +130,10 @@
     }
 
     /* Kochbücher haben oft zwei Spalten: links Zutaten, rechts Schritte. Tesseract liest dann quer
-       über beide Spalten. Anhand der Wortpositionen trennen wir die Spalten wieder:
-       erst was über die ganze Breite geht (Überschrift), dann linke Spalte, dann rechte. */
-    function spaltenText(zeilen) {
-        if (zeilen.length < 3) return '';
+       über beide Spalten und verrutscht in den Zeilen. Anhand der Wortpositionen aus dem ersten
+       Durchgang finden wir die Spaltengrenze; danach wird jede Spalte einzeln noch einmal gelesen. */
+    function spaltenFinden(zeilen) {
+        if (zeilen.length < 3) return null;
         const hoehen = zeilen.map(z => z.h).sort((a, b) => a - b);
         const zh = hoehen[Math.floor(hoehen.length / 2)];
         const starts = [], geteilt = [];
@@ -142,13 +142,13 @@
                 if (z.woerter[i].bbox.x0 - z.woerter[i - 1].bbox.x1 > zh * 1.6) { starts.push(z.woerter[i].bbox.x0); geteilt.push(z.y); break; }
             }
         });
-        if (starts.length < 2) return '';
+        if (starts.length < 2) return null;
         starts.sort((a, b) => a - b);
         const grenze = starts[Math.floor(starts.length / 2)] - zh;
         /* Der Spaltenbereich reicht von der ersten bis zur letzten Zeile mit großer Lücke (plus etwas Luft). */
-        const vonY = Math.min(...geteilt) - zh * 0.5, bisY = Math.max(...geteilt) + zh * 6;
+        const vonY = Math.min(...geteilt) - zh * 0.8, bisY = Math.max(...geteilt) + zh * 6;
         const oben = [], links = [], rechts = [], unten = [];
-        zeilen.sort((a, b) => a.y - b.y).forEach(z => {
+        zeilen.forEach(z => {
             const text = z.woerter.map(w => w.text).join(' ');
             if (z.y < vonY) { oben.push(text); return; }
             const l = z.woerter.filter(w => w.bbox.x1 <= grenze + zh * 0.5);
@@ -158,9 +158,37 @@
             if (l.length) links.push(l.map(w => w.text).join(' '));
             if (r.length) rechts.push(r.map(w => w.text).join(' '));
         });
-        if (!links.length || !rechts.length) return '';
-        return [...oben, '', ...links, '', ...rechts, '', ...unten].join('\n');
+        if (!links.length || !rechts.length) return null;
+        return { zh, grenze, vonY, bisY, oben, links, rechts, unten };
     }
+
+    /* Am Rand ragt oft ein Stück der Nachbarseite ins Foto („ach“, „sten.“). Wörter, die deutlich
+       links vom üblichen Zeilenanfang der Spalte enden, gehören nicht dazu. */
+    function randWeg(zeilen) {
+        if (zeilen.length < 4) return zeilen;
+        const anfaenge = zeilen.map(z => z.woerter[0].bbox.x0).sort((a, b) => a - b);
+        const rand = anfaenge[Math.floor(anfaenge.length / 2)];
+        const hoehen = zeilen.map(z => z.h).sort((a, b) => a - b);
+        const zh = hoehen[Math.floor(hoehen.length / 2)];
+        return zeilen
+            .map(z => Object.assign({}, z, { woerter: z.woerter.filter(w => w.bbox.x1 >= rand - zh * 1.5) }))
+            .filter(z => z.woerter.length);
+    }
+
+    const buchstaben = zeilen => zeilen.reduce((n, z) => n + z.woerter.reduce((m, w) => m + (w.text.match(/\p{L}/gu) || []).length, 0), 0);
+
+    function drehen(quelle, grad) {
+        const c = document.createElement('canvas');
+        c.width = quelle.height;
+        c.height = quelle.width;
+        const ctx = c.getContext('2d');
+        ctx.translate(c.width / 2, c.height / 2);
+        ctx.rotate(grad * Math.PI / 180);
+        ctx.drawImage(quelle, -quelle.width / 2, -quelle.height / 2);
+        return c;
+    }
+
+    const zeilenText = zeilen => zeilen.map(z => z.woerter.map(w => w.text).join(' ')).join('\n');
 
     /* Typische Lesefehler glätten: getrennte Wörter am Zeilenende, Aufzählungszeichen, doppelte Leerzeilen. */
     function aufraeumen(text) {
@@ -183,15 +211,58 @@
     }
 
     async function lesen(datei, fortschritt) {
-        melde = typeof fortschritt === 'function' ? fortschritt : () => {};
+        const gesamt = typeof fortschritt === 'function' ? fortschritt : () => {};
+        const abschnitt = (von, bis) => { melde = p => gesamt(Math.round(von + (bis - von) * p / 100)); };
+        abschnitt(0, 60);
         melde(0);
-        const bild = await vorbereiten(datei);
+        let bild = await vorbereiten(datei);
         const w = await holeWorker();
-        const { data } = await w.recognize(bild, {}, { text: true, blocks: true });
-        melde(100);
-        const zeilen = alleZeilen(data);
-        if (!zeilen.length) return aufraeumen(Array.isArray(data && data.blocks) ? '' : (data && data.text));
-        return aufraeumen(spaltenText(zeilen) || zeilen.map(z => z.woerter.map(w => w.text).join(' ')).join('\n'));
+        let { data } = await w.recognize(bild, {}, { text: true, blocks: true });
+        let zeilen = alleZeilen(data);
+        /* Kaum Text gefunden? Vielleicht liegt das Foto quer (manche Browser drehen Handyfotos nicht). */
+        if (buchstaben(zeilen) < 60) {
+            for (const grad of [90, 270]) {
+                abschnitt(30, 60);
+                const gedreht = drehen(bild, grad);
+                const versuch = await w.recognize(gedreht, {}, { text: true, blocks: true });
+                const z = alleZeilen(versuch.data);
+                if (buchstaben(z) > Math.max(60, buchstaben(zeilen) * 2)) { bild = gedreht; data = versuch.data; zeilen = z; break; }
+            }
+        }
+        if (!zeilen.length) { gesamt(100); return aufraeumen(Array.isArray(data && data.blocks) ? '' : (data && data.text)); }
+        const sp = spaltenFinden(zeilen);
+        if (!sp) { gesamt(100); return aufraeumen(zeilenText(zeilen)); }
+
+        /* Zweiter Durchgang: Überschrift-Bereich, linke und rechte Spalte einzeln lesen. */
+        const B = bild.width, H = bild.height;
+        const rechteck = (l, t, r, b) => {
+            const left = Math.max(0, Math.round(l)), top = Math.max(0, Math.round(t));
+            return { left, top, width: Math.max(1, Math.min(B, Math.round(r)) - left), height: Math.max(1, Math.min(H, Math.round(b)) - top) };
+        };
+        const teil = async (r, von, bis) => {
+            abschnitt(von, bis);
+            const stueck = document.createElement('canvas');
+            stueck.width = r.width;
+            stueck.height = r.height;
+            stueck.getContext('2d').drawImage(bild, r.left, r.top, r.width, r.height, 0, 0, r.width, r.height);
+            const { data: d } = await w.recognize(stueck, {}, { blocks: true });
+            return randWeg(alleZeilen(d));
+        };
+        const titel = await teil(rechteck(0, sp.vonY - sp.zh * 9, B, sp.vonY), 60, 68);
+        const links = await teil(rechteck(0, sp.vonY, sp.grenze, sp.bisY), 68, 84);
+        const rechts = await teil(rechteck(sp.grenze, sp.vonY, B, sp.bisY), 84, 100);
+        gesamt(100);
+        /* Was im ersten Durchgang über dem Titelbereich stand (z. B. Einleitung), bleibt vorne. */
+        const titelText = zeilenText(titel);
+        const obenText = titelText
+            ? sp.oben.filter(t => !titelText.includes(t)).concat(titelText.split('\n'))
+            : sp.oben;
+        return aufraeumen([
+            ...obenText, '',
+            ...(links.length ? zeilenText(links).split('\n') : sp.links), '',
+            ...(rechts.length ? zeilenText(rechts).split('\n') : sp.rechts), '',
+            ...sp.unten
+        ].join('\n'));
     }
 
     root.KPFotoText = { lesen, aufraeumen };
