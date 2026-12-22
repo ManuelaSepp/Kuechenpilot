@@ -420,6 +420,11 @@
         .dazu-knopf { display: block; width: 100%; min-height: 46px; margin: 0 0 14px; padding: 8px 14px; border: 2px dashed rgba(245,166,35,.6); border-radius: 18px; background: #fffaf0; color: var(--orange-dark); font-family: "Architects Daughter", cursive; font-size: 1.15rem; cursor: pointer; }
         .dazu-knopf:hover, .dazu-knopf:focus-visible { border-color: var(--orange); background: #fff3dd; outline: none; }
         .dazu-knopf.unten { margin: 18px 0 0; }
+        /* kleines Plus neben jeder Abteilung */
+        .group-kopf { position: relative; }
+        .group-kopf h2 { padding-right: 52px; }
+        .dazu-plus { position: absolute; right: 7px; bottom: 5px; width: 38px; height: 38px; padding: 0; border: 2px dashed rgba(245,166,35,.6); border-radius: 50%; background: #fffaf0; color: var(--orange-dark); font-family: "Architects Daughter", cursive; font-size: 1.35rem; line-height: 1; cursor: pointer; }
+        .dazu-plus:hover, .dazu-plus:focus-visible { border-color: var(--orange); background: #fff3dd; outline: none; }
         .add-own.oben { margin-top: 0; margin-bottom: 18px; }
         .add-own button.dazu-zu { grid-column: 1 / -1; min-height: 40px; height: auto; border: 0; background: none; box-shadow: none; color: var(--orange-dark); text-decoration: underline; }
         .add-own-tipp { grid-column: 1 / -1; margin: -4px 0 4px; font-size: 0.85rem; color: #7a6a58; }
@@ -948,6 +953,14 @@
             const { menge, einheit } = vorschlagEingabe(input.value);
             const eintrag = { text: v.text, kat: v.kat || autoKategorie(v.text) };
             if (v.gruppe !== undefined && eintrag.kat === VS) eintrag.gruppe = v.gruppe;
+            /* Feld in einer Abteilung geöffnet? Dann kommt der Vorschlag auch dorthin. */
+            const hier = document.querySelector('input#ownCategory')?.value;
+            if (hier && hier !== OWN_CATEGORY) {
+                const [kat, gruppe] = hier.split('|');
+                P.setAbteilungFuer(v.text, kat === 'eigen' ? gruppe : null);
+                eintrag.kat = kat === 'eigen' ? 'Sonstiges' : kat;
+                if (kat === VS) eintrag.gruppe = gruppe || ''; else delete eintrag.gruppe;
+            }
             if (menge) { eintrag.menge = menge; eintrag.einheit = einheit || v.einheit || 'Stück'; }
             else if (v.menge) { eintrag.menge = v.menge; eintrag.einheit = v.einheit || 'Stück'; }
             vorschlagMerken(eintrag);
@@ -1267,6 +1280,8 @@
 
             buy.forEach(i => { i.gruppe = i.category === VS ? vsGruppe(i.name, i.own !== undefined ? state.eigene[i.own] : null) : ''; });
             const groups = abschnitte(buy);
+            /* Gibt es die Abteilung nicht mehr auf der Liste, steht das Feld wieder unten */
+            const feldWo = dazuWo === 'oben' || groups.some(g => g.label === dazuWo) ? dazuWo : '';
 
             const stockHint = result.stockKnown ? '' : `
                 <p class="hint">Tipp: Du hast noch keinen Vorrat gespeichert. <a href="vorrat.html">Trag ihn hier ein</a>, dann lasse ich weg, was du schon hast.</p>`;
@@ -1278,11 +1293,15 @@
                 <p class="hint">🧺 Aus der Woche davor mitgenommen (noch nicht gekauft): ${nochOffen.map(n => P.esc(n)).join(', ')}.</p>` : '';
 
             listSheet.innerHTML = `
-                ${dazuOben ? ownForm(true) : dazuKnopf('oben')}
+                ${feldWo === 'oben' ? ownForm('oben') : dazuKnopf('oben')}
                 ${stockHint}${mitgenommen}
                 ${groups.length ? groups.map(g => `
                     <div class="group">
-                        <h2>${P.esc(g.label)}</h2>
+                        <div class="group-kopf">
+                            <h2>${P.esc(g.label)}</h2>
+                            ${feldWo === g.label ? '' : `<button type="button" class="dazu-plus" data-dazu="${P.esc(g.label)}" aria-label="Noch etwas bei ${P.esc(g.label)} dazuschreiben" title="Noch etwas dazu">+</button>`}
+                        </div>
+                        ${feldWo === g.label ? ownForm(g.label) : ''}
                         <ul class="items">
                             ${g.items.map((item, idx) => {
                                 const zwischen = '';
@@ -1312,7 +1331,7 @@
                             }).join('')}
                         </ul>
                     </div>`).join('') : '<p class="lead">Alles da! Für diese Woche musst du nichts einkaufen. 🎉</p>'}
-                ${dazuOben ? dazuKnopf('unten') : ownForm()}
+                ${feldWo ? dazuKnopf('unten') : ownForm('')}
                 ${stockMoveHtml(toStore)}
                 ${erledigtHtml(erledigt)}
                 <div class="list-tools">
@@ -1345,39 +1364,48 @@
             }
         }
 
-        /* „Noch etwas dazu?“ steht unten; der Knopf oben holt das Feld nach oben, damit man nicht scrollen muss */
-        let dazuOben = false;
+        /* „Noch etwas dazu?“ steht unten; die Plus-Knöpfe holen das Feld nach oben oder in eine Abteilung.
+           Es gibt immer nur ein Feld: '' = unten, 'oben' oder der Name der Abteilung. */
+        let dazuWo = '';
+        /* Abteilung der Liste → Wert wie in der Abteilungs-Auswahl */
+        function katWert(label) {
+            if (label === 'Ohne Abteilung') return OWN_CATEGORY;
+            if (VS_GRUPPEN.includes(label)) return `${VS}|${label}`;
+            return P.getEigeneAbteilungen().includes(label) ? `eigen|${label}` : label;
+        }
         function dazuKnopf(wo) {
             return `<button type="button" class="dazu-knopf ${wo}" data-dazu="${wo}">+ Noch etwas dazu?</button>`;
         }
-        function dazuWechseln(oben, fokus) {
+        function dazuWechseln(wo, fokus) {
             const wert = document.getElementById('ownInput')?.value || '';
-            const abt = document.getElementById('ownCategory')?.value;
-            dazuOben = oben;
+            const abt = document.querySelector('select#ownCategory')?.value;
+            dazuWo = wo;
             render();
             const input = document.getElementById('ownInput');
             if (!input) return;
             input.value = wert;
-            if (abt) document.getElementById('ownCategory').value = abt;
+            const neueAbt = document.querySelector('select#ownCategory');
+            if (abt && neueAbt) neueAbt.value = abt;
             if (fokus) input.focus();
         }
         document.addEventListener('click', event => {
             const d = event.target.closest && event.target.closest('[data-dazu]');
-            if (d) dazuWechseln(d.dataset.dazu === 'oben', d.dataset.dazu !== 'zu');
+            if (d) dazuWechseln(/^(zu|unten)$/.test(d.dataset.dazu) ? '' : d.dataset.dazu, d.dataset.dazu !== 'zu');
         });
 
-        function ownForm(oben) {
+        function ownForm(wo) {
+            const abt = wo && wo !== 'oben' ? wo : '';
             return `
-                <form class="add-own${oben ? ' oben' : ''}" id="ownForm">
-                    <p class="add-own-title">Noch etwas dazu?</p>
-                    <p class="add-own-tipp">Menge einfach mit eintippen, z. B. „5 Milch“, „2 Pck. Butter“ oder „500&nbsp;g Hack“.</p>
-                    <input type="text" id="ownInput" placeholder="z. B. 5 Milch" autocomplete="off" aria-label="Eigenen Eintrag hinzufügen">
-                    <select id="ownCategory" aria-label="Abteilung wählen">
+                <form class="add-own${wo ? ' oben' : ''}" id="ownForm">
+                    <p class="add-own-title">${abt ? `Noch etwas bei ${P.esc(abt)}?` : 'Noch etwas dazu?'}</p>
+                    ${abt ? '' : '<p class="add-own-tipp">Menge einfach mit eintippen, z. B. „5 Milch“, „2 Pck. Butter“ oder „500&nbsp;g Hack“.</p>'}
+                    <input type="text" id="ownInput" placeholder="${abt ? 'Menge und Name' : 'z. B. 5 Milch'}" autocomplete="off" aria-label="Eigenen Eintrag hinzufügen">
+                    ${abt ? `<input type="hidden" id="ownCategory" value="${P.esc(katWert(abt))}">` : `<select id="ownCategory" aria-label="Abteilung wählen">
                         <option value="${OWN_CATEGORY}">Abteilung: automatisch</option>
                         ${katOptionen('', '', '')}
-                    </select>
+                    </select>`}
                     <button type="submit">+ Dazu</button>
-                    ${oben ? '<button type="button" class="dazu-zu" data-dazu="zu">Fertig</button>' : ''}
+                    ${wo ? '<button type="button" class="dazu-zu" data-dazu="zu">Fertig</button>' : ''}
                 </form>`;
         }
 
@@ -1525,6 +1553,7 @@
             const wahl = document.getElementById('ownCategory')?.value || OWN_CATEGORY;
             let [kat, gruppe] = wahl.split('|');
             if (kat === 'eigen') { P.setAbteilungFuer(text, gruppe); kat = 'Sonstiges'; gruppe = ''; }
+            else if (kat !== OWN_CATEGORY) P.setAbteilungFuer(text, null); /* landet dort, wo es ausgewählt wurde */
             const eintrag = kat === OWN_CATEGORY ? { text, kat: autoKategorie(text) } : (kat === VS ? { text, kat, gruppe: gruppe || '' } : { text, kat });
             if (menge) { eintrag.menge = menge; eintrag.einheit = einheit; }
             vorschlagMerken(eintrag);
