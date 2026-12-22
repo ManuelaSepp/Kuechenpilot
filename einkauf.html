@@ -726,7 +726,7 @@
     <script src="assets/scripts/portionen.js?v=5"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=22"></script>
+    <script src="assets/scripts/planer.js?v=23"></script>
     <script>
         const P = window.KPPlaner;
         let week = P.currentWeek();
@@ -938,7 +938,7 @@
             if (menge) { eintrag.menge = menge; eintrag.einheit = einheit || v.einheit || 'Stück'; }
             else if (v.menge) { eintrag.menge = v.menge; eintrag.einheit = v.einheit || 'Stück'; }
             vorschlagMerken(eintrag);
-            updateState(s => s.eigene.push(eintrag));
+            updateState(s => P.notizHinzu(week, s, eintrag));
             const neu = document.getElementById('ownInput');
             if (neu) neu.focus();
         }
@@ -976,14 +976,7 @@
             });
         }
 
-        function gleicherArtikel(a, b) {
-            const na = P.normalize(a), nb = P.normalize(b);
-            if (na === nb) return true;
-            /* „Rinderhackfleisch“ ↔ „Hackfleisch“: gleiche Sache, genauer benannt */
-            if (nb.length > 3 && na.endsWith(nb) || na.length > 3 && nb.endsWith(na)) return true;
-            const ca = P.classify(a), cb = P.classify(b);
-            return !!(ca && cb && ca.name === cb.name);
-        }
+        const gleicherArtikel = P.gleicherArtikel;
 
         function plural(n, one, many) {
             return `${n} ${n === 1 ? one : many}`;
@@ -1028,8 +1021,10 @@
                 const text = eigenText(eintrag);
                 const menge = eigenMenge(eintrag);
                 /* Steht es schon für ein Rezept auf der Liste? Dann nicht doppelt zeigen, sondern zusammenlegen. */
-                const treffer = buy.find(it => it.own === undefined && gleicherArtikel(it.name, text))
-                    || erledigt.find(it => it.own === undefined && gleicherArtikel(it.name, text));
+                /* (Nach dem Kauf neu notiert → eigene Zeile, sonst verschwindet es beim schon Gekauften.) */
+                const passt = it => it.own === undefined && gleicherArtikel(it.name, text)
+                    && !(eintrag && eintrag.neu && state.gekauft.includes(it.key));
+                const treffer = buy.find(passt) || erledigt.find(passt);
                 if (treffer) {
                     treffer.vonDir = treffer.vonDir || [];
                     treffer.vonDir.push({ name: text, menge });
@@ -1368,7 +1363,7 @@
                 });
             } else if (event.target.closest('[data-remind-add]')) {
                 const b = event.target.closest('[data-remind-add]');
-                updateState(s => { if (!s.eigene.some(e => eigenText(e) === b.dataset.name)) s.eigene.push(b.dataset.name); });
+                updateState(s => { if (!P.stehtAufListe(week, b.dataset.name)) P.notizHinzu(week, s, b.dataset.name); });
             } else if (event.target.closest('[data-remind-skip]')) {
                 P.snoozeReminder(event.target.closest('[data-remind-skip]').dataset.remindSkip);
                 render();
@@ -1427,7 +1422,7 @@
             const eintrag = kat === OWN_CATEGORY ? { text, kat: autoKategorie(text) } : (kat === VS ? { text, kat, gruppe: gruppe || '' } : { text, kat });
             if (menge) { eintrag.menge = menge; eintrag.einheit = einheit; }
             vorschlagMerken(eintrag);
-            updateState(s => s.eigene.push(eintrag));
+            updateState(s => P.notizHinzu(week, s, eintrag));
             const input = document.getElementById('ownInput');
             if (input) input.focus();
         });

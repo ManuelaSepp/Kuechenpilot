@@ -1414,7 +1414,7 @@
         const eingeraeumt = Array.isArray(s.eingeraeumt) ? s.eingeraeumt : [];
         return gekauft.concat(eingeraeumt).some(k => {
             if (k === `eigen:${i}:${n}`) return true;
-            if (k.startsWith('eigen:')) return false;
+            if (k.startsWith('eigen:') || (eintrag && eintrag.neu)) return false;
             return k === n || (n.length > 3 && k.endsWith(n)) || (k.length > 3 && n.endsWith(k));
         });
     }
@@ -1445,7 +1445,9 @@
             const n = normalize(typeof e === 'string' ? e : e.text);
             if (schonDa.has(n)) return;
             schonDa.add(n);
-            neuEigene.push(typeof e === 'string' ? e : Object.assign({}, e));
+            const kopie = typeof e === 'string' ? e : Object.assign({}, e);
+            if (kopie.neu) delete kopie.neu; /* gilt nur für die Woche, in der schon einmal gekauft wurde */
+            neuEigene.push(kopie);
             namen.push(typeof e === 'string' ? e : e.text);
         });
         if (!namen.length) return null;
@@ -1467,6 +1469,48 @@
             uebernommenAus: typeof s.uebernommenAus === 'string' ? s.uebernommenAus : '',
             uebernommenNamen: Array.isArray(s.uebernommenNamen) ? s.uebernommenNamen : []
         };
+    }
+
+    /* Gleiche Sache auf der Einkaufsliste? („Rinderhackfleisch“ ↔ „Hackfleisch“: gleiche Sache, genauer benannt) */
+    function gleicherArtikel(a, b) {
+        const na = normalize(a), nb = normalize(b);
+        if (na === nb) return true;
+        if (nb.length > 3 && na.endsWith(nb) || na.length > 3 && nb.endsWith(na)) return true;
+        const ca = classify(a), cb = classify(b);
+        return !!(ca && cb && ca.name === cb.name);
+    }
+
+    function wochenZutaten(monday) {
+        try { return buildShoppingList(monday).items || []; } catch (e) { return []; }
+    }
+
+    /*
+     * Eigenen Eintrag dazuschreiben. Wurde dieselbe Zutat diese Woche schon für ein Rezept gekauft, bekommt der
+     * Eintrag neu: true – sonst würde er mit dem abgehakten Kauf zusammengelegt und wäre nicht zu sehen.
+     */
+    function notizHinzu(monday, state, eintrag) {
+        const e = typeof eintrag === 'string' ? { text: eintrag } : Object.assign({}, eintrag);
+        if (wochenZutaten(monday).some(i => state.gekauft.includes(i.key) && gleicherArtikel(i.name, e.text))) e.neu = true;
+        state.eigene.push(e);
+    }
+
+    /* Steht es noch offen (nicht gekauft) auf der Einkaufsliste – als eigener Eintrag oder für ein Rezept? */
+    function stehtAufListe(monday, name) {
+        const state = getShopState(monday);
+        const items = wochenZutaten(monday);
+        const c = classify(name);
+        const gleich = x => {
+            const cx = classify(x);
+            return normalize(x) === normalize(name) || !!(c && cx && c.name === cx.name);
+        };
+        const eigenOffen = state.eigene.some((e, i) => {
+            const text = typeof e === 'string' ? e : (e && e.text) || '';
+            if (!gleich(text) || state.gekauft.includes(`eigen:${i}:${normalize(text)}`)) return false;
+            /* mit einem schon gekauften Rezept-Eintrag zusammengelegt → nicht mehr offen */
+            return !!(e && e.neu) || !items.some(it => state.gekauft.includes(it.key) && gleicherArtikel(it.name, text));
+        });
+        return eigenOffen || items.some(i => gleich(i.name) && !state.gekauft.includes(i.key) && !state.habeIch.includes(i.key)
+            && (!(i.stock && !i.remaining) || state.dochKaufen.includes(i.key)));
     }
 
     function saveShopState(monday, state) {
@@ -1500,6 +1544,6 @@
         getStockDetails, saveStockDetails, addToStock, removeFromStock, packungsGroesse, setPackungsGroesse, standardPackung, loeffelMenge, istBehaelter, markCooked, snapshot, restore, stockCoverage,
         recordPurchase, rhythmOf, dueReminders, snoozeReminder,
         buildShoppingList, formatAmount, formatAmounts,
-        getShopState, saveShopState
+        getShopState, saveShopState, gleicherArtikel, notizHinzu, stehtAufListe
     };
 })();

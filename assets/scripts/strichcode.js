@@ -999,8 +999,7 @@
     function aufEinkaufsliste(name) {
         const woche = P.currentWeek();
         const state = P.getShopState(woche);
-        const schon = state.eigene.some(e => P.normalize(typeof e === 'string' ? e : e.text) === P.normalize(name));
-        if (!schon) state.eigene.push({ text: name, kat: kategorie(name) });
+        if (!P.stehtAufListe(woche, name)) P.notizHinzu(woche, state, { text: name, kat: kategorie(name) });
         P.saveShopState(woche, state);
     }
 
