@@ -964,6 +964,7 @@
             if (menge) { eintrag.menge = menge; eintrag.einheit = einheit || v.einheit || 'Stück'; }
             else if (v.menge) { eintrag.menge = v.menge; eintrag.einheit = v.einheit || 'Stück'; }
             vorschlagMerken(eintrag);
+            if (!dazuWo) dazuWo = 'unten'; /* erster Eintrag bei leerer Liste: Feld bleibt offen */
             updateState(s => P.notizHinzu(week, s, eintrag));
             const neu = document.getElementById('ownInput');
             if (neu) neu.focus();
@@ -1280,8 +1281,8 @@
 
             buy.forEach(i => { i.gruppe = i.category === VS ? vsGruppe(i.name, i.own !== undefined ? state.eigene[i.own] : null) : ''; });
             const groups = abschnitte(buy);
-            /* Gibt es die Abteilung nicht mehr auf der Liste, steht das Feld wieder unten */
-            const feldWo = dazuWo === 'oben' || groups.some(g => g.label === dazuWo) ? dazuWo : '';
+            /* Gibt es die Abteilung nicht mehr auf der Liste, klappt das Feld zu */
+            const feldWo = dazuWo === 'oben' || dazuWo === 'unten' || groups.some(g => g.label === dazuWo) ? dazuWo : '';
 
             const stockHint = result.stockKnown ? '' : `
                 <p class="hint">Tipp: Du hast noch keinen Vorrat gespeichert. <a href="vorrat.html">Trag ihn hier ein</a>, dann lasse ich weg, was du schon hast.</p>`;
@@ -1331,7 +1332,7 @@
                             }).join('')}
                         </ul>
                     </div>`).join('') : '<p class="lead">Alles da! Für diese Woche musst du nichts einkaufen. 🎉</p>'}
-                ${feldWo ? dazuKnopf('unten') : ownForm('')}
+                ${feldWo === 'unten' ? ownForm('unten') : dazuKnopf('unten')}
                 ${stockMoveHtml(toStore)}
                 ${erledigtHtml(erledigt)}
                 <div class="list-tools">
@@ -1364,8 +1365,9 @@
             }
         }
 
-        /* „Noch etwas dazu?“ steht unten; die Plus-Knöpfe holen das Feld nach oben oder in eine Abteilung.
-           Es gibt immer nur ein Feld: '' = unten, 'oben' oder der Name der Abteilung. */
+        /* „Noch etwas dazu?“ ist eingeklappt; die Plus-Knöpfe öffnen das Feld oben, unten oder in einer Abteilung.
+           Es gibt immer nur ein Feld: '' = zu, 'oben', 'unten' oder der Name der Abteilung.
+           Nur bei leerer Liste steht das Feld gleich offen da. */
         let dazuWo = '';
         /* Abteilung der Liste → Wert wie in der Abteilungs-Auswahl */
         function katWert(label) {
@@ -1390,13 +1392,13 @@
         }
         document.addEventListener('click', event => {
             const d = event.target.closest && event.target.closest('[data-dazu]');
-            if (d) dazuWechseln(/^(zu|unten)$/.test(d.dataset.dazu) ? '' : d.dataset.dazu, d.dataset.dazu !== 'zu');
+            if (d) dazuWechseln(d.dataset.dazu === 'zu' ? '' : d.dataset.dazu, d.dataset.dazu !== 'zu');
         });
 
         function ownForm(wo) {
-            const abt = wo && wo !== 'oben' ? wo : '';
+            const abt = wo && wo !== 'oben' && wo !== 'unten' ? wo : '';
             return `
-                <form class="add-own${wo ? ' oben' : ''}" id="ownForm">
+                <form class="add-own${wo && wo !== 'unten' ? ' oben' : ''}" id="ownForm">
                     <p class="add-own-title">${abt ? `Noch etwas bei ${P.esc(abt)}?` : 'Noch etwas dazu?'}</p>
                     ${abt ? '' : '<p class="add-own-tipp">Menge einfach mit eintippen, z. B. „5 Milch“, „2 Pck. Butter“ oder „500&nbsp;g Hack“.</p>'}
                     <input type="text" id="ownInput" placeholder="${abt ? 'Menge und Name' : 'z. B. 5 Milch'}" autocomplete="off" aria-label="Eigenen Eintrag hinzufügen">
@@ -1557,6 +1559,7 @@
             const eintrag = kat === OWN_CATEGORY ? { text, kat: autoKategorie(text) } : (kat === VS ? { text, kat, gruppe: gruppe || '' } : { text, kat });
             if (menge) { eintrag.menge = menge; eintrag.einheit = einheit; }
             vorschlagMerken(eintrag);
+            if (!dazuWo) dazuWo = 'unten'; /* erster Eintrag bei leerer Liste: Feld bleibt offen */
             updateState(s => P.notizHinzu(week, s, eintrag));
             const input = document.getElementById('ownInput');
             if (input) input.focus();
