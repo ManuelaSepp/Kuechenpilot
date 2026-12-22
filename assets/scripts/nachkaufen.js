@@ -2,7 +2,7 @@
  * Vorrat-Seite: Wird bei einem Lebensmittel der Haken weggenommen, fragt die App
  * „… nachkaufen?“ – mit Mengenfeld. Ja → eigener Eintrag auf der Einkaufsliste
  * (kuechenpilotEinkauf[Woche].eigene: { text, kat, menge, einheit }).
- * Steht es schon auf der Liste, wird nicht gefragt.
+ * Steht es schon offen auf der Liste, kommt nur ein kurzer Hinweis. Schon Gekauftes zählt nicht als offen.
  * Nutzt die Fenster-Optik aus strichcode.js (.sc-back / .sc-sheet).
  */
 (function () {
@@ -10,8 +10,6 @@
     if (!P) return;
     const esc = P.esc;
     const EINHEITEN = ['Stück', 'Packung', 'g', 'kg', 'ml', 'l', 'Dose', 'Glas', 'Flasche', 'Päckchen', 'Bund'];
-
-    function eigenText(e) { return typeof e === 'string' ? e : e.text; }
 
     function abteilung(row) {
         if (row.dataset.cat && P.CATEGORY_ORDER.includes(row.dataset.cat)) return row.dataset.cat;
@@ -22,30 +20,13 @@
         return (c && c.category) || 'Sonstiges';
     }
 
-    function gleich(a, b) {
-        if (P.normalize(a) === P.normalize(b)) return true;
-        const ca = P.classify(a), cb = P.classify(b);
-        return !!(ca && cb && ca.name === cb.name);
-    }
-
-    /* Steht es schon auf der Einkaufsliste dieser Woche (eigener Eintrag oder fürs Rezept, noch nicht gekauft)? */
-    function stehtDrauf(name) {
-        const woche = P.currentWeek();
-        const state = P.getShopState(woche);
-        if (state.eigene.some(e => gleich(eigenText(e), name))) return true;
-        let items = [];
-        try { items = P.buildShoppingList(woche).items || []; } catch (e) { items = []; }
-        return items.some(i => gleich(i.name, name) && !state.gekauft.includes(i.key) && !state.habeIch.includes(i.key)
-            && (!(i.stock && !i.remaining) || state.dochKaufen.includes(i.key)));
-    }
-
     function aufDieListe(name, kat, menge, einheit) {
         const woche = P.currentWeek();
         const state = P.getShopState(woche);
         const eintrag = { text: name, kat };
         const m = P.parseNumber(menge);
         if (m !== null && m > 0) { eintrag.menge = m; eintrag.einheit = einheit; }
-        state.eigene.push(eintrag);
+        P.notizHinzu(woche, state, eintrag);
         P.saveShopState(woche, state);
     }
 
@@ -54,6 +35,20 @@
         if (back) back.remove();
         back = null;
         document.documentElement.style.overflow = '';
+    }
+
+    /* Kurzer Hinweis statt Frage, damit klar ist, warum nicht gefragt wird */
+    function schonDrauf(name) {
+        schliessen();
+        const hinweis = document.createElement('div');
+        hinweis.className = 'sc-back';
+        hinweis.innerHTML = `<div class="sc-sheet" role="status"><h3>Steht schon auf der <span>Liste</span> ✓</h3><p>„${esc(name)}“ steht schon offen auf deiner Einkaufsliste.</p></div>`;
+        back = hinweis;
+        document.body.appendChild(hinweis);
+        document.documentElement.style.overflow = 'hidden';
+        const zu = () => { if (back === hinweis) schliessen(); };
+        hinweis.addEventListener('click', zu);
+        setTimeout(zu, 2200);
     }
 
     function fragen(row) {
@@ -102,7 +97,7 @@
         if (!box || box.type !== 'checkbox' || box.checked) return;
         const row = box.closest('.stock-option[data-stock-name]');
         if (!row || !row.closest('#stockForm')) return;
-        if (stehtDrauf(row.dataset.stockName)) return;
+        if (P.stehtAufListe(P.currentWeek(), row.dataset.stockName)) { schonDrauf(row.dataset.stockName); return; }
         fragen(row);
     });
 })();
