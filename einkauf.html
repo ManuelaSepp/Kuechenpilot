@@ -275,6 +275,11 @@
             font-size: 1.05rem;
         }
 
+        /* antippbar: springt zur Liste bzw. klappt „Schon da“ auf */
+        button.stat { min-height: 44px; border-color: var(--orange); color: inherit; font-family: inherit; line-height: inherit; cursor: pointer; }
+        button.stat:hover, button.stat:focus-visible { background: #fff3dd; outline: none; }
+        .stat .pfeil { color: var(--orange-dark); margin-left: 4px; }
+
         .stat strong { color: var(--orange-dark); }
 
         .group + .group { margin-top: 22px; }
@@ -1257,8 +1262,10 @@
             const done = buy.filter(i => state.gekauft.includes(i.key)).length;
 
             document.getElementById('stats').innerHTML = result.recipesCount ? [
-                `<span class="stat"><strong>${buy.length - done}</strong> noch kaufen</span>`,
-                `<span class="stat"><strong>${have.length}</strong> schon da</span>`,
+                `<button type="button" class="stat" data-zeig="kaufen"><strong>${buy.length - done}</strong> noch kaufen <span class="pfeil" aria-hidden="true">▾</span></button>`,
+                have.length
+                    ? `<button type="button" class="stat" data-zeig="da"><strong>${have.length}</strong> schon da <span class="pfeil" aria-hidden="true">▾</span></button>`
+                    : '<span class="stat"><strong>0</strong> schon da</span>',
                 `<span class="stat"><strong>${result.recipesCount}</strong> ${result.recipesCount === 1 ? 'Gericht' : 'Gerichte'}</span>`
             ].join('') : '';
 
@@ -1342,9 +1349,10 @@
                 <p class="message" id="message" role="status"></p>`;
 
             if (have.length) {
+                const warOffen = !haveSheet.hidden && haveSheet.querySelector('details')?.open;
                 haveSheet.hidden = false;
                 haveSheet.innerHTML = `
-                    <details class="have">
+                    <details class="have"${warOffen ? ' open' : ''}>
                         <summary>Schon da <span>(${plural(have.length, 'Zutat', 'Zutaten')} aus deinem Vorrat)</span></summary>
                         <ul class="items">
                             ${have.map(item => {
@@ -1364,6 +1372,17 @@
                 haveSheet.hidden = true;
             }
         }
+
+        /* Oben „10 noch kaufen“ / „13 schon da“ antippen → dorthin springen und aufklappen */
+        document.addEventListener('click', event => {
+            const z = event.target.closest && event.target.closest('[data-zeig]');
+            if (!z) return;
+            const ziel = z.dataset.zeig === 'da' ? haveSheet : listSheet;
+            const auf = z.dataset.zeig === 'da' && haveSheet.querySelector('details');
+            if (auf) auf.open = true;
+            const ruhig = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            window.scrollTo({ top: ziel.getBoundingClientRect().top + window.scrollY - 12, behavior: ruhig ? 'auto' : 'smooth' });
+        });
 
         /* „Noch etwas dazu?“ ist eingeklappt; die Plus-Knöpfe öffnen das Feld oben, unten oder in einer Abteilung.
            Es gibt immer nur ein Feld: '' = zu, 'oben', 'unten' oder der Name der Abteilung.
