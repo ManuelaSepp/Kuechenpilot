@@ -416,6 +416,12 @@
             border-radius: 18px;
             background: #fffaf0;
         }
+        /* „+ Noch etwas dazu?“ oben: klappt das Feld dort auf (es gibt immer nur ein Feld) */
+        .dazu-knopf { display: block; width: 100%; min-height: 46px; margin: 0 0 14px; padding: 8px 14px; border: 2px dashed rgba(245,166,35,.6); border-radius: 18px; background: #fffaf0; color: var(--orange-dark); font-family: "Architects Daughter", cursive; font-size: 1.15rem; cursor: pointer; }
+        .dazu-knopf:hover, .dazu-knopf:focus-visible { border-color: var(--orange); background: #fff3dd; outline: none; }
+        .dazu-knopf.unten { margin: 18px 0 0; }
+        .add-own.oben { margin-top: 0; margin-bottom: 18px; }
+        .add-own button.dazu-zu { grid-column: 1 / -1; min-height: 40px; height: auto; border: 0; background: none; box-shadow: none; color: var(--orange-dark); text-decoration: underline; }
         .add-own-tipp { grid-column: 1 / -1; margin: -4px 0 4px; font-size: 0.85rem; color: #7a6a58; }
         .add-own-title {
             grid-column: 1 / -1;
@@ -1272,6 +1278,7 @@
                 <p class="hint">🧺 Aus der Woche davor mitgenommen (noch nicht gekauft): ${nochOffen.map(n => P.esc(n)).join(', ')}.</p>` : '';
 
             listSheet.innerHTML = `
+                ${dazuOben ? ownForm(true) : dazuKnopf('oben')}
                 ${stockHint}${mitgenommen}
                 ${groups.length ? groups.map(g => `
                     <div class="group">
@@ -1305,7 +1312,7 @@
                             }).join('')}
                         </ul>
                     </div>`).join('') : '<p class="lead">Alles da! Für diese Woche musst du nichts einkaufen. 🎉</p>'}
-                ${ownForm()}
+                ${dazuOben ? dazuKnopf('unten') : ownForm()}
                 ${stockMoveHtml(toStore)}
                 ${erledigtHtml(erledigt)}
                 <div class="list-tools">
@@ -1338,9 +1345,30 @@
             }
         }
 
-        function ownForm() {
+        /* „Noch etwas dazu?“ steht unten; der Knopf oben holt das Feld nach oben, damit man nicht scrollen muss */
+        let dazuOben = false;
+        function dazuKnopf(wo) {
+            return `<button type="button" class="dazu-knopf ${wo}" data-dazu="${wo}">+ Noch etwas dazu?</button>`;
+        }
+        function dazuWechseln(oben, fokus) {
+            const wert = document.getElementById('ownInput')?.value || '';
+            const abt = document.getElementById('ownCategory')?.value;
+            dazuOben = oben;
+            render();
+            const input = document.getElementById('ownInput');
+            if (!input) return;
+            input.value = wert;
+            if (abt) document.getElementById('ownCategory').value = abt;
+            if (fokus) input.focus();
+        }
+        document.addEventListener('click', event => {
+            const d = event.target.closest && event.target.closest('[data-dazu]');
+            if (d) dazuWechseln(d.dataset.dazu === 'oben', d.dataset.dazu !== 'zu');
+        });
+
+        function ownForm(oben) {
             return `
-                <form class="add-own" id="ownForm">
+                <form class="add-own${oben ? ' oben' : ''}" id="ownForm">
                     <p class="add-own-title">Noch etwas dazu?</p>
                     <p class="add-own-tipp">Menge einfach mit eintippen, z. B. „5 Milch“, „2 Pck. Butter“ oder „500&nbsp;g Hack“.</p>
                     <input type="text" id="ownInput" placeholder="z. B. 5 Milch" autocomplete="off" aria-label="Eigenen Eintrag hinzufügen">
@@ -1349,6 +1377,7 @@
                         ${katOptionen('', '', '')}
                     </select>
                     <button type="submit">+ Dazu</button>
+                    ${oben ? '<button type="button" class="dazu-zu" data-dazu="zu">Fertig</button>' : ''}
                 </form>`;
         }
 
@@ -1563,7 +1592,7 @@
         }
     </script>
     <script src="assets/scripts/tipps.js?v=13"></script>
-    <script src="assets/scripts/sprache.js?v=1"></script>
+    <script src="assets/scripts/sprache.js?v=2"></script>
     <script src="assets/scripts/menue.js?v=7"></script>
 </body>
 </html>
