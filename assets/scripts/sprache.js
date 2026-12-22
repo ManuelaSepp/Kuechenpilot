@@ -109,8 +109,10 @@
         const st = getComputedStyle(el);
         if (st.flexGrow !== '0') wrap.style.flex = st.flex;
         if (st.gridColumnStart !== 'auto') wrap.style.gridColumn = st.gridColumn;
+        const hatFokus = document.activeElement === el;
         el.parentNode.insertBefore(wrap, el);
         wrap.appendChild(el);
+        if (hatFokus) el.focus(); /* beim Umhängen geht der Fokus (und am Handy die Tastatur) sonst verloren */
         const knopf = document.createElement('button');
         knopf.type = 'button';
         knopf.className = 'kp-mic';
