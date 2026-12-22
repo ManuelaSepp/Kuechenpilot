@@ -331,6 +331,13 @@
             font-family: inherit; font-size: 0.9rem; cursor: pointer;
         }
         .own-menge:hover, .own-menge:focus-visible { border-color: var(--orange); outline: none; }
+        /* Eigenen Eintrag durch Antippen des Namens ändern */
+        .item label[data-own-edit] .item-name { text-decoration: underline dotted rgba(245,166,35,.9); text-underline-offset: 5px; }
+        .item label[data-own-edit]:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; border-radius: 8px; }
+        .own-edit { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px; border: 2px solid var(--orange); border-radius: 16px; background: #fffaf0; }
+        .own-edit-input { flex: 1 1 100%; min-width: 0; width: 100%; min-height: 44px; padding: 6px 12px; border: 2px solid rgba(245,166,35,.55); border-radius: 12px; background: #fff; font: inherit; font-size: 1.05rem; box-sizing: border-box; }
+        .own-edit-input:focus { border-color: var(--orange); outline: none; }
+        .own-edit .small-button { flex: 1 1 auto; min-height: 42px; height: auto; }
         .own-menge-form { display: inline-flex; gap: 6px; align-items: center; }
         .own-menge-input { width: 120px; height: 32px; padding: 2px 10px; border: 2px solid var(--orange); border-radius: 12px; font: inherit; font-size: 1rem; }
         .vorschlag-liste { margin: 4px 0; border: 2px solid var(--orange); border-radius: 14px; background: #ffffff; overflow: hidden; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08); text-align: left; }
@@ -976,6 +983,60 @@
             });
         }
 
+        /* Eigenen Eintrag ändern (z. B. verschrieben): Name antippen, Feld mit Menge und Name geht auf */
+        let eintragOffen = null;
+        function aendernHtml(i, eintrag) {
+            const menge = eigenMenge(eintrag);
+            const wert = [menge ? P.formatAmounts({ amounts: [menge] }) : '', eigenText(eintrag)].filter(Boolean).join(' ');
+            return `<span class="own-edit">
+                <input type="text" class="own-edit-input" data-own-edit-input="${i}" value="${P.esc(wert)}" autocomplete="off" data-keine-sprache aria-label="${P.esc(eigenText(eintrag))} ändern">
+                <button type="button" class="small-button" data-own-edit-zu>Abbrechen</button>
+                <button type="button" class="small-button strong" data-own-edit-ok="${i}">Speichern</button>
+            </span>`;
+        }
+        function aendernOeffnen(i) {
+            eintragOffen = i;
+            mengeOffen = null;
+            render();
+            const feld = document.querySelector(`[data-own-edit-input="${i}"]`);
+            if (feld) { feld.focus(); feld.setSelectionRange(feld.value.length, feld.value.length); }
+        }
+        function aendernSpeichern(i) {
+            const feld = document.querySelector(`[data-own-edit-input="${i}"]`);
+            if (!feld) return;
+            const wert = feld.value.replace(/\s+/g, ' ').trim();
+            eintragOffen = null;
+            if (!wert) { render(); return; }
+            updateState(s => {
+                const e = s.eigene[i];
+                if (e === undefined) return;
+                const alt = eigenText(e);
+                const neu = typeof e === 'string' ? { text: e } : Object.assign({}, e);
+                /* Zutat aus einem Rezept: Menge steht dort mit im Text */
+                const rezept = P.istRezeptEintrag(e);
+                const gelesen = rezept ? { text: wert } : mengeAusText(wert);
+                neu.text = gelesen.text;
+                if (rezept) neu.rezept = true;
+                else if (gelesen.menge) { neu.menge = gelesen.menge; neu.einheit = gelesen.einheit; }
+                else { delete neu.menge; delete neu.einheit; }
+                const umbenannt = P.normalize(alt) !== P.normalize(neu.text);
+                if (umbenannt) {
+                    /* selbst gewählte Abteilung bleibt, automatisch zugeordnete wird neu bestimmt */
+                    if (!neu.kat || neu.kat === OWN_CATEGORY || neu.kat === autoKategorie(alt)) { neu.kat = autoKategorie(neu.text); delete neu.gruppe; }
+                    const eigen = P.getAbteilungFuer(alt);
+                    if (eigen && !P.getAbteilungFuer(neu.text)) P.setAbteilungFuer(neu.text, eigen);
+                    /* den Schreibfehler nicht weiter als Vorschlag anbieten */
+                    const merk = P.readJson(VORSCHLAG_KEY, {}) || {};
+                    delete merk[P.normalize(alt)];
+                    P.writeJson(VORSCHLAG_KEY, merk);
+                }
+                delete neu.neu;
+                P.notizHinzu(week, s, neu);
+                s.eigene[i] = s.eigene.pop(); /* bleibt an seiner Stelle */
+                if (!rezept) vorschlagMerken(s.eigene[i]);
+            });
+        }
+
         const gleicherArtikel = P.gleicherArtikel;
 
         function plural(n, one, many) {
@@ -1227,10 +1288,14 @@
                                     ? `<button class="remove-own" type="button" data-remove-own="${item.own}" aria-label="${P.esc(item.name)} löschen" title="löschen">×</button>`
                                     : isDone ? '<span aria-hidden="true"></span>'
                                     : `<button class="small-button" type="button" data-have="${P.esc(item.key)}" aria-label="${P.esc(item.name)} habe ich schon">hab ich</button>`;
+                                if (item.own !== undefined && !isDone && eintragOffen === item.own) return `<li class="item">${aendernHtml(item.own, state.eigene[item.own])}</li>`;
+                                const labelArt = item.own !== undefined && !isDone
+                                    ? `data-own-edit="${item.own}" role="button" tabindex="0" title="Antippen zum Ändern"`
+                                    : `for="${id}"`;
                                 return `${zwischen}
                                     <li class="item${isDone ? ' is-done' : ''}">
-                                        <input type="checkbox" id="${id}" data-bought="${P.esc(item.key)}" ${isDone ? 'checked' : ''}>
-                                        <label for="${id}">
+                                        <input type="checkbox" id="${id}" data-bought="${P.esc(item.key)}" ${isDone ? 'checked' : ''} aria-label="${P.esc(item.name)} gekauft">
+                                        <label ${labelArt}>
                                             <span class="item-name" title="${P.esc(item.name)}">${P.esc(item.name)}${amount ? ` · <span class="item-amount">${P.esc(amount)}</span>` : ''}</span>
                                             ${note ? `<span class="item-note">${P.esc(note)}</span>` : ''}
                                         </label>
@@ -1350,6 +1415,7 @@
                 updateState(s => {
                     const weg = Number(removeOwn.dataset.removeOwn);
                     s.eigene.splice(weg, 1);
+                    eintragOffen = null;
                     /* Nur der gelöschte Eintrag verliert seinen Haken; die Nummern der folgenden rücken eins nach vorn. */
                     const nachruecken = k => {
                         const m = /^eigen:(\d+):(.*)$/.exec(k);
@@ -1394,12 +1460,23 @@
             const f = event.target.closest && event.target.closest('[data-own-menge-input]');
             if (f && event.key === 'Enter') { event.preventDefault(); mengeSpeichern(Number(f.dataset.ownMengeInput)); }
             if (f && event.key === 'Escape') { mengeOffen = null; render(); }
+            const ed = event.target.closest && event.target.closest('[data-own-edit-input]');
+            if (ed && event.key === 'Enter') { event.preventDefault(); aendernSpeichern(Number(ed.dataset.ownEditInput)); }
+            if (ed && event.key === 'Escape') { eintragOffen = null; render(); }
+            const na = event.target.closest && event.target.closest('[data-own-edit]');
+            if (na && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); aendernOeffnen(Number(na.dataset.ownEdit)); }
         });
         document.addEventListener('click', event => {
             const v = event.target.closest && event.target.closest('[data-vorschlag]');
             if (v) { vorschlagNehmen(Number(v.dataset.vorschlag)); return; }
+            const a = event.target.closest && event.target.closest('[data-own-edit]');
+            if (a) { aendernOeffnen(Number(a.dataset.ownEdit)); return; }
+            if (event.target.closest && event.target.closest('[data-own-edit-zu]')) { eintragOffen = null; render(); return; }
+            const fertig = event.target.closest && event.target.closest('[data-own-edit-ok]');
+            if (fertig) { aendernSpeichern(Number(fertig.dataset.ownEditOk)); return; }
             const m = event.target.closest && event.target.closest('[data-own-menge]');
             if (m) {
+                eintragOffen = null;
                 mengeOffen = Number(m.dataset.ownMenge);
                 render();
                 const feld = document.querySelector(`[data-own-menge-input="${mengeOffen}"]`);
@@ -1453,8 +1530,8 @@
             }
         }
 
-        document.getElementById('prevWeek').addEventListener('click', () => { week = P.shiftWeek(week, -1); stockResult = null; render(); });
-        document.getElementById('nextWeek').addEventListener('click', () => { week = P.shiftWeek(week, 1); stockResult = null; render(); });
+        document.getElementById('prevWeek').addEventListener('click', () => { week = P.shiftWeek(week, -1); stockResult = null; eintragOffen = null; render(); });
+        document.getElementById('nextWeek').addEventListener('click', () => { week = P.shiftWeek(week, 1); stockResult = null; eintragOffen = null; render(); });
 
         render();
     </script>
