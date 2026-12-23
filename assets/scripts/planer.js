@@ -45,39 +45,81 @@
     /* ---------- Lagerorte zu Hause (getrennt von den Supermarkt-Abteilungen) ----------
      * kuechenpilotLagerorte: { orte: ["Kühlschrank", …], zuordnung: { "<normalisiert>": "Ort" }, eigeneReihenfolge: true|false }
      * Orte stehen alphabetisch, bis jemand sie selbst verschiebt (dann gilt die gespeicherte Reihenfolge). 
-     * Der Ort wird pro Artikel gemerkt, nicht pro Einkauf. */
+     * Der Ort wird pro Artikel gemerkt, nicht pro Einkauf.
+     * Unterorte stehen als ganzer Name in derselben Liste: "Großer Schrank › Schublade 1" (eine Ebene tief). */
     const LAGER_KEY = 'kuechenpilotLagerorte';
+    const ORT_TRENNER = ' › ';
     const LAGER_STANDARD = ['Kühlschrank', 'Vorratsschrank', 'Tiefkühl', 'Keller'];
+
+    function ortTeile(ort) {
+        const i = String(ort).indexOf(ORT_TRENNER);
+        return i < 0 ? { haupt: ort, unter: null } : { haupt: ort.slice(0, i), unter: ort.slice(i + ORT_TRENNER.length) };
+    }
+    /* Das Trennzeichen ist in eingetippten Namen nicht erlaubt. */
+    function ortNameSauber(name) {
+        return String(name || '').replace(/\s*›\s*/g, ' ').trim();
+    }
 
     function leseLager() {
         const v = readJson(LAGER_KEY, null);
         const orte = v && Array.isArray(v.orte) && v.orte.length ? v.orte : LAGER_STANDARD.slice();
+        /* Ein Unterort braucht immer seinen Hauptort (kann fehlen, wenn ein Gerät noch die alte App-Version hat). */
+        orte.slice().forEach(o => {
+            const { haupt, unter } = ortTeile(o);
+            if (unter !== null && !orte.includes(haupt)) orte.splice(orte.indexOf(o), 0, haupt);
+        });
         const zuordnung = v && v.zuordnung && typeof v.zuordnung === 'object' ? v.zuordnung : {};
         const eigeneReihenfolge = !!(v && v.eigeneReihenfolge);
         return { orte, zuordnung, eigeneReihenfolge };
     }
 
+    /* Alle Orte in Anzeige-Reihenfolge: jeder Hauptort, direkt danach seine Unterorte. */
     function getLagerorte() {
         const lager = leseLager();
-        return lager.eigeneReihenfolge ? lager.orte.slice() : lager.orte.slice().sort((a, b) => a.localeCompare(b, 'de'));
+        const abc = (a, b) => a.localeCompare(b, 'de', { numeric: true });
+        const orte = lager.eigeneReihenfolge ? lager.orte.slice() : lager.orte.slice().sort(abc);
+        return orte.filter(o => ortTeile(o).unter === null)
+            .flatMap(h => [h, ...orte.filter(o => { const t = ortTeile(o); return t.unter !== null && t.haupt === h; })]);
+    }
+
+    /* Orte auf derselben Ebene: alle Hauptorte bzw. alle Unterorte desselben Hauptorts. */
+    function ortGeschwister(ort) {
+        const { haupt, unter } = ortTeile(ort);
+        return getLagerorte().filter(o => {
+            const t = ortTeile(o);
+            return unter === null ? t.unter === null : t.unter !== null && t.haupt === haupt;
+        });
     }
 
     function hatEigeneOrtReihenfolge() {
         return leseLager().eigeneReihenfolge;
     }
 
-    /* Ort eine Stelle nach oben (-1) oder unten (+1) schieben. Ab dann gilt die eigene Reihenfolge. */
-    function moveLagerort(ort, richtung) {
+    /* Ort vor einen anderen auf derselben Ebene stellen (vor = null: ans Ende). Ab dann gilt die eigene Reihenfolge. */
+    function stelleLagerortVor(ort, vor) {
+        const alle = getLagerorte();
+        const ebene = ortGeschwister(ort).filter(o => o !== ort);
+        if (!alle.includes(ort) || vor === ort) return false;
+        const i = vor === null ? ebene.length : ebene.indexOf(vor);
+        if (i < 0) return false;
+        ebene.splice(i, 0, ort);
         const lager = leseLager();
-        const orte = getLagerorte();
-        const i = orte.indexOf(ort);
-        const j = i + richtung;
-        if (i < 0 || j < 0 || j >= orte.length) return false;
-        [orte[i], orte[j]] = [orte[j], orte[i]];
-        lager.orte = orte;
+        const { haupt, unter } = ortTeile(ort);
+        const unterVon = h => alle.filter(o => ortTeile(o).unter !== null && ortTeile(o).haupt === h);
+        const haupte = unter === null ? ebene : alle.filter(o => ortTeile(o).unter === null);
+        lager.orte = haupte.flatMap(h => [h, ...(unter !== null && h === haupt ? ebene : unterVon(h))]);
         lager.eigeneReihenfolge = true;
         writeJson(LAGER_KEY, lager);
         return true;
+    }
+
+    /* Ort eine Stelle nach oben (-1) oder unten (+1) schieben. */
+    function moveLagerort(ort, richtung) {
+        const ebene = ortGeschwister(ort);
+        const i = ebene.indexOf(ort);
+        const j = i + richtung;
+        if (i < 0 || j < 0 || j >= ebene.length) return false;
+        return stelleLagerortVor(ort, richtung < 0 ? ebene[j] : (ebene[j + 1] || null));
     }
 
     /* Zurück zur alphabetischen Reihenfolge. */
@@ -94,6 +136,18 @@
         if (!lager.orte.some(o => normalize(o) === normalize(ort))) lager.orte.push(ort);
         writeJson(LAGER_KEY, lager);
         return lager.orte;
+    }
+
+    /* Unterort anlegen; gibt den ganzen Namen zurück, oder null, wenn es ihn dort schon gibt. */
+    function addUnterort(haupt, name) {
+        const n = ortNameSauber(name);
+        const lager = leseLager();
+        if (!n || !lager.orte.includes(haupt) || ortTeile(haupt).unter !== null) return null;
+        const ort = haupt + ORT_TRENNER + n;
+        if (lager.orte.some(o => normalize(o) === normalize(ort))) return null;
+        lager.orte.push(ort);
+        writeJson(LAGER_KEY, lager);
+        return ort;
     }
 
     /* Eigene Abteilungen im Vorrat: { eigene: ["Backzutaten", …], zuordnung: { "<artikel>": "Abteilung" } } */
@@ -193,24 +247,36 @@
         writeJson(LAGER_KEY, lager);
     }
 
+    /* Umbenennen: „neu“ ist nur der eigene Name (bei Unterorten ohne den Hauptort). Unterorte ziehen mit um.
+     * Gibt den neuen ganzen Namen zurück, oder false, wenn es ihn schon gibt. */
     function renameLagerort(alt, neu) {
-        const name = String(neu || '').trim();
+        const n = ortNameSauber(neu);
         const lager = leseLager();
         const i = lager.orte.indexOf(alt);
-        if (i < 0 || !name) return false;
-        if (lager.orte.some((o, n) => n !== i && normalize(o) === normalize(name))) return false;
-        lager.orte[i] = name;
-        Object.keys(lager.zuordnung).forEach(k => { if (lager.zuordnung[k] === alt) lager.zuordnung[k] = name; });
+        if (i < 0 || !n) return false;
+        const { haupt, unter } = ortTeile(alt);
+        const name = unter === null ? n : haupt + ORT_TRENNER + n;
+        if (lager.orte.some((o, k) => k !== i && normalize(o) === normalize(name))) return false;
+        const um = o => o === alt ? name : (unter === null && o.startsWith(alt + ORT_TRENNER) ? name + o.slice(alt.length) : o);
+        lager.orte = lager.orte.map(um);
+        Object.keys(lager.zuordnung).forEach(k => { lager.zuordnung[k] = um(lager.zuordnung[k]); });
         writeJson(LAGER_KEY, lager);
-        return true;
+        return name;
     }
 
-    /* Ort löschen: Die Sachen darin bekommen wieder ihren vorgeschlagenen Platz. Der letzte Ort bleibt. */
+    /* Hauptort löschen: Unterorte gehen mit, die Sachen darin bekommen wieder ihren vorgeschlagenen Platz.
+     * Unterort löschen: Die Sachen darin bleiben im Hauptort. Der letzte Hauptort bleibt. */
     function removeLagerort(ort) {
         const lager = leseLager();
-        if (lager.orte.length <= 1 || !lager.orte.includes(ort)) return false;
-        lager.orte = lager.orte.filter(o => o !== ort);
-        Object.keys(lager.zuordnung).forEach(k => { if (lager.zuordnung[k] === ort) delete lager.zuordnung[k]; });
+        if (!lager.orte.includes(ort)) return false;
+        const { haupt, unter } = ortTeile(ort);
+        if (unter === null && lager.orte.filter(o => ortTeile(o).unter === null).length <= 1) return false;
+        const weg = o => o === ort || (unter === null && String(o).startsWith(ort + ORT_TRENNER));
+        lager.orte = lager.orte.filter(o => !weg(o));
+        Object.keys(lager.zuordnung).forEach(k => {
+            if (!weg(lager.zuordnung[k])) return;
+            if (unter === null) delete lager.zuordnung[k]; else lager.zuordnung[k] = haupt;
+        });
         writeJson(LAGER_KEY, lager);
         return true;
     }
@@ -1536,7 +1602,7 @@
         readJson, writeJson, esc, normalize, istRezeptEintrag,
         getPersonen, setPersonen,
         getEigeneAbteilungen, addAbteilung, getAbteilungFuer, setAbteilungFuer, renameAbteilung, removeAbteilung, VORRAT_GRUPPEN, vorratAbteilungen, abteilungSetzen, vorratGruppe,
-        getLagerorte, addLagerort, moveLagerort, hatEigeneOrtReihenfolge, sortLagerorteAlphabetisch, getOrtFuer, setOrtFuer, renameLagerort, removeLagerort, vorschlagOrt,
+        getLagerorte, addLagerort, addUnterort, ortTeile, stelleLagerortVor, moveLagerort, hatEigeneOrtReihenfolge, sortLagerorteAlphabetisch, getOrtFuer, setOrtFuer, renameLagerort, removeLagerort, vorschlagOrt,
         isoDate, parseIso, mondayOf, currentWeek, setWeek, shiftWeek, weekDays, weekLabel,
         getPlan, savePlan, planArt, defaultMenge, factorFor, mengeLabel, weekEntries,
         SHAKE, getShakeTage, shakePersonen, setShakePersonen, nextDayKey, prevDayKey, resteFuer, wirksamAmTag,

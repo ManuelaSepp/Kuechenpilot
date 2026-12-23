@@ -30,38 +30,40 @@
         laeuft = true;
         const q = norm(feld.value.trim());
         weg.hidden = !q;
-        const neu = bereich.querySelector('.place-sheet-new');
-        if (neu) neu.hidden = !!q;
+        bereich.querySelectorAll('.place-sheet-new, .ort-alle').forEach(el => { el.hidden = !!q; });
         let treffer = 0;
         const orte = [];
-        bereich.querySelectorAll('.place-sheet').forEach(karte => {
-            let inKarte = 0;
-            karte.querySelectorAll('.stock-option[data-stock-name]').forEach(row => {
+        /* Lebensmittel direkt an einem Ort: Zeilen und Abteilungen ohne Treffer ausblenden */
+        const inhaltFiltern = inhalt => {
+            let n = 0;
+            inhalt.querySelectorAll('.stock-option[data-stock-name]').forEach(row => {
                 const ok = !q || norm(row.dataset.stockName).includes(q);
                 row.classList.toggle('vs-aus', !ok);
-                if (ok) inKarte++;
+                if (ok) n++;
             });
-            /* Überschriften (Abteilung h3, Gruppe h4) nur zeigen, wenn darunter etwas sichtbar ist */
-            let h3 = null, h4 = null, h3Sicht = false, h4Sicht = false;
-            const fertigH4 = () => { if (h4) h4.classList.toggle('vs-aus', !!q && !h4Sicht); };
-            const fertigH3 = () => { fertigH4(); if (h3) h3.classList.toggle('vs-aus', !!q && !h3Sicht); };
-            [...karte.children].forEach(el => {
-                if (el.matches('h3.place-cat')) { fertigH3(); h3 = el; h4 = null; h3Sicht = false; h4Sicht = false; }
-                else if (el.matches('h4.place-group')) { fertigH4(); h4 = el; h4Sicht = false; }
-                else if (el.matches('.stock-grid')) {
-                    const sicht = !!el.querySelector('.stock-option:not(.vs-aus)');
-                    el.classList.toggle('vs-aus', !!q && !sicht);
-                    if (sicht) { h3Sicht = true; h4Sicht = true; }
-                } else if (el.matches('.place-empty, .place-save')) el.classList.toggle('vs-aus', !!q);
+            inhalt.querySelectorAll('.stock-grid').forEach(grid => {
+                const aus = !!q && !grid.querySelector('.stock-option:not(.vs-aus)');
+                grid.classList.toggle('vs-aus', aus);
+                grid.previousElementSibling.classList.toggle('vs-aus', aus);
             });
-            fertigH3();
+            return n;
+        };
+        bereich.querySelectorAll('.place-sheet').forEach(karte => {
+            let inKarte = 0;
+            karte.querySelectorAll('.ort-inhalt').forEach(inhalt => {
+                const ort = inhalt.closest('.ort-karte');
+                const n = inhaltFiltern(inhalt);
+                if (ort !== karte) ort.classList.toggle('vs-aus', !!q && !n);
+                inKarte += n;
+                if (q && n) orte.push(ort.dataset.ort);
+            });
             karte.classList.toggle('vs-aus', !!q && !inKarte);
-            if (q && inKarte) { treffer += inKarte; orte.push(karte.querySelector('.place-head h2')?.firstChild?.textContent.trim() || ''); }
+            if (q) treffer += inKarte;
         });
         document.body.classList.toggle('vs-sucht', !!q);
         if (!q) info.textContent = '';
         else if (!treffer) info.textContent = 'Nichts gefunden. Fehlt es? Dann leg es mit „+ Ergänzen“ an einem Ort an.';
-        else info.textContent = `${treffer} ${treffer === 1 ? 'Treffer' : 'Treffer'} in: ${orte.filter(Boolean).join(', ')}`;
+        else info.textContent = `${treffer} ${treffer === 1 ? 'Treffer' : 'Treffer'} in: ${orte.join(', ')}`;
         laeuft = false;
     }
 
@@ -82,6 +84,10 @@
 .vs-info{margin:8px 4px 0;max-width:none;text-align:left;color:var(--orange-dark);font-family:"Architects Daughter",cursive;font-size:1.08rem;min-height:0}
 .vs-info:empty{display:none}
 .vs-aus{display:none!important}
+.ort-alle[hidden]{display:none}
+/* Beim Suchen sind alle Orte mit Treffern offen */
+.vs-sucht #placeSections .ort-koerper{display:block}
+.vs-sucht #placeSections :is(.ort-griff,.ort-pfeil,.place-empty,.place-save,.ort-direkt){display:none}
 .vs-sucht #placeSections .place-tools,.vs-sucht #placeSections .place-head small{display:none}`;
     document.head.appendChild(st);
 })();

@@ -613,7 +613,7 @@
         .place-link small { color: var(--muted); font-family: "Comfortaa", sans-serif; font-size: 0.95rem; }
         .place-link:hover, .place-link:focus-visible { border-style: solid; background: #fff3dd; outline: none; }
 
-        .place-sections { display: grid; gap: 24px; }
+        .place-sections { display: grid; gap: 14px; }
         .zurueck-liste { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
         .zurueck-liste li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 14px; border: 1.5px solid rgba(245, 166, 35, 0.4); border-radius: 14px; background: #fff; font-size: 1rem; }
         .zurueck-liste li span { min-width: 0; overflow-wrap: break-word; }
@@ -634,14 +634,35 @@
         }
         .place-line.is-compact .place-chip { height: 32px; padding: 0 10px; justify-content: center; border-radius: 999px; font-size: 0.98rem; border-style: solid; color: var(--orange-dark); white-space: nowrap; }
         .place-line.is-compact .place-chip:hover, .place-line.is-compact .place-chip:focus-visible { background: #fff3dd; border-color: var(--orange); }
-        .place-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 4px; }
-        .place-head h2 { margin: 0; }
-        .place-head h2 small { color: var(--muted); font-size: 1.05rem; font-weight: normal; }
+        .place-head { display: flex; align-items: center; gap: 8px; }
+        .place-head h2, .place-head h3 { flex: 1 1 0; min-width: 0; margin: 0; }
+        .place-head small { color: var(--muted); font-size: 1.05rem; font-weight: normal; white-space: nowrap; }
+        /* Ort-Karten zum Auf- und Zuklappen, ≡ zum Verschieben, Unterorte eingerückt */
+        .ort-alle { display: flex; justify-content: center; }
+        .ort-alle button { min-height: 40px; padding: 4px 16px; border: 1.5px solid rgba(245, 166, 35, .55); border-radius: 999px; background: #fffaf0; color: var(--orange-dark); font-family: "Architects Daughter", cursive; font-size: 1.05rem; cursor: pointer; }
+        .stock-sheet.place-sheet { padding-block: 14px; }
+        .ort-klapp { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 2px 0; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+        .ort-name { flex: 1 1 0; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+        .ort-pfeil { flex: none; min-width: 24px; text-align: center; font-size: 1.1rem; color: var(--orange-dark); }
+        .ort-griff { flex: none; display: grid; place-items: center; min-width: 40px; min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: #fff3dd; color: var(--orange-dark); font-size: 1.4rem; line-height: 1; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+        .ort-klapp:focus-visible, .ort-griff:focus-visible, .ort-alle button:focus-visible { outline: 3px solid rgba(245, 166, 35, .55); outline-offset: 1px; }
+        .ort-koerper { margin-top: 8px; }
+        .ort-karte.is-zu > .ort-koerper, .ort-zieht > .ort-karte > .ort-koerper { display: none; }
+        .ort-unterorte { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 10px; }
+        .ort-unter { padding: 6px 10px; border: 1.5px solid rgba(245, 166, 35, .45); border-radius: 16px; background: #fffaf0; }
+        .ort-unter .place-head h3 { color: var(--orange-dark); font-family: "Architects Daughter", cursive; font-size: 1.25rem; }
+        .ort-unter .ort-koerper { padding-bottom: 6px; }
+        .ort-direkt { margin: 18px 0 0; max-width: none; text-align: left; color: var(--muted); font-size: 1rem; }
+        .place-sections { position: relative; }
+        .ort-zieht { user-select: none; -webkit-user-select: none; }
+        .ort-karte.is-gezogen { position: absolute; z-index: 5; margin: 0; border-color: var(--orange); box-shadow: 0 14px 30px rgba(0, 0, 0, .28); cursor: grabbing; }
+        .ort-platz { display: grid; place-items: center; border: 3px dashed var(--orange); border-radius: 18px; background: #fff3dd; color: var(--orange-dark); font-family: "Architects Daughter", cursive; font-size: 1.1rem; }
+        @media (max-width: 760px) {
+            .stock-sheet.place-sheet { padding: 10px 12px; }
+            .ort-unter { padding: 4px 8px; }
+            .ort-unter .ort-griff { min-width: 34px; }
+        }
         .place-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-        .place-move { display: inline-flex; gap: 6px; margin-right: 4px; }
-        .move-button { width: 40px; height: 40px; border: 2px solid var(--orange); border-radius: 12px; background: #fff; color: var(--orange-dark); font-size: 1.2rem; font-weight: 700; cursor: pointer; display: inline-grid; place-items: center; padding: 0; }
-        .move-button:hover:not(:disabled), .move-button:focus-visible { background: var(--orange); color: #fff; outline: none; }
-        .move-button:disabled { opacity: .3; cursor: default; }
         .text-button { border: 0; background: none; padding: 6px 8px; color: var(--orange-dark); font-family: "Architects Daughter", cursive; font-size: 1.02rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
         .text-button:hover, .text-button:focus-visible { color: var(--text); outline: none; }
         /* Nicht angehakt: nur die Zeile mit dem Namen, ohne Menge – so bleibt die lange Liste kurz. */
@@ -1456,7 +1477,7 @@
     <script src="assets/scripts/portionen.js?v=5"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=23"></script>
+    <script src="assets/scripts/planer.js?v=24"></script>
     <script src="assets/scripts/schon-da.js?v=1"></script>
     <script>
         /* Lagerort pro Lebensmittel: gleiche Daten wie auf „Wo steht was?“ (kuechenpilotLagerorte). */
@@ -1484,9 +1505,9 @@
                 return cat;
             }
             /* Reihenfolge: Supermarkt (Vorratsschrank aufgeteilt in seine Gruppen), dann eigene, Sonstiges zuletzt */
-            function alleAbteilungen() {
+            function alleAbteilungen(zeilen = alleZeilen()) {
                 const liste = P.vorratAbteilungen().filter(a => a !== 'Sonstiges');
-                alleZeilen().forEach(r => { const a = abteilungVon(r); if (a !== 'Sonstiges' && !liste.includes(a)) liste.push(a); });
+                zeilen.forEach(r => { const a = abteilungVon(r); if (a !== 'Sonstiges' && !liste.includes(a)) liste.push(a); });
                 liste.push('Sonstiges');
                 return liste;
             }
@@ -1584,7 +1605,7 @@
             const bereich = document.getElementById('placeSections');
             const form = document.getElementById('stockForm');
             const weitere = document.getElementById('customStockList').closest('.stock-sheet');
-            let umbenennen = null, loeschen = null, hinweis = '', ergaenzen = null, ergaenzenMsg = '', ergaenzenFokus = false;
+            let unterortIn = null, unterortMsg = '', umbenennen = null, loeschen = null, hinweis = '', ergaenzen = null, ergaenzenMsg = '', ergaenzenFokus = false;
             const GRUPPEN = ['Mehl & Backen', 'Öl & Essig', 'Nudeln, Reis & Co.', 'Dosen & Gläser', 'Soßen & Würzen', 'Frühstück, Kaffee & Tee'];
 
             /* Die alten Abteilungs-Karten werden nur noch als Quelle gebraucht. */
@@ -1597,6 +1618,15 @@
             function ortVon(row) {
                 return P.getOrtFuer(row.dataset.stockName) || P.vorschlagOrt(row.dataset.stockName, categoryOf(row));
             }
+
+            /* Aufgeklappte Orte: pro Gerät gemerkt (ohne „kuechenpilot“ im Namen, damit es nicht abgeglichen wird) */
+            const OFFEN_KEY = 'kpOrteOffen';
+            let offen = new Set();
+            try { const o = JSON.parse(localStorage.getItem(OFFEN_KEY) || '[]'); if (Array.isArray(o)) offen = new Set(o); } catch (e) { /* dann eben alle zu */ }
+            function offenMerken() {
+                try { localStorage.setItem(OFFEN_KEY, JSON.stringify([...offen])); } catch (e) { /* egal */ }
+            }
+            const kurz = ort => { const t = P.ortTeile(ort); return t.unter === null ? t.haupt : t.unter; };
 
             let hinweisTimer = null;
             function hinweisZeigen(text) {
@@ -1617,12 +1647,97 @@
                 return `<button class="text-button" type="button" ${attr} ${extra}>${text}</button>`;
             }
 
+            /* Karte für einen Ort oder Unterort: Kopf mit ≡ und Name zum Klappen, darunter die Knöpfe. */
+            function ortKarte(ort, orte, anzahl, verschiebbar) {
+                const oi = orte.indexOf(ort);
+                const istUnter = P.ortTeile(ort).unter !== null;
+                const auf = offen.has(ort);
+                const name = P.esc(kurz(ort));
+                const h = istUnter ? 'h3' : 'h2';
+                const karte = document.createElement(istUnter ? 'div' : 'section');
+                karte.className = (istUnter ? 'ort-unter' : 'stock-sheet place-sheet') + ' ort-karte' + (auf ? '' : ' is-zu');
+                karte.dataset.ort = ort;
+                const kopf = umbenennen === ort ? `
+                    <div class="place-rename">
+                        <input type="text" value="${name}" aria-label="Neuer Name für ${name}" data-rename-input>
+                        <button class="add-stock-button" type="button" data-rename-save="${oi}">Speichern</button>
+                        ${knopf('Abbrechen', 'data-rename-cancel')}
+                    </div>` : `
+                    ${verschiebbar ? `<button class="ort-griff" type="button" data-griff="${oi}" title="Festhalten und ziehen" aria-label="${name} verschieben: festhalten und ziehen, oder Pfeiltasten hoch und runter">≡</button>` : ''}
+                    <${h}><button class="ort-klapp" type="button" data-klapp="${oi}" aria-expanded="${auf}"><span class="ort-name">${name} <small>(${anzahl})</small></span><span class="ort-pfeil" aria-hidden="true">${auf ? '▲' : '▼'}</span></button></${h}>`;
+                const letzter = !istUnter && !verschiebbar;
+                const hatUnter = !istUnter && orte.some(o => o !== ort && P.ortTeile(o).haupt === ort);
+                const frage = istUnter
+                    ? (anzahl ? ` Die Sachen darin bleiben in „${P.esc(P.ortTeile(ort).haupt)}“.` : '')
+                    : (hatUnter ? ' Die Unterorte werden mit gelöscht.' : '') + (anzahl ? ' Die Sachen darin bekommen wieder ihren vorgeschlagenen Platz.' : '');
+                karte.innerHTML = `<div class="place-head">${kopf}</div>
+                    <div class="ort-koerper">
+                        <div class="place-tools">
+                            <button class="add-here-button" type="button" data-add-here="${oi}" aria-label="Lebensmittel in ${name} ergänzen">+ Ergänzen</button>
+                            ${istUnter ? '' : `<button class="add-here-button" type="button" data-unterort="${oi}" aria-label="Unterort in ${name} anlegen">+ Unterort</button>`}
+                            ${knopf('Umbenennen', `data-rename="${oi}"`)}
+                            ${letzter ? '' : knopf('Löschen', `data-delete="${oi}"`)}
+                        </div>
+                        ${loeschen === ort ? `<div class="place-confirm">
+                            <p>„${name}“ wirklich löschen?${frage}</p>
+                            <button class="add-stock-button" type="button" data-delete-yes="${oi}">Ja, löschen</button>
+                            ${knopf('Nein', 'data-delete-no')}
+                        </div>` : ''}
+                        ${unterortIn === ort ? `<div class="place-add">
+                            <p class="place-add-title">Neuer Unterort in „${name}“</p>
+                            <div class="place-new"><input type="text" autocomplete="off" placeholder="z. B. Schublade 1" aria-label="Name des neuen Unterorts" data-unterort-name>
+                            <button class="add-stock-button" type="button" data-unterort-save>Anlegen</button>${knopf('Fertig', 'data-unterort-close')}</div>
+                            <p class="place-add-msg" aria-live="polite">${P.esc(unterortMsg)}</p>
+                        </div>` : ''}
+                        ${ergaenzen === ort ? ergaenzenFormular(ort) : ''}
+                    </div>`;
+                return karte;
+            }
+
+            /* Lebensmittel eines Orts, nach Abteilung und dann von A bis Z. */
+            function ortInhalt(sachen, abteilungen, leerZeigen) {
+                const inhalt = document.createElement('div');
+                inhalt.className = 'ort-inhalt';
+                if (!sachen.length && leerZeigen) {
+                    const leer = document.createElement('p');
+                    leer.className = 'place-empty';
+                    leer.textContent = 'Noch nichts hier. Tippe bei einem Lebensmittel auf „Wohin?“, um es hierher zu räumen.';
+                    inhalt.appendChild(leer);
+                }
+                abteilungen.forEach(abt => {
+                    const drin = sachen.filter(r => abteilungVon(r) === abt)
+                        .sort((x, y) => x.dataset.stockName.localeCompare(y.dataset.stockName, 'de'));
+                    if (!drin.length) return;
+                    const h = document.createElement('h3');
+                    h.className = 'place-cat';
+                    h.textContent = abt;
+                    const grid = document.createElement('div');
+                    grid.className = 'stock-grid';
+                    drin.forEach(r => grid.appendChild(r));
+                    inhalt.append(h, grid);
+                });
+                return inhalt;
+            }
+
+            function klappen(ort) {
+                const karte = [...bereich.querySelectorAll('.ort-karte')].find(k => k.dataset.ort === ort);
+                const auf = !offen.has(ort);
+                if (auf) offen.add(ort); else offen.delete(ort);
+                offenMerken();
+                karte.classList.toggle('is-zu', !auf);
+                const k = karte.querySelector('.ort-klapp');
+                k.setAttribute('aria-expanded', auf);
+                k.querySelector('.ort-pfeil').textContent = auf ? '▲' : '▼';
+                bereich.querySelector('[data-alle-klappen]').textContent = offen.size ? '▲ Alle zuklappen' : '▼ Alle aufklappen';
+            }
+
             function ordnen(markieren) {
                 const zeilen = alleZeilen();
                 /* Nach dem Umräumen nicht wegspringen: eine sichtbare Zeile bleibt an ihrer Stelle */
-                const anker = markieren ? zeilen.find(r => r !== markieren && r.getBoundingClientRect().top >= 0) : null;
+                const anker = markieren ? zeilen.find(r => r !== markieren && r.offsetParent && r.getBoundingClientRect().top >= 0) : null;
                 const ankerTop = anker ? anker.getBoundingClientRect().top : 0;
                 const orte = P.getLagerorte();
+                offen = new Set([...offen].filter(o => orte.includes(o)));
                 const proOrt = new Map(orte.map(o => [o, []]));
                 zeilen.forEach(r => {
                     const o = ortVon(r);
@@ -1633,55 +1748,40 @@
                 const parken = document.createDocumentFragment();
                 zeilen.forEach(r => parken.appendChild(r));
                 bereich.innerHTML = '';
-                orte.forEach((ort, oi) => {
-                    const sachen = proOrt.get(ort) || [];
-                    const karte = document.createElement('section');
-                    karte.className = 'stock-sheet place-sheet';
-                    const kopf = umbenennen === ort ? `
-                        <div class="place-rename">
-                            <input type="text" value="${P.esc(ort)}" aria-label="Neuer Name für ${P.esc(ort)}" data-rename-input>
-                            <button class="add-stock-button" type="button" data-rename-save="${oi}">Speichern</button>
-                            ${knopf('Abbrechen', 'data-rename-cancel')}
-                        </div>` : `
-                        <h2>${P.esc(ort)} <small>(${sachen.length})</small></h2>
-                        <div class="place-tools">
-                            ${orte.length > 1 ? `<span class="place-move">
-                                <button class="move-button" type="button" data-move-up="${oi}" aria-label="${P.esc(ort)} nach oben schieben"${oi === 0 ? ' disabled' : ''}>↑</button>
-                                <button class="move-button" type="button" data-move-down="${oi}" aria-label="${P.esc(ort)} nach unten schieben"${oi === orte.length - 1 ? ' disabled' : ''}>↓</button>
-                            </span>` : ''}
-                            <button class="add-here-button" type="button" data-add-here="${oi}" aria-label="Lebensmittel in ${P.esc(ort)} ergänzen">+ Ergänzen</button>
-                            ${knopf('Umbenennen', `data-rename="${oi}"`)}
-                            ${orte.length > 1 ? knopf('Löschen', `data-delete="${oi}"`) : ''}
-                        </div>`;
-                    karte.innerHTML = `<div class="place-head">${kopf}</div>` + (loeschen === ort ? `
-                        <div class="place-confirm">
-                            <p>„${P.esc(ort)}“ wirklich löschen?${sachen.length ? ' Die Sachen darin bekommen wieder ihren vorgeschlagenen Platz.' : ''}</p>
-                            <button class="add-stock-button" type="button" data-delete-yes="${oi}">Ja, löschen</button>
-                            ${knopf('Nein', 'data-delete-no')}
-                        </div>` : '') + (ergaenzen === ort ? ergaenzenFormular(ort) : '');
-                    if (!sachen.length) {
-                        const leer = document.createElement('p');
-                        leer.className = 'place-empty';
-                        leer.textContent = 'Noch nichts hier. Tippe bei einem Lebensmittel auf „Wohin?“, um es hierher zu räumen.';
-                        karte.appendChild(leer);
+                const abteilungen = alleAbteilungen(zeilen);
+                const alle = document.createElement('div');
+                alle.className = 'ort-alle';
+                alle.innerHTML = `<button type="button" data-alle-klappen>${orte.some(o => offen.has(o)) ? '▲ Alle zuklappen' : '▼ Alle aufklappen'}</button>`;
+                bereich.appendChild(alle);
+                const hauptorte = orte.filter(o => P.ortTeile(o).unter === null);
+                hauptorte.forEach(ort => {
+                    const unter = orte.filter(o => o !== ort && P.ortTeile(o).haupt === ort);
+                    const anzahl = [ort, ...unter].reduce((n, o) => n + (proOrt.get(o) || []).length, 0);
+                    const karte = ortKarte(ort, orte, anzahl, hauptorte.length > 1);
+                    const koerper = karte.querySelector('.ort-koerper');
+                    if (unter.length) {
+                        const box = document.createElement('div');
+                        box.className = 'ort-unterorte';
+                        unter.forEach(u => {
+                            const sachen = proOrt.get(u) || [];
+                            const uk = ortKarte(u, orte, sachen.length, unter.length > 1);
+                            uk.querySelector('.ort-koerper').appendChild(ortInhalt(sachen, abteilungen, true));
+                            box.appendChild(uk);
+                        });
+                        koerper.appendChild(box);
                     }
-                    alleAbteilungen().forEach(abt => {
-                        const drin = sachen.filter(r => abteilungVon(r) === abt)
-                            .sort((x, y) => x.dataset.stockName.localeCompare(y.dataset.stockName, 'de'));
-                        if (!drin.length) return;
-                        const h = document.createElement('h3');
-                        h.className = 'place-cat';
-                        h.textContent = abt;
-                        karte.appendChild(h);
-                        const grid = document.createElement('div');
-                        grid.className = 'stock-grid';
-                        drin.forEach(r => grid.appendChild(r));
-                        karte.appendChild(grid);
-                    });
+                    const eigene = proOrt.get(ort) || [];
+                    if (unter.length && eigene.length) {
+                        const p = document.createElement('p');
+                        p.className = 'ort-direkt';
+                        p.textContent = 'Ohne Unterort:';
+                        koerper.appendChild(p);
+                    }
+                    koerper.appendChild(ortInhalt(eigene, abteilungen, !unter.length));
                     const fuss = document.createElement('div');
                     fuss.className = 'place-save';
                     fuss.innerHTML = `<span class="place-saved-note" aria-live="polite"></span><button class="add-stock-button" type="button" data-save>Speichern</button>`;
-                    karte.appendChild(fuss);
+                    koerper.appendChild(fuss);
                     bereich.appendChild(karte);
                 });
 
@@ -1704,11 +1804,13 @@
                     markieren.classList.remove('is-moved');
                     void markieren.offsetWidth;
                     markieren.classList.add('is-moved');
-                    if (anker && anker.isConnected) window.scrollBy(0, anker.getBoundingClientRect().top - ankerTop);
+                    if (anker && anker.offsetParent) window.scrollBy(0, anker.getBoundingClientRect().top - ankerTop);
                     hinweisZeigen(`✓ ${markieren.dataset.stockName} ist jetzt in „${ortVon(markieren)}“.`);
                 }
                 const ren = bereich.querySelector('[data-rename-input]');
                 if (ren) { ren.focus(); ren.select(); }
+                const uo = bereich.querySelector('[data-unterort-name]');
+                if (uo) uo.focus({ preventScroll: true });
                 if (ergaenzenFokus) {
                     ergaenzenFokus = false;
                     const f = bereich.querySelector('[data-add-name]');
@@ -1780,30 +1882,141 @@
                 const alt = P.getLagerorte()[oi];
                 const neu = bereich.querySelector('[data-rename-input]').value.trim();
                 if (!neu) return;
-                if (neu === alt || P.renameLagerort(alt, neu)) {
+                const name = neu === kurz(alt) ? alt : P.renameLagerort(alt, neu);
+                if (name) {
+                    offen = new Set([...offen].map(o => o === alt ? name : (o.startsWith(alt + ' › ') ? name + o.slice(alt.length) : o)));
+                    offenMerken();
                     umbenennen = null;
                     ordnen();
                 } else {
-                    hinweis = `Einen Lagerort „${neu}“ gibt es schon.`;
                     ordnen();
+                    hinweisZeigen(`„${neu}“ gibt es hier schon.`);
                 }
             }
+
+            function unterortSpeichern() {
+                const feld = bereich.querySelector('[data-unterort-name]');
+                const name = feld.value.trim();
+                if (!name) { feld.focus(); return; }
+                const ort = P.addUnterort(unterortIn, name);
+                unterortMsg = ort ? `✓ „${kurz(ort)}“ ist angelegt. Noch einer?` : `„${name}“ gibt es hier schon.`;
+                ordnen();
+            }
+
+            /* ---------- Orte verschieben: am ≡ festhalten und ziehen ---------- */
+            let zug = null;
+            function zugStart(e) {
+                const karte = zug.karte, box = zug.box;
+                zug.griffY = zug.startY - karte.getBoundingClientRect().top;
+                box.classList.add('ort-zieht');
+                const platz = document.createElement('div');
+                platz.className = 'ort-platz';
+                platz.textContent = 'hierhin';
+                platz.style.height = karte.offsetHeight + 'px';
+                box.insertBefore(platz, karte);
+                karte.style.width = platz.offsetWidth + 'px';
+                karte.style.left = platz.offsetLeft + 'px';
+                karte.classList.add('is-gezogen');
+                zug.platz = platz;
+                zug.laeuft = true;
+                /* Beim Ziehen sind alle zugeklappt: so scrollen, dass die Karte unter dem Finger bleibt */
+                window.scrollBy({ top: platz.getBoundingClientRect().top - (e.clientY - zug.griffY), behavior: 'instant' });
+                const tick = () => {
+                    if (!zug || !zug.laeuft) return;
+                    const rand = 90;
+                    const tempo = zug.y < rand ? -9 : zug.y > window.innerHeight - rand ? 9 : 0;
+                    if (tempo) {
+                        const r = zug.box.getBoundingClientRect();
+                        if (tempo < 0 ? r.top < rand : r.bottom > window.innerHeight - rand) window.scrollBy({ top: tempo, behavior: 'instant' });
+                    }
+                    zugSetzen();
+                    requestAnimationFrame(tick);
+                };
+                requestAnimationFrame(tick);
+            }
+            function zugSetzen() {
+                const { karte, box, platz } = zug;
+                const oben = zug.y - zug.griffY;
+                karte.style.top = (oben - box.getBoundingClientRect().top) + 'px';
+                const mitte = oben + karte.offsetHeight / 2;
+                const andere = [...box.children].filter(k => k.matches('.ort-karte') && k !== karte);
+                const vor = andere.find(k => { const r = k.getBoundingClientRect(); return r.top + r.height / 2 > mitte; });
+                const ziel = vor || andere[andere.length - 1].nextSibling;
+                if (ziel !== platz && platz.nextElementSibling !== vor) box.insertBefore(platz, ziel);
+                zug.vor = vor ? vor.dataset.ort : null;
+            }
+            function zugEnde(gilt) {
+                const z = zug;
+                zug = null;
+                if (!z) return;
+                if (!z.laeuft) { if (gilt) hinweisZeigen('Festhalten und nach oben oder unten ziehen'); return; }
+                z.box.classList.remove('ort-zieht');
+                const ort = z.karte.dataset.ort;
+                const vorher = P.getLagerorte().join('|');
+                if (gilt) {
+                    const ebene = [...z.box.children].filter(k => k.matches('.ort-karte')).map(k => k.dataset.ort);
+                    const altVor = ebene[ebene.indexOf(ort) + 1] || null;
+                    if (altVor !== z.vor) P.stelleLagerortVor(ort, z.vor);
+                }
+                ordnen();
+                const neu = [...bereich.querySelectorAll('.ort-karte')].find(k => k.dataset.ort === ort);
+                if (neu) window.scrollBy({ top: neu.getBoundingClientRect().top - (z.y - z.griffY), behavior: 'instant' });
+                if (P.getLagerorte().join('|') !== vorher) hinweisZeigen(`✓ „${kurz(ort)}“ ist verschoben.`);
+            }
+            bereich.addEventListener('pointerdown', e => {
+                const griff = e.target.closest('[data-griff]');
+                if (!griff || zug || (e.pointerType === 'mouse' && e.button !== 0)) return;
+                e.preventDefault();
+                const karte = griff.closest('.ort-karte');
+                zug = { id: e.pointerId, karte, box: karte.parentElement, startY: e.clientY, y: e.clientY, laeuft: false };
+                try { griff.setPointerCapture(e.pointerId); } catch (err) { /* geht auch ohne */ }
+            });
+            window.addEventListener('pointermove', e => {
+                if (!zug || e.pointerId !== zug.id) return;
+                zug.y = e.clientY;
+                if (!zug.laeuft && Math.abs(e.clientY - zug.startY) > 5) zugStart(e);
+                if (zug.laeuft) zugSetzen();
+            });
+            window.addEventListener('pointerup', e => { if (zug && e.pointerId === zug.id) zugEnde(true); });
+            window.addEventListener('pointercancel', e => { if (zug && e.pointerId === zug.id) zugEnde(false); });
+            window.addEventListener('keydown', e => { if (zug && e.key === 'Escape') zugEnde(false); });
+            bereich.addEventListener('contextmenu', e => { if (e.target.closest('[data-griff]')) e.preventDefault(); });
+            /* Am PC auch mit den Pfeiltasten */
+            bereich.addEventListener('keydown', e => {
+                const griff = e.target.closest('[data-griff]');
+                if (!griff || zug || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+                e.preventDefault();
+                const ort = griff.closest('.ort-karte').dataset.ort;
+                if (!P.moveLagerort(ort, e.key === 'ArrowUp' ? -1 : 1)) return;
+                ordnen();
+                const k = [...bereich.querySelectorAll('.ort-karte')].find(x => x.dataset.ort === ort);
+                k.querySelector('[data-griff]').focus({ preventScroll: true });
+                k.scrollIntoView({ block: 'nearest' });
+            });
 
             bereich.addEventListener('click', e => {
                 const t = e.target;
                 const orte = P.getLagerorte();
-                const hoch = t.closest('[data-move-up]'), runter = t.closest('[data-move-down]');
-                if (hoch || runter) {
-                    const i = +(hoch ? hoch.dataset.moveUp : runter.dataset.moveDown);
-                    if (P.moveLagerort(orte[i], hoch ? -1 : 1)) {
-                        ordnen();
-                        const ziel = bereich.querySelector(`[data-move-${hoch ? 'up' : 'down'}="${i + (hoch ? -1 : 1)}"]`);
-                        if (ziel && !ziel.disabled) ziel.focus({ preventScroll: true });
-                        const karte = ziel && ziel.closest('.stock-sheet');
-                        if (karte) karte.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }
+                if (t.closest('[data-klapp]')) {
+                    if (!document.body.classList.contains('vs-sucht')) klappen(orte[+t.closest('[data-klapp]').dataset.klapp]);
                     return;
                 }
+                if (t.closest('[data-alle-klappen]')) {
+                    offen = offen.size ? new Set() : new Set(orte);
+                    offenMerken();
+                    ordnen();
+                    return;
+                }
+                if (t.closest('[data-unterort]')) {
+                    const ort = orte[+t.closest('[data-unterort]').dataset.unterort];
+                    unterortIn = unterortIn === ort ? null : ort;
+                    unterortMsg = '';
+                    umbenennen = null; loeschen = null; ergaenzen = null;
+                    ordnen();
+                    return;
+                }
+                if (t.closest('[data-unterort-save]')) { unterortSpeichern(); return; }
+                if (t.closest('[data-unterort-close]')) { unterortIn = null; ordnen(); return; }
                 const speichern = t.closest('[data-save]');
                 if (speichern) {
                     if (window.kpVorratSpeichern) window.kpVorratSpeichern();
@@ -1818,7 +2031,7 @@
                     ergaenzen = ergaenzen === ort ? null : ort;
                     ergaenzenMsg = '';
                     ergaenzenFokus = !!ergaenzen;
-                    umbenennen = null; loeschen = null;
+                    umbenennen = null; loeschen = null; unterortIn = null;
                     ordnen();
                     return;
                 }
@@ -1826,22 +2039,24 @@
                 if (t.closest('[data-add-close]')) { ergaenzen = null; ergaenzenMsg = ''; ordnen(); return; }
                 if (t.closest('[data-sort-abc]')) { P.sortLagerorteAlphabetisch(); hinweis = 'Die Orte stehen wieder von A bis Z.'; ordnen(); return; }
                 if (t.closest('[data-new-place]')) { neuerOrt(); return; }
-                if (t.closest('[data-rename]')) { umbenennen = orte[+t.closest('[data-rename]').dataset.rename]; loeschen = null; ordnen(); return; }
+                if (t.closest('[data-rename]')) { umbenennen = orte[+t.closest('[data-rename]').dataset.rename]; loeschen = null; unterortIn = null; ergaenzen = null; ordnen(); return; }
                 if (t.closest('[data-rename-cancel]')) { umbenennen = null; ordnen(); return; }
                 if (t.closest('[data-rename-save]')) { umbenennenSpeichern(+t.closest('[data-rename-save]').dataset.renameSave); return; }
                 if (t.closest('[data-delete]')) { loeschen = orte[+t.closest('[data-delete]').dataset.delete]; umbenennen = null; ordnen(); return; }
                 if (t.closest('[data-delete-no]')) { loeschen = null; ordnen(); return; }
                 if (t.closest('[data-delete-yes]')) {
                     const ort = orte[+t.closest('[data-delete-yes]').dataset.deleteYes];
-                    if (P.removeLagerort(ort)) hinweis = `„${ort}“ ist gelöscht.`;
+                    const weg = P.removeLagerort(ort);
                     loeschen = null;
                     ordnen();
+                    if (weg) hinweisZeigen(`✓ „${kurz(ort)}“ ist gelöscht.`);
                 }
             });
 
             bereich.addEventListener('keydown', e => {
                 if (e.key !== 'Enter') return;
                 if (e.target.id === 'newPlaceName') { e.preventDefault(); neuerOrt(); }
+                else if (e.target.matches('[data-unterort-name]')) { e.preventDefault(); unterortSpeichern(); }
                 else if (e.target.closest('.place-add') && e.target.matches('input')) { e.preventDefault(); ergaenzenSpeichern(); }
                 else if (e.target.matches('[data-rename-input]')) { e.preventDefault(); umbenennenSpeichern(P.getLagerorte().indexOf(umbenennen)); }
                 else if (e.key === 'Escape') { umbenennen = null; ordnen(); }
@@ -1869,14 +2084,14 @@
     </script>
 
     <script>if (/[?&]test=1/.test(location.search)) document.write('<script src="assets/tests/test-runner.js"><\/script>');</script>
-    <script src="assets/scripts/tipps.js?v=13"></script>
+    <script src="assets/scripts/tipps.js?v=14"></script>
     <script src="assets/scripts/sprache.js?v=2"></script>
     <script src="assets/scripts/menue.js?v=7"></script>
     <script src="assets/scripts/strichcode.js?v=13"></script>
     <script src="assets/scripts/packung.js?v=1"></script>
     <script src="assets/scripts/nachkaufen.js?v=3"></script>
     <script src="assets/scripts/entnehmen.js?v=2"></script>
-    <script src="assets/scripts/vorrat-suche.js?v=1"></script>
-    <script src="assets/scripts/vorrat-umraeumen.js?v=6"></script>
+    <script src="assets/scripts/vorrat-suche.js?v=2"></script>
+    <script src="assets/scripts/vorrat-umraeumen.js?v=7"></script>
 </body>
 </html>

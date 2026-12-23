@@ -83,7 +83,7 @@
         const namen = [...gewaehlt];
         if ((!ort && !abt) || !namen.length) return;
         /* Anker: erste sichtbare, nicht ausgewählte Zeile – sie soll danach an derselben Stelle stehen */
-        const anker = zeilen().find(r => !gewaehlt.has(r.dataset.stockName) && r.getBoundingClientRect().top >= 0);
+        const anker = zeilen().find(r => !gewaehlt.has(r.dataset.stockName) && r.offsetParent && r.getBoundingClientRect().top >= 0);
         const ankerTop = anker ? anker.getBoundingClientRect().top : 0;
         const y = window.scrollY;
         namen.forEach(n => {
@@ -94,7 +94,7 @@
         if (window.kpVorratOrdnen) window.kpVorratOrdnen();
         if (window.kpVorratSpeichern) window.kpVorratSpeichern();
         /* stehen bleiben, nicht wegspringen */
-        if (anker && anker.isConnected) window.scrollBy(0, anker.getBoundingClientRect().top - ankerTop);
+        if (anker && anker.offsetParent) window.scrollBy(0, anker.getBoundingClientRect().top - ankerTop);
         else window.scrollTo(0, y);
         markieren();
         const was = namen.length === 1 ? namen[0] : `${namen.length} Sachen`;
