@@ -57,7 +57,7 @@
             extra: [{ such: 'h2', text: 'Zeit für Nachschub?', tipp: 'Das kaufst du sonst regelmäßig. Noch genug da? Dann „Hab noch“.' }]
         },
         'vorrat.html': {
-            kopf: 'Haken heißt: ist da. Mit 🔍 findest du schnell, wo etwas steht. Mit „+ Ergänzen“ trägst du direkt an einem Ort etwas nach, mit „Wohin?“ räumst du um, mit „↔ Mehrere umräumen / einsortieren“ gleich mehrere auf einmal, auch in eigene Abteilungen. Mit „− Genommen“ neben der Menge ziehst du ab, was du rausgenommen hast. Mit 📷 „Einräumen“ und „Verbraucht“ scannst du Strichcodes, statt zu tippen.',
+            kopf: 'Tipp auf einen Ort, dann klappt er auf. Am ≡ kannst du ihn festhalten und verschieben. Haken heißt: ist da. Mit 🔍 findest du schnell, wo etwas steht. Mit „+ Ergänzen“ trägst du direkt an einem Ort etwas nach, mit „Wohin?“ räumst du um, mit „↔ Mehrere umräumen / einsortieren“ gleich mehrere auf einmal, auch in eigene Abteilungen. Mit „− Genommen“ neben der Menge ziehst du ab, was du rausgenommen hast. Mit 📷 „Einräumen“ und „Verbraucht“ scannst du Strichcodes, statt zu tippen.',
             anker: 'vorrat',
             extra: [
                 { such: '.sc-sheet h3', text: '📷 Einräumen', anker: 'strichcode', tipp: 'Scanne alles nacheinander. Zweimal dasselbe heißt 2×, mit − nimmst du eins weg. Bei „📍 Wohin?“ wählst du gleich den Ort, ganz unten in der Auswahl kannst du einen neuen Ort eintippen. Was auf der Einkaufsliste stand, wird abgehakt. Zum Schluss „Fertig“.' },
@@ -66,7 +66,7 @@
                 { such: '.sc-sheet h3', text: 'Alles gescannt?', anker: 'strichcode', tipp: 'Prüf kurz Abteilung und Ort. Gestimmt? Dann „Einräumen“, und alles ist auf einmal im Vorrat.' },
                 { such: '.sc-sheet h3', text: '📷 Verbraucht', anker: 'strichcode', tipp: 'Scanne, was weg ist, und stell mit − und + ein, wie viel. War es die letzte Packung, fragt die App, ob es auf die Einkaufsliste soll.' },
                 { such: '.sc-sheet h3', text: 'Etwas genommen?', anker: 'vorrat', tipp: 'Tipp auf eine Schnellauswahl oder gib selbst ein, wie viel du rausgenommen hast. Bei kg und l geht auch g und ml. Ist alles weg, fragt die App, ob es auf die Einkaufsliste soll.' },
-                { such: 'h2', text: 'Neuer Lagerort', tipp: 'Zum Beispiel „Keller“ oder „Speisekammer“. Mit ↑ ↓ an jeder Karte änderst du die Reihenfolge.' },
+                { such: 'h2', text: 'Neuer Lagerort', tipp: 'Zum Beispiel „Keller“ oder „Speisekammer“. Schubladen und Fächer legst du im aufgeklappten Ort mit „+ Unterort“ an.' },
                 { such: 'h2', text: 'Weitere Lebensmittel', tipp: 'Fehlt etwas? Hier eintragen, es landet gleich am passenden Ort.' }
             ]
         },
