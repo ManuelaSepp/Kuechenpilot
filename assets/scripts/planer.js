@@ -10,6 +10,7 @@
  *   Wochenplan-Einträge bekommen nach "Gekocht" { gekocht: "<Datum>" } und fallen aus der Einkaufsliste.
  *   kuechenpilotGrundvorratDetails  (kommt von vorrat.html)
  *   kuechenpilotKaeufe        { "<key>": { name, daten: ["2026-11-22", …], spaeter: "<Datum>" } }  (wann was gekauft wurde)
+ *   kuechenpilotLaeden        { laeden: ["Lidl", …], zuordnung: { "<artikel>": "Lidl" } }  (wo was gekauft wird)
  */
 (function () {
     const KEYS = {
@@ -193,6 +194,56 @@
         const a = leseAbt();
         if (abt) a.zuordnung[normalize(artikelName)] = abt; else delete a.zuordnung[normalize(artikelName)];
         writeJson(ABT_KEY, a);
+    }
+
+    /* Läden: Wo wird was gekauft? Wird beim Artikel gemerkt, ohne Eintrag heißt „egal wo“. */
+    const LADEN_KEY = 'kuechenpilotLaeden';
+    function leseLaeden() {
+        const v = readJson(LADEN_KEY, null);
+        return {
+            laeden: v && Array.isArray(v.laeden) ? v.laeden.filter(x => typeof x === 'string' && x.trim()) : [],
+            zuordnung: v && v.zuordnung && typeof v.zuordnung === 'object' ? v.zuordnung : {}
+        };
+    }
+    const ladenSauber = name => String(name || '').replace(/\s+/g, ' ').trim();
+    function getLaeden() { return leseLaeden().laeden; }
+    /* Laden anlegen; gibt den Namen zurück (auch, wenn es ihn schon gibt) */
+    function addLaden(name) {
+        const n = ladenSauber(name);
+        if (!n) return null;
+        const l = leseLaeden();
+        const da = l.laeden.find(x => normalize(x) === normalize(n));
+        if (da) return da;
+        l.laeden.push(n);
+        writeJson(LADEN_KEY, l);
+        return n;
+    }
+    function renameLaden(alt, neu) {
+        const n = ladenSauber(neu);
+        const l = leseLaeden();
+        const i = l.laeden.indexOf(alt);
+        if (i < 0 || !n || l.laeden.some((x, k) => k !== i && normalize(x) === normalize(n))) return false;
+        l.laeden[i] = n;
+        Object.keys(l.zuordnung).forEach(k => { if (l.zuordnung[k] === alt) l.zuordnung[k] = n; });
+        writeJson(LADEN_KEY, l);
+        return true;
+    }
+    /* Löschen: die Sachen bleiben auf der Liste und sind wieder „egal wo“ */
+    function removeLaden(name) {
+        const l = leseLaeden();
+        l.laeden = l.laeden.filter(x => x !== name);
+        Object.keys(l.zuordnung).forEach(k => { if (l.zuordnung[k] === name) delete l.zuordnung[k]; });
+        writeJson(LADEN_KEY, l);
+    }
+    function getLadenFuer(artikelName) {
+        const l = leseLaeden();
+        const laden = l.zuordnung[normalize(artikelName)];
+        return l.laeden.includes(laden) ? laden : null;
+    }
+    function setLadenFuer(artikelName, laden) {
+        const l = leseLaeden();
+        if (laden) l.zuordnung[normalize(artikelName)] = laden; else delete l.zuordnung[normalize(artikelName)];
+        writeJson(LADEN_KEY, l);
     }
 
     /* Abteilungen im Vorrat: Supermarkt-Abteilungen, „Vorratsschrank“ aufgeteilt in diese Gruppen, dann eigene, Sonstiges zuletzt */
@@ -1602,6 +1653,7 @@
         readJson, writeJson, esc, normalize, istRezeptEintrag,
         getPersonen, setPersonen,
         getEigeneAbteilungen, addAbteilung, getAbteilungFuer, setAbteilungFuer, renameAbteilung, removeAbteilung, VORRAT_GRUPPEN, vorratAbteilungen, abteilungSetzen, vorratGruppe,
+        getLaeden, addLaden, renameLaden, removeLaden, getLadenFuer, setLadenFuer,
         getLagerorte, addLagerort, addUnterort, ortTeile, stelleLagerortVor, moveLagerort, hatEigeneOrtReihenfolge, sortLagerorteAlphabetisch, getOrtFuer, setOrtFuer, renameLagerort, removeLagerort, vorschlagOrt,
         isoDate, parseIso, mondayOf, currentWeek, setWeek, shiftWeek, weekDays, weekLabel,
         getPlan, savePlan, planArt, defaultMenge, factorFor, mengeLabel, weekEntries,

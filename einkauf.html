@@ -421,6 +421,25 @@
             border-radius: 18px;
             background: #fffaf0;
         }
+        /* Läden: Knöpfe oben, „🛒 Lidl“ an jeder Sache, Auswahl darunter */
+        .laeden { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+        .laden-knopf { min-height: 44px; max-width: 100%; padding: 6px 14px; border: 2px solid var(--orange); border-radius: 999px; background: #ffffff; color: var(--orange-dark); font: inherit; font-size: 1.08rem; overflow-wrap: anywhere; cursor: pointer; }
+        .laden-knopf:hover, .laden-knopf:focus-visible { background: #fff3dd; outline: none; }
+        .laden-knopf:focus-visible { box-shadow: 0 0 0 3px rgba(245,166,35,.35); }
+        .laden-knopf.an { background: var(--orange); color: #ffffff; }
+        .laden-knopf.neu { border-style: dashed; }
+        .laden-pille { min-height: 30px; max-width: 100%; padding: 2px 10px; border: 1.5px dashed rgba(245,166,35,.6); border-radius: 999px; background: #ffffff; color: var(--orange-dark); font: inherit; font-size: 0.9rem; overflow-wrap: anywhere; cursor: pointer; }
+        .laden-pille.hat { border-style: solid; background: #fff3dd; }
+        .laden-pille:hover, .laden-pille:focus-visible { border-color: var(--orange); outline: none; }
+        .laden-wahl { flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0; padding: 12px; border: 2px solid var(--orange); border-radius: 16px; background: #fffaf0; }
+        .laden-wahl p, .laden-wahl small { flex: 1 1 100%; margin: 0; }
+        .laden-wahl small { color: #7a6a58; font-size: 0.88rem; }
+        .laden-wahl small:empty { display: none; }
+        .laden-wahl input { flex: 1 1 100%; width: 100%; min-width: 0; min-height: 44px; padding: 6px 12px; border: 2px solid rgba(245,166,35,.55); border-radius: 12px; background: #ffffff; font: inherit; font-size: 1.05rem; }
+        .laden-wahl input:focus { border-color: var(--orange); outline: none; }
+        .laden-wahl .small-button { flex: 1 1 auto; min-height: 42px; }
+        .egal-kopf { margin: 26px 0 12px; padding-top: 14px; border-top: 2px dashed rgba(245,166,35,.5); font-size: 1.3rem; font-weight: 600; }
+        .egal-kopf small { display: block; font-size: 0.92rem; font-weight: normal; color: var(--muted); }
         /* „+ Noch etwas dazu?“ oben: klappt das Feld dort auf (es gibt immer nur ein Feld) */
         .dazu-knopf { display: block; width: 100%; min-height: 46px; margin: 0 0 14px; padding: 8px 14px; border: 2px dashed rgba(245,166,35,.6); border-radius: 18px; background: #fffaf0; color: var(--orange-dark); font-family: "Architects Daughter", cursive; font-size: 1.15rem; cursor: pointer; }
         .dazu-knopf:hover, .dazu-knopf:focus-visible { border-color: var(--orange); background: #fff3dd; outline: none; }
@@ -749,7 +768,7 @@
     <script src="assets/scripts/portionen.js?v=5"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=24"></script>
+    <script src="assets/scripts/planer.js?v=25"></script>
     <script>
         const P = window.KPPlaner;
         let week = P.currentWeek();
@@ -969,8 +988,9 @@
             if (menge) { eintrag.menge = menge; eintrag.einheit = einheit || v.einheit || 'Stück'; }
             else if (v.menge) { eintrag.menge = v.menge; eintrag.einheit = v.einheit || 'Stück'; }
             vorschlagMerken(eintrag);
-            if (!dazuWo) dazuWo = 'unten'; /* erster Eintrag bei leerer Liste: Feld bleibt offen */
+            if (!dazuWo) dazuWo = ladenAktiv ? 'oben' : 'unten'; /* erster Eintrag bei leerer Liste: Feld bleibt offen */
             updateState(s => P.notizHinzu(week, s, eintrag));
+            ladenFuerNeues(eintrag.text);
             const neu = document.getElementById('ownInput');
             if (neu) neu.focus();
         }
@@ -1007,6 +1027,141 @@
                 vorschlagMerken(neu);
             });
         }
+
+        /* ---------- Läden: Wo wird was gekauft? ---------- */
+        const LADEN_ANSICHT = 'ladenAnsicht'; /* nur für dieses Gerät, solange die Seite offen ist */
+        let ladenAktiv = '';   /* '' = Alle, sonst der Name des Ladens */
+        try { ladenAktiv = sessionStorage.getItem(LADEN_ANSICHT) || ''; } catch (e) { /* dann eben „Alle“ */ }
+        let ladenOffen = null; /* key der Sache, für die gerade ein Laden gewählt wird */
+        let ladenFeld = '';    /* offenes Eingabefeld: 'oben', 'sache', 'name' (umbenennen) oder 'weg' (löschen) */
+        function ladenZeigen(laden) {
+            ladenAktiv = laden;
+            try { sessionStorage.setItem(LADEN_ANSICHT, laden); } catch (e) { /* egal */ }
+        }
+        /* Rezept-Einträge haben die Menge im Text („500 g Hackfleisch“), gemerkt wird nur der Name */
+        function ladenName(item) { return item.own !== undefined ? mengeAusText(item.name).text : item.name; }
+        function ladenVon(item) { return P.getLadenFuer(ladenName(item)); }
+        /* aufgeteilt in das, was zur gewählten Ansicht gehört, und das, was noch keinen Laden hat */
+        function nachLaden(items) {
+            if (!ladenAktiv) return { hier: items, egal: [] };
+            return { hier: items.filter(i => ladenVon(i) === ladenAktiv), egal: items.filter(i => !ladenVon(i)) };
+        }
+        function ladenEingabe(ok, wert) {
+            return `<input type="text" id="ladenInput" maxlength="30" value="${P.esc(wert || '')}" placeholder="z. B. Lidl, Markt, Drogerie" autocomplete="off" data-keine-sprache aria-label="Name des Ladens">
+                <button type="button" class="small-button" data-laden-zu>Abbrechen</button>
+                <button type="button" class="small-button strong" data-laden-ok>${ok}</button>
+                <small id="ladenMeldung" role="status"></small>`;
+        }
+        function laedenHtml(offene) {
+            const laeden = P.getLaeden();
+            const neu = ladenFeld === 'oben'
+                ? `<div class="laden-wahl"><p>Wie heißt der Laden?</p>${ladenEingabe('Anlegen')}</div>`
+                : `<button type="button" class="laden-knopf neu" data-laden-neu="oben">${laeden.length ? '+ Laden' : '🛒 Nach Läden aufteilen? + Laden'}</button>`;
+            const knopf = (wert, name, zahl) => `<button type="button" class="laden-knopf${wert === ladenAktiv ? ' an' : ''}" data-laden-zeigen="${P.esc(wert)}" aria-pressed="${wert === ladenAktiv}">${P.esc(name)} · ${zahl}</button>`;
+            return `<div class="laeden" role="group" aria-label="Laden wählen">
+                ${laeden.length ? knopf('', 'Alle', offene.length) + laeden.map(l => knopf(l, l, offene.filter(i => ladenVon(i) === l).length)).join('') : ''}
+                ${neu}
+            </div>`;
+        }
+        /* unten auf der Liste, damit es beim Einkaufen nicht stört */
+        function ladenVerwalten() {
+            if (!ladenAktiv) return '';
+            if (ladenFeld === 'name') {
+                return `<div class="laden-wahl"><p>${P.esc(ladenAktiv)} umbenennen</p>${ladenEingabe('Speichern', ladenAktiv)}</div>`;
+            }
+            if (ladenFeld === 'weg') {
+                return `<div class="laden-wahl"><p>${P.esc(ladenAktiv)} wirklich löschen?</p>
+                    <button type="button" class="small-button" data-laden-zu>Behalten</button>
+                    <button type="button" class="small-button strong" data-laden-weg>Ja, löschen</button>
+                    <small>Die Sachen bleiben auf der Liste und stehen dann unter „Egal wo“.</small></div>`;
+            }
+            return `<div class="list-tools">
+                <button type="button" class="link-button" data-laden-neu="name">${P.esc(ladenAktiv)} umbenennen</button>
+                <button type="button" class="link-button" data-laden-neu="weg">${P.esc(ladenAktiv)} löschen</button></div>`;
+        }
+        function ladenPille(item) {
+            if (!P.getLaeden().length) return '';
+            const laden = ladenVon(item);
+            if (ladenAktiv && laden) return ''; /* in der Lidl-Ansicht steht ja schon alles bei Lidl */
+            return `<button type="button" class="laden-pille${laden ? ' hat' : ''}" data-laden-fuer="${P.esc(item.key)}" aria-expanded="${ladenOffen === item.key}" aria-label="Laden für ${P.esc(item.name)}: ${P.esc(laden || 'egal wo')}">🛒 ${P.esc(laden || 'Laden?')}</button>`;
+        }
+        function ladenWahl(item) {
+            if (ladenOffen !== item.key) return '';
+            const laden = ladenVon(item);
+            const knopf = (wert, name) => `<button type="button" class="laden-knopf${wert === (laden || '') ? ' an' : ''}" data-laden-setzen="${P.esc(wert)}" aria-pressed="${wert === (laden || '')}">${P.esc(name)}</button>`;
+            return `<div class="laden-wahl">
+                <p>Wo kaufst du ${P.esc(ladenName(item))}?</p>
+                ${ladenFeld === 'sache' ? ladenEingabe('Anlegen') : `
+                ${P.getLaeden().map(l => knopf(l, l)).join('')}${knopf('', 'Egal wo')}
+                <button type="button" class="laden-knopf neu" data-laden-neu="sache">+ Laden</button>
+                <small>Ich merke mir das für den nächsten Einkauf.</small>`}
+            </div>`;
+        }
+        function ladenSetzen(laden) {
+            const item = compute().buy.find(i => i.key === ladenOffen);
+            if (item) P.setLadenFuer(ladenName(item), laden);
+            ladenOffen = null;
+            ladenFeld = '';
+            render();
+        }
+        function ladenSpeichern() {
+            const feld = document.getElementById('ladenInput');
+            const meldung = document.getElementById('ladenMeldung');
+            const name = feld.value.replace(/\s+/g, ' ').trim();
+            if (!name) { meldung.textContent = 'Bitte gib einen Namen ein.'; feld.focus(); return; }
+            if (ladenFeld === 'sache') { ladenSetzen(P.addLaden(name)); return; }
+            if (ladenFeld === 'name') {
+                if (!P.renameLaden(ladenAktiv, name)) { meldung.textContent = `„${name}“ gibt es schon.`; feld.focus(); return; }
+                ladenZeigen(name);
+            } else {
+                P.addLaden(name);
+            }
+            ladenFeld = '';
+            render();
+        }
+        /* In der Lidl-Ansicht dazugeschrieben → gehört zu Lidl (auch, wenn es mit einer Rezept-Zutat zusammengelegt wurde) */
+        function ladenFuerNeues(text) {
+            if (!ladenAktiv) return;
+            const item = compute().buy.find(i => i.own !== undefined ? P.normalize(i.name) === P.normalize(text) : (i.vonDir || []).some(v => P.normalize(v.name) === P.normalize(text)));
+            P.setLadenFuer(item ? ladenName(item) : text, ladenAktiv);
+            render();
+        }
+        document.addEventListener('click', event => {
+            const auf = sel => event.target.closest && event.target.closest(sel);
+            const zeigen = auf('[data-laden-zeigen]'), fuer = auf('[data-laden-fuer]'), setzen = auf('[data-laden-setzen]'), neu = auf('[data-laden-neu]');
+            if (zeigen) {
+                ladenZeigen(zeigen.dataset.ladenZeigen);
+                ladenOffen = null; ladenFeld = ''; dazuWo = ''; eintragOffen = null; mengeOffen = null;
+                render();
+            } else if (fuer) {
+                ladenOffen = ladenOffen === fuer.dataset.ladenFuer ? null : fuer.dataset.ladenFuer;
+                ladenFeld = '';
+                render();
+            } else if (setzen) {
+                ladenSetzen(setzen.dataset.ladenSetzen);
+            } else if (neu) {
+                ladenFeld = neu.dataset.ladenNeu;
+                if (ladenFeld !== 'sache') ladenOffen = null;
+                render();
+                const feld = document.getElementById('ladenInput');
+                if (feld) { feld.focus(); feld.select(); }
+            } else if (auf('[data-laden-ok]')) {
+                ladenSpeichern();
+            } else if (auf('[data-laden-weg]')) {
+                P.removeLaden(ladenAktiv);
+                ladenZeigen('');
+                ladenFeld = '';
+                render();
+            } else if (auf('[data-laden-zu]')) {
+                ladenFeld = '';
+                render();
+            }
+        });
+        document.addEventListener('keydown', event => {
+            if (event.target.id !== 'ladenInput') return;
+            if (event.key === 'Enter') { event.preventDefault(); ladenSpeichern(); }
+            if (event.key === 'Escape') { ladenFeld = ''; render(); }
+        });
 
         /* Eigenen Eintrag ändern (z. B. verschrieben): Name antippen, Feld mit Menge und Name geht auf */
         let eintragOffen = null;
@@ -1050,6 +1205,9 @@
                     if (!neu.kat || neu.kat === OWN_CATEGORY || neu.kat === autoKategorie(alt)) { neu.kat = autoKategorie(neu.text); delete neu.gruppe; }
                     const eigen = P.getAbteilungFuer(alt);
                     if (eigen && !P.getAbteilungFuer(neu.text)) P.setAbteilungFuer(neu.text, eigen);
+                    const laden = P.getLadenFuer(ladenName({ name: alt, own: i }));
+                    const neuName = ladenName({ name: neu.text, own: i });
+                    if (laden && !P.getLadenFuer(neuName)) P.setLadenFuer(neuName, laden);
                     /* den Schreibfehler nicht weiter als Vorschlag anbieten */
                     const merk = P.readJson(VORSCHLAG_KEY, {}) || {};
                     delete merk[P.normalize(alt)];
@@ -1259,6 +1417,8 @@
             document.getElementById('weekLabel').textContent = P.weekLabel(week);
             const { result, state, buy, have, toStore, erledigt } = compute();
             renderReminders(buy);
+            if (ladenAktiv && !P.getLaeden().includes(ladenAktiv)) ladenZeigen('');
+            const laeden = laedenHtml(buy.filter(i => !state.gekauft.includes(i.key)));
             const done = buy.filter(i => state.gekauft.includes(i.key)).length;
 
             document.getElementById('stats').innerHTML = result.recipesCount ? [
@@ -1271,6 +1431,7 @@
 
             if (!result.recipesCount && !result.items.length && !state.eigene.length && !erledigt.length) {
                 listSheet.innerHTML = `
+                    ${P.getLaeden().length ? laeden : ''}
                     <div class="empty">
                         <img src="assets/figuren/pilot-hinweis-halb.png" alt="">
                         <p>Für diese Woche ist noch nichts geplant.<br>Leg im Wochenkorb fest, was ihr essen wollt – dann schreibe ich die Liste.</p>
@@ -1287,7 +1448,8 @@
             }
 
             buy.forEach(i => { i.gruppe = i.category === VS ? vsGruppe(i.name, i.own !== undefined ? state.eigene[i.own] : null) : ''; });
-            const groups = abschnitte(buy);
+            const { hier, egal } = nachLaden(buy);
+            const groups = abschnitte(hier);
             /* Gibt es die Abteilung nicht mehr auf der Liste, klappt das Feld zu */
             const feldWo = dazuWo === 'oben' || dazuWo === 'unten' || groups.some(g => g.label === dazuWo) ? dazuWo : '';
 
@@ -1300,16 +1462,13 @@
             const mitgenommen = nochOffen.length ? `
                 <p class="hint">🧺 Aus der Woche davor mitgenommen (noch nicht gekauft): ${nochOffen.map(n => P.esc(n)).join(', ')}.</p>` : '';
 
-            listSheet.innerHTML = `
-                ${feldWo === 'oben' ? ownForm('oben') : dazuKnopf('oben')}
-                ${stockHint}${mitgenommen}
-                ${groups.length ? groups.map(g => `
+            const gruppeHtml = (g, mitPlus) => `
                     <div class="group">
                         <div class="group-kopf">
                             <h2>${P.esc(g.label)}</h2>
-                            ${feldWo === g.label ? '' : `<button type="button" class="dazu-plus" data-dazu="${P.esc(g.label)}" aria-label="Noch etwas bei ${P.esc(g.label)} dazuschreiben" title="Noch etwas dazu">+</button>`}
+                            ${!mitPlus || feldWo === g.label ? '' : `<button type="button" class="dazu-plus" data-dazu="${P.esc(g.label)}" aria-label="Noch etwas bei ${P.esc(g.label)} dazuschreiben" title="Noch etwas dazu">+</button>`}
                         </div>
-                        ${feldWo === g.label ? ownForm(g.label) : ''}
+                        ${mitPlus && feldWo === g.label ? ownForm(g.label) : ''}
                         <ul class="items">
                             ${g.items.map((item, idx) => {
                                 const zwischen = '';
@@ -1326,6 +1485,10 @@
                                 const labelArt = item.own !== undefined && !isDone
                                     ? `data-own-edit="${item.own}" role="button" tabindex="0" title="Antippen zum Ändern"`
                                     : `for="${id}"`;
+                                const pille = isDone ? '' : ladenPille(item);
+                                const zusatz = (item.own !== undefined
+                                    ? mengeFeld(item.own, state.eigene[item.own]) + pille + katAuswahl(item.own, item.category, item.gruppe, item.name)
+                                    : pille) + (pille ? ladenWahl(item) : '');
                                 return `${zwischen}
                                     <li class="item${isDone ? ' is-done' : ''}">
                                         <input type="checkbox" id="${id}" data-bought="${P.esc(item.key)}" ${isDone ? 'checked' : ''} aria-label="${P.esc(item.name)} gekauft">
@@ -1334,18 +1497,30 @@
                                             ${note ? `<span class="item-note">${P.esc(note)}</span>` : ''}
                                         </label>
                                         ${action}
-                                        ${item.own !== undefined ? `<span class="own-kat-zeile">${mengeFeld(item.own, state.eigene[item.own])}${katAuswahl(item.own, item.category, item.gruppe, item.name)}</span>` : ''}
+                                        ${zusatz ? `<span class="own-kat-zeile">${zusatz}</span>` : ''}
                                     </li>`;
                             }).join('')}
                         </ul>
-                    </div>`).join('') : '<p class="lead">Alles da! Für diese Woche musst du nichts einkaufen. 🎉</p>'}
-                ${feldWo === 'unten' ? ownForm('unten') : dazuKnopf('unten')}
+                    </div>`;
+
+            listSheet.innerHTML = `
+                ${laeden}
+                ${feldWo === 'oben' ? ownForm('oben') : dazuKnopf('oben')}
+                ${stockHint}${mitgenommen}
+                ${groups.length ? groups.map(g => gruppeHtml(g, true)).join('') : ladenAktiv
+                    ? `<p class="lead">Für ${P.esc(ladenAktiv)} steht gerade nichts auf der Liste.</p>`
+                    : '<p class="lead">Alles da! Für diese Woche musst du nichts einkaufen. 🎉</p>'}
+                ${egal.length ? `
+                    <p class="egal-kopf">Egal wo<small>Hat noch keinen Laden, bekommst du vielleicht auch hier</small></p>
+                    ${abschnitte(egal).map(g => gruppeHtml(g, false)).join('')}` : ''}
+                ${ladenAktiv ? '' : feldWo === 'unten' ? ownForm('unten') : dazuKnopf('unten')}
                 ${stockMoveHtml(toStore)}
                 ${erledigtHtml(erledigt)}
                 <div class="list-tools">
                     <button class="link-button" type="button" id="copyList">Liste kopieren</button>
                     <button class="link-button" type="button" id="resetChecks">Haken zurücksetzen</button>
                 </div>
+                ${ladenVerwalten()}
                 <p class="message" id="message" role="status"></p>`;
 
             if (have.length) {
@@ -1395,7 +1570,7 @@
             return P.getEigeneAbteilungen().includes(label) ? `eigen|${label}` : label;
         }
         function dazuKnopf(wo) {
-            return `<button type="button" class="dazu-knopf ${wo}" data-dazu="${wo}">+ Noch etwas dazu?</button>`;
+            return `<button type="button" class="dazu-knopf ${wo}" data-dazu="${wo}">+ Noch etwas ${ladenAktiv ? `bei ${P.esc(ladenAktiv)}` : 'dazu'}?</button>`;
         }
         function dazuWechseln(wo, fokus) {
             const wert = document.getElementById('ownInput')?.value || '';
@@ -1418,7 +1593,7 @@
             const abt = wo && wo !== 'oben' && wo !== 'unten' ? wo : '';
             return `
                 <form class="add-own${wo && wo !== 'unten' ? ' oben' : ''}" id="ownForm">
-                    <p class="add-own-title">${abt ? `Noch etwas bei ${P.esc(abt)}?` : 'Noch etwas dazu?'}</p>
+                    <p class="add-own-title">${abt || ladenAktiv ? `Noch etwas bei ${P.esc([ladenAktiv, abt].filter(Boolean).join(', '))}?` : 'Noch etwas dazu?'}</p>
                     ${abt ? '' : '<p class="add-own-tipp">Menge einfach mit eintippen, z. B. „5 Milch“, „2 Pck. Butter“ oder „500&nbsp;g Hack“.</p>'}
                     <input type="text" id="ownInput" placeholder="${abt ? 'Menge und Name' : 'z. B. 5 Milch'}" autocomplete="off" aria-label="Eigenen Eintrag hinzufügen">
                     ${abt ? `<input type="hidden" id="ownCategory" value="${P.esc(katWert(abt))}">` : `<select id="ownCategory" aria-label="Abteilung wählen">
@@ -1494,6 +1669,7 @@
                     const weg = Number(removeOwn.dataset.removeOwn);
                     s.eigene.splice(weg, 1);
                     eintragOffen = null;
+                    ladenOffen = null;
                     /* Nur der gelöschte Eintrag verliert seinen Haken; die Nummern der folgenden rücken eins nach vorn. */
                     const nachruecken = k => {
                         const m = /^eigen:(\d+):(.*)$/.exec(k);
@@ -1525,7 +1701,10 @@
                 stockResult = null;
                 render();
             } else if (event.target.id === 'resetChecks') {
-                updateState(s => { s.gekauft = []; });
+                /* in der Ansicht eines Ladens nur das, was gerade zu sehen ist */
+                const { hier, egal } = nachLaden(compute().buy);
+                const sichtbar = new Set([...hier, ...egal].map(i => i.key));
+                updateState(s => { s.gekauft = ladenAktiv ? s.gekauft.filter(k => !sichtbar.has(k)) : []; });
             } else if (event.target.id === 'copyList') {
                 copyList();
             }
@@ -1578,8 +1757,9 @@
             const eintrag = kat === OWN_CATEGORY ? { text, kat: autoKategorie(text) } : (kat === VS ? { text, kat, gruppe: gruppe || '' } : { text, kat });
             if (menge) { eintrag.menge = menge; eintrag.einheit = einheit; }
             vorschlagMerken(eintrag);
-            if (!dazuWo) dazuWo = 'unten'; /* erster Eintrag bei leerer Liste: Feld bleibt offen */
+            if (!dazuWo) dazuWo = ladenAktiv ? 'oben' : 'unten'; /* erster Eintrag bei leerer Liste: Feld bleibt offen */
             updateState(s => P.notizHinzu(week, s, eintrag));
+            ladenFuerNeues(eintrag.text);
             const input = document.getElementById('ownInput');
             if (input) input.focus();
         });
@@ -1588,14 +1768,18 @@
             const { state, buy } = compute();
             const open = buy.filter(i => !state.gekauft.includes(i.key));
             open.forEach(i => { i.gruppe = i.category === VS ? vsGruppe(i.name, i.own !== undefined ? state.eigene[i.own] : null) : ''; });
-            const lines = [`Einkaufsliste – ${P.weekLabel(week)}`];
-            abschnitte(open).forEach(({ label, items }) => {
+            const lines = [`Einkaufsliste${ladenAktiv ? ` ${ladenAktiv}` : ''} – ${P.weekLabel(week)}`];
+            const { hier, egal } = nachLaden(open);
+            const schreiben = teil => abschnitte(teil).forEach(({ label, items }) => {
                 lines.push('', `${label}:`);
                 items.forEach(i => {
                     const amount = P.formatAmounts(i);
-                    lines.push(`- ${i.name}${amount ? ` (${amount})` : ''}`);
+                    const laden = ladenAktiv ? '' : ladenVon(i);
+                    lines.push(`- ${i.name}${amount ? ` (${amount})` : ''}${laden ? ` – ${laden}` : ''}`);
                 });
             });
+            schreiben(hier);
+            if (egal.length) { lines.push('', 'Egal wo'); schreiben(egal); }
             const text = lines.join('\n');
             const msg = document.getElementById('message');
             try {
@@ -1610,8 +1794,8 @@
             }
         }
 
-        document.getElementById('prevWeek').addEventListener('click', () => { week = P.shiftWeek(week, -1); stockResult = null; eintragOffen = null; render(); });
-        document.getElementById('nextWeek').addEventListener('click', () => { week = P.shiftWeek(week, 1); stockResult = null; eintragOffen = null; render(); });
+        document.getElementById('prevWeek').addEventListener('click', () => { week = P.shiftWeek(week, -1); stockResult = null; eintragOffen = null; ladenOffen = null; ladenFeld = ''; render(); });
+        document.getElementById('nextWeek').addEventListener('click', () => { week = P.shiftWeek(week, 1); stockResult = null; eintragOffen = null; ladenOffen = null; ladenFeld = ''; render(); });
 
         render();
     </script>
@@ -1642,7 +1826,7 @@
             });
         }
     </script>
-    <script src="assets/scripts/tipps.js?v=14"></script>
+    <script src="assets/scripts/tipps.js?v=15"></script>
     <script src="assets/scripts/sprache.js?v=2"></script>
     <script src="assets/scripts/menue.js?v=7"></script>
 </body>
