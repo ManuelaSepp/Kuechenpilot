@@ -35,6 +35,8 @@
     const M_SCROLL = META + 'scroll';
     const M_ZULETZT = META + 'zuletzt';
     const M_CODE = META + 'code';
+    const M_BASIS = META + 'einkaufBasis'; // Einkaufsliste, wie sie vor den ungesendeten Änderungen war
+    const EINKAUF = 'kuechenpilotEinkauf';
 
     const ls = window.localStorage;
     const origSet = Storage.prototype.setItem;
@@ -83,20 +85,95 @@
     const offen = offeneLesen();
     let senden = null; // wird gesetzt, sobald Firebase bereit ist
 
-    function geaendert(k) {
+    function geaendert(k, vorher) {
         if (!k || !String(k).startsWith(PREFIX)) return;
+        if (String(k) === EINKAUF && !offen.has(EINKAUF)) schreibenRoh(M_BASIS, vorher || '{}');
         offen.add(String(k));
         offeneSpeichern(offen);
         if (senden) senden();
     }
     Storage.prototype.setItem = function (k, v) {
+        const vorher = this === ls && String(k) === EINKAUF ? lesen(k) : null;
         origSet.call(this, k, v);
-        if (this === ls) geaendert(k);
+        if (this === ls) geaendert(k, vorher);
     };
     Storage.prototype.removeItem = function (k) {
+        const vorher = this === ls && String(k) === EINKAUF ? lesen(k) : null;
         origRemove.call(this, k);
-        if (this === ls) geaendert(k);
+        if (this === ls) geaendert(k, vorher);
     };
+
+    /* ---------- Einkaufsliste zusammenführen ---------- */
+    /* Eine hakt im Laden ohne Internet ab, der andere schreibt daheim etwas dazu: Beides soll bleiben.
+       basis = gemeinsamer Stand davor, meins = dieses Gerät, deren = Wolke. */
+
+    const alsObjekt = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+    const alsListe = x => (Array.isArray(x) ? x : []);
+    const selbe = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+    /* Wer etwas geändert hat, gewinnt; haben es beide, gewinnt dieses Gerät. */
+    function objekteZusammen(basis, meins, deren, beide) {
+        const erg = {};
+        new Set([...Object.keys(deren), ...Object.keys(meins)]).forEach(k => {
+            let v;
+            if (selbe(meins[k], basis[k])) v = deren[k];
+            else if (selbe(deren[k], basis[k])) v = meins[k];
+            else if (beide && meins[k] !== undefined && deren[k] !== undefined) v = beide(alsObjekt(basis[k]), alsObjekt(meins[k]), alsObjekt(deren[k]));
+            else v = meins[k] !== undefined ? meins[k] : deren[k];
+            if (v !== undefined) erg[k] = v;
+        });
+        return erg;
+    }
+
+    const HAKEN = ['gekauft', 'habeIch', 'dochKaufen', 'eingeraeumt'];
+    /* Haken eigener Einträge heißen "eigen:<Platz>:<Name>". Weil sich die Plätze beim Zusammenführen
+       verschieben, bekommen Einträge hier so lange eine Kennung aus ihrem Namen. */
+    function wocheZerlegen(w) {
+        const anzahl = {}, eintraege = {};
+        const kennungen = alsListe(w.eigene).map(e => {
+            const name = String(typeof e === 'string' ? e : (e && e.text) || '').trim().toLowerCase();
+            anzahl[name] = (anzahl[name] || 0) + 1;
+            const id = name + '#' + anzahl[name];
+            eintraege[id] = e;
+            return id;
+        });
+        const haken = {};
+        HAKEN.forEach(h => {
+            haken[h] = {};
+            alsListe(w[h]).forEach(k => {
+                const m = /^eigen:(\d+):(.*)$/.exec(k);
+                if (!m) haken[h][k] = true;
+                else if (kennungen[m[1]]) haken[h]['eigen|' + kennungen[m[1]] + '|' + m[2]] = true;
+            });
+        });
+        return { eintraege, haken };
+    }
+    function wochenZusammen(basis, meins, deren) {
+        const b = wocheZerlegen(basis), m = wocheZerlegen(meins), d = wocheZerlegen(deren);
+        const erg = objekteZusammen(basis, meins, deren);
+        const eintraege = objekteZusammen(b.eintraege, m.eintraege, d.eintraege);
+        const reihenfolge = Object.keys(eintraege);
+        erg.eigene = reihenfolge.map(id => eintraege[id]);
+        HAKEN.forEach(h => {
+            erg[h] = [];
+            Object.keys(objekteZusammen(b.haken[h], m.haken[h], d.haken[h])).forEach(k => {
+                const t = /^eigen\|(.*#\d+)\|(.*)$/.exec(k);
+                if (!t) { erg[h].push(k); return; }
+                const platz = reihenfolge.indexOf(t[1]);
+                if (platz >= 0) erg[h].push(`eigen:${platz}:${t[2]}`);
+            });
+        });
+        erg.angepasst = objekteZusammen(alsObjekt(basis.angepasst), alsObjekt(meins.angepasst), alsObjekt(deren.angepasst));
+        return erg;
+    }
+    function einkaufZusammen(basis, meins, deren) {
+        if (meins === null || deren === undefined || deren === basis || deren === meins) return meins;
+        try {
+            const lies = t => alsObjekt(JSON.parse(t || '{}'));
+            return JSON.stringify(objekteZusammen(lies(basis), lies(meins), lies(deren), wochenZusammen));
+        } catch (e) { return meins; }
+    }
+    KP.einkaufZusammen = einkaufZusammen;
 
     /* Scroll-Position nach automatischem Neuladen wiederherstellen. */
     try {
@@ -307,6 +384,11 @@
     }
 
     KP.oeffnen = function () {
+        if (!fb && zustand === 'fehler') {
+            fenster(`<h2>☁️ Gerade offline</h2><p>Deine Änderungen bleiben auf diesem Gerät gespeichert. Sobald wieder Internet da ist, geht der Abgleich von allein weiter.</p><button type="button" class="kp-opt kp-mitte" data-zu>OK</button>`);
+            schicht.querySelector('[data-zu]').onclick = fensterZu;
+            return;
+        }
         if (!fb) {
             fenster(`<h2>☁️ Einen Moment …</h2><p>Die Verbindung wird gerade aufgebaut.</p><button type="button" class="kp-opt kp-mitte" data-zu>OK</button>`);
             schicht.querySelector('[data-zu]').onclick = fensterZu;
@@ -517,6 +599,7 @@
         } catch (e) {
             console.warn('Küchenpilot-Abgleich:', e);
             zustandZeigen('fehler');
+            spaeterNochmal(() => { if (nutzer === u && !haushaltRef) nutzerGeaendert(u); });
         }
     }
 
@@ -648,31 +731,51 @@
 
     /* ---------- 6. Laufender Abgleich ---------- */
 
-    let sendeTimer = null;
+    let sendeTimer = null, sendetGerade = false;
     function sendenPlanen() {
         clearTimeout(sendeTimer);
         zustandZeigen('wartet');
         sendeTimer = setTimeout(jetztSenden, 700);
     }
+    /* In einer Transaktion: Sie klappt nur mit Internet und sieht den neuesten Stand der Wolke.
+       So überschreibt eine offline geänderte Liste nicht, was andere inzwischen eingetragen haben. */
     async function jetztSenden() {
-        if (!haushaltRef || !offen.size) return;
+        if (!haushaltRef || !offen.size || sendetGerade) return;
         const ref = haushaltRef;
         const gesendet = {};
-        const upd = { geaendert: fb.firestore.FieldValue.serverTimestamp() };
-        [...offen].forEach(k => {
-            const v = lesen(k);
-            gesendet[k] = v;
-            upd['daten.' + k] = v === null ? fb.firestore.FieldValue.delete() : v;
-        });
+        [...offen].forEach(k => { gesendet[k] = lesen(k); });
+        const basis = lesen(M_BASIS);
+        let einkauf;
+        sendetGerade = true;
         try {
-            await ref.update(upd);
+            const versuch = db.runTransaction(async t => {
+                const upd = { geaendert: fb.firestore.FieldValue.serverTimestamp() };
+                Object.keys(gesendet).forEach(k => { upd['daten.' + k] = gesendet[k] === null ? fb.firestore.FieldValue.delete() : gesendet[k]; });
+                if (EINKAUF in gesendet) {
+                    const snap = await t.get(ref);
+                    einkauf = einkaufZusammen(basis, gesendet[EINKAUF], ((snap.data() || {}).daten || {})[EINKAUF]);
+                    if (einkauf !== null) upd['daten.' + EINKAUF] = einkauf;
+                }
+                t.update(ref, upd);
+            });
+            await Promise.race([versuch, new Promise((ok, fehl) => setTimeout(() => fehl(new Error('Zeit abgelaufen')), 30000))]);
+            sendetGerade = false;
+            if (haushaltRef !== ref) return;
             Object.keys(gesendet).forEach(k => { if (lesen(k) === gesendet[k]) offen.delete(k); });
             /* Falls währenddessen wieder etwas geändert wurde, steht es noch in "offen". */
             offeneSpeichern(offen);
             schreibenRoh(M_ZULETZT, String(Date.now()));
+            if (EINKAUF in gesendet) {
+                if (offen.has(EINKAUF)) schreibenRoh(M_BASIS, gesendet[EINKAUF] || '{}');
+                else {
+                    loeschenRoh(M_BASIS);
+                    if (einkauf !== gesendet[EINKAUF]) { schreibenRoh(EINKAUF, einkauf); neuLaden(); }
+                }
+            }
             zustandZeigen(offen.size ? 'wartet' : 'ok');
             if (offen.size) sendenPlanen();
         } catch (e) {
+            sendetGerade = false;
             console.warn('Küchenpilot-Abgleich: senden', e);
             zustandZeigen('fehler');
             setTimeout(() => { if (haushaltRef === ref) sendenPlanen(); }, 15000);
@@ -809,9 +912,37 @@
     /* Nach Weiterleitung (Anmeldung per Redirect) den gemerkten Code wieder aufnehmen. */
     if (lesen(M_CODE)) codeNachAnmeldung = lesen(M_CODE);
 
+    function verbindungAufbauen() {
+        firebaseLaden().catch(e => {
+            console.warn('Küchenpilot-Abgleich: Firebase nicht erreichbar', e);
+            fb = null;
+            zustandZeigen('fehler');
+            spaeterNochmal(verbindungAufbauen);
+        });
+    }
+
+    /* Ohne Internet gestartet: weitermachen, sobald es wieder da ist (oder nach einer Weile, falls das Netz nur schwach war). */
+    let nochmalTimer = null, nochmal = null;
+    function spaeterNochmal(fn) {
+        nochmal = fn;
+        clearTimeout(nochmalTimer);
+        nochmalTimer = setTimeout(jetztNochmal, 30000);
+    }
+    function jetztNochmal() {
+        clearTimeout(nochmalTimer);
+        const fn = nochmal;
+        nochmal = null;
+        if (fn) fn();
+    }
+    window.addEventListener('online', () => {
+        if (nochmal) jetztNochmal();
+        else if (haushaltRef) { if (offen.size) sendenPlanen(); else zustandZeigen('ok'); }
+    });
+    window.addEventListener('offline', () => { if (haushaltRef) zustandZeigen('fehler'); });
+
     function start() {
         oberflaecheBauen();
-        firebaseLaden().catch(e => { console.warn('Küchenpilot-Abgleich: Firebase nicht erreichbar', e); zustandZeigen('fehler'); });
+        verbindungAufbauen();
     }
     /* Nach menue.js starten, damit der ↻-Knopf schon da ist. */
     if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
