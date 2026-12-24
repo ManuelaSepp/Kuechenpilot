@@ -52,7 +52,7 @@
             anker: 'eigene-rezepte'
         },
         'einkauf.html': {
-            kopf: 'Hier steht, was dir für den Wochenkorb noch fehlt. Kaufst du in mehreren Läden ein? Leg sie oben mit „+ Laden“ an und tipp bei einer Sache auf „🛒 Laden?“. Nach dem Einkaufen tipp auf „In den Vorrat legen“.',
+            kopf: 'Hier steht, was dir für den Wochenkorb noch fehlt. Tipp auf einen unterstrichenen Namen, um Menge, Name oder Abteilung zu ändern, und aufs Kästchen zum Abhaken. Kaufst du in mehreren Läden ein? Leg sie oben mit „+ Laden“ an und tipp bei einer Sache auf „🛒 Laden?“. Nach dem Einkaufen tipp auf „In den Vorrat legen“.',
             anker: 'einkauf',
             extra: [{ such: 'h2', text: 'Zeit für Nachschub?', tipp: 'Das kaufst du sonst regelmäßig. Noch genug da? Dann „Hab noch“.' }]
         },

@@ -681,6 +681,7 @@
         let items = [];
         try { items = P.buildShoppingList(woche).items || []; } catch (e) { items = []; }
         const state = P.getShopState(woche);
+        items = P.mitAenderungen(items, state);
         const offen = items
             .filter(i => !(i.stock && !i.remaining && !state.dochKaufen.includes(i.key)) && !state.habeIch.includes(i.key))
             .map(i => ({ key: i.key, name: i.name }));

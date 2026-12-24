@@ -1532,6 +1532,8 @@
         return gekauft.concat(eingeraeumt).some(k => {
             if (k === `eigen:${i}:${n}`) return true;
             if (k.startsWith('eigen:') || (eintrag && eintrag.neu)) return false;
+            const anders = s.angepasst && s.angepasst[k] && s.angepasst[k].name;
+            if (anders) k = normalize(anders);
             return k === n || (n.length > 3 && k.endsWith(n)) || (k.length > 3 && n.endsWith(k));
         });
     }
@@ -1583,9 +1585,38 @@
             dochKaufen: Array.isArray(s.dochKaufen) ? s.dochKaufen : [],
             eigene: Array.isArray(s.eigene) ? s.eigene : [],
             eingeraeumt: Array.isArray(s.eingeraeumt) ? s.eingeraeumt : [],
+            angepasst: s.angepasst && typeof s.angepasst === 'object' && !Array.isArray(s.angepasst) ? s.angepasst : {},
             uebernommenAus: typeof s.uebernommenAus === 'string' ? s.uebernommenAus : '',
             uebernommenNamen: Array.isArray(s.uebernommenNamen) ? s.uebernommenNamen : []
         };
+    }
+
+    /*
+     * Zutaten aus dem Wochenkorb, die auf der Einkaufsliste von Hand geändert wurden (gilt für diese Woche).
+     * state.angepasst: { key: { name, menge, einheit, ohneMenge, kat } } – es steht nur drin, was wirklich geändert ist.
+     * Der key bleibt der alte, damit Haken erhalten bleiben. item.original ist die Zutat, wie sie im Wochenkorb steht.
+     */
+    function mitAenderungen(items, state) {
+        const angepasst = (state && state.angepasst) || {};
+        return items.map(item => {
+            const a = angepasst[item.key];
+            if (!a) return item;
+            const neu = Object.assign({}, item, { original: item });
+            if (a.kat) neu.category = a.kat;
+            if (a.name && a.name !== item.name) {
+                const c = classify(a.name);
+                neu.name = a.name;
+                neu.group = c ? c.group : undefined;
+                /* etwas anderes als im Rezept: dessen Vorrat zählt dafür nicht, gekauft wird die ganze Menge */
+                if (normalize(a.name) !== normalize(item.name)) { neu.stock = null; neu.remaining = null; }
+            }
+            const gedeckt = neu.stock && !neu.remaining;
+            if (!gedeckt || (state.dochKaufen || []).includes(item.key)) {
+                if (a.menge) { neu.amounts = [{ amount: Number(a.menge), unit: a.einheit || 'Stück' }]; neu.remaining = null; neu.stock = null; }
+                else if (a.ohneMenge) { neu.amounts = []; neu.remaining = null; neu.stock = null; }
+            }
+            return neu;
+        });
     }
 
     /* Gleiche Sache auf der Einkaufsliste? („Rinderhackfleisch“ ↔ „Hackfleisch“: gleiche Sache, genauer benannt) */
@@ -1597,8 +1628,8 @@
         return !!(ca && cb && ca.name === cb.name);
     }
 
-    function wochenZutaten(monday) {
-        try { return buildShoppingList(monday).items || []; } catch (e) { return []; }
+    function wochenZutaten(monday, state) {
+        try { return mitAenderungen(buildShoppingList(monday).items || [], state); } catch (e) { return []; }
     }
 
     /*
@@ -1607,14 +1638,14 @@
      */
     function notizHinzu(monday, state, eintrag) {
         const e = typeof eintrag === 'string' ? { text: eintrag } : Object.assign({}, eintrag);
-        if (wochenZutaten(monday).some(i => state.gekauft.includes(i.key) && gleicherArtikel(i.name, e.text))) e.neu = true;
+        if (wochenZutaten(monday, state).some(i => state.gekauft.includes(i.key) && gleicherArtikel(i.name, e.text))) e.neu = true;
         state.eigene.push(e);
     }
 
     /* Steht es noch offen (nicht gekauft) auf der Einkaufsliste – als eigener Eintrag oder für ein Rezept? */
     function stehtAufListe(monday, name) {
         const state = getShopState(monday);
-        const items = wochenZutaten(monday);
+        const items = wochenZutaten(monday, state);
         const c = classify(name);
         const gleich = x => {
             const cx = classify(x);
@@ -1661,7 +1692,7 @@
         parseNumber, classify, splitList, getStock, findStock,
         getStockDetails, saveStockDetails, addToStock, removeFromStock, packungsGroesse, setPackungsGroesse, standardPackung, loeffelMenge, istBehaelter, markCooked, snapshot, restore, stockCoverage,
         recordPurchase, rhythmOf, dueReminders, snoozeReminder,
-        buildShoppingList, formatAmount, formatAmounts,
+        buildShoppingList, mitAenderungen, formatAmount, formatAmounts,
         getShopState, saveShopState, gleicherArtikel, notizHinzu, stehtAufListe
     };
 })();
