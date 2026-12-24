@@ -336,13 +336,19 @@
             font-family: inherit; font-size: 0.9rem; cursor: pointer;
         }
         .own-menge:hover, .own-menge:focus-visible { border-color: var(--orange); outline: none; }
-        /* Eigenen Eintrag durch Antippen des Namens ändern */
-        .item label[data-own-edit] .item-name { text-decoration: underline dotted rgba(245,166,35,.9); text-underline-offset: 5px; }
-        .item label[data-own-edit]:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; border-radius: 8px; }
+        /* Eigenen Eintrag oder Wochenkorb-Zutat durch Antippen des Namens ändern */
+        :is(.item label[data-own-edit], .item label[data-rez-edit]) .item-name { text-decoration: underline dotted rgba(245,166,35,.9); text-underline-offset: 5px; }
+        :is(.item label[data-own-edit], .item label[data-rez-edit]):focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; border-radius: 8px; }
         .own-edit { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px; border: 2px solid var(--orange); border-radius: 16px; background: #fffaf0; }
         .own-edit-input { flex: 1 1 100%; min-width: 0; width: 100%; min-height: 44px; padding: 6px 12px; border: 2px solid rgba(245,166,35,.55); border-radius: 12px; background: #fff; font: inherit; font-size: 1.05rem; box-sizing: border-box; }
         .own-edit-input:focus { border-color: var(--orange); outline: none; }
         .own-edit .small-button { flex: 1 1 auto; min-height: 42px; height: auto; }
+        .rez-edit label { flex: 1 1 100%; min-width: 0; cursor: default; font-size: 0.92rem; color: var(--muted); }
+        .rez-edit :is(input, select) { display: block; width: 100%; min-width: 0; min-height: 44px; margin-top: 4px; padding: 6px 12px; border: 2px solid rgba(245,166,35,.55); border-radius: 12px; background: #fff; color: var(--text); font: inherit; font-size: 1.05rem; box-sizing: border-box; }
+        .rez-edit :is(input, select):focus { border-color: var(--orange); outline: none; }
+        .rez-edit small { flex: 1 1 100%; color: #7a6a58; font-size: 0.88rem; }
+        .rez-edit small:empty { display: none; }
+        .rez-edit .link-button { flex: 1 1 100%; min-height: 40px; }
         .own-menge-form { display: inline-flex; gap: 6px; align-items: center; }
         .own-menge-input { width: 120px; height: 32px; padding: 2px 10px; border: 2px solid var(--orange); border-radius: 12px; font: inherit; font-size: 1rem; }
         .vorschlag-liste { margin: 4px 0; border: 2px solid var(--orange); border-radius: 14px; background: #ffffff; overflow: hidden; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08); text-align: left; }
@@ -470,6 +476,7 @@
             font: inherit;
             font-size: 1rem;
         }
+        .add-own #ownLaden { grid-column: 1 / -1; }
         .add-own select:focus { border-color: var(--orange); outline: none; }
 
         .add-own input {
@@ -768,7 +775,7 @@
     <script src="assets/scripts/portionen.js?v=5"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=25"></script>
+    <script src="assets/scripts/planer.js?v=26"></script>
     <script>
         const P = window.KPPlaner;
         let week = P.currentWeek();
@@ -810,16 +817,17 @@
         const VS_GRUPPEN = ["Mehl & Backen", "Öl & Essig", "Nudeln, Reis & Co.", "Dosen & Gläser", "Soßen & Würzen", "Frühstück, Kaffee & Tee"];
         const vsGruppe = (name, eintrag) => P.vorratGruppe(name, eintrag);
         /* Abschnitte der Liste: Supermarkt-Abteilungen, „Vorratsschrank“ in seine Gruppen aufgeteilt (ohne Gruppe → Sonstiges) */
+        /* wie im Vorrat: selbst gewählte Abteilung > Gruppe > Supermarkt-Abteilung */
+        function abteilungVon(i, erlaubt) {
+            if (i.category === OWN_CATEGORY) return 'Ohne Abteilung';
+            const eigen = P.getAbteilungFuer(i.name);
+            if (eigen && erlaubt.includes(eigen)) return eigen;
+            if (i.category === VS) return VS_GRUPPEN.includes(i.gruppe) ? i.gruppe : 'Sonstiges';
+            return erlaubt.includes(i.category) ? i.category : 'Sonstiges';
+        }
         function abschnitte(items) {
-            /* wie im Vorrat: selbst gewählte Abteilung > Gruppe > Supermarkt-Abteilung */
             const erlaubt = P.vorratAbteilungen();
-            const labelVon = i => {
-                if (i.category === OWN_CATEGORY) return 'Ohne Abteilung';
-                const eigen = P.getAbteilungFuer(i.name);
-                if (eigen && erlaubt.includes(eigen)) return eigen;
-                if (i.category === VS) return VS_GRUPPEN.includes(i.gruppe) ? i.gruppe : 'Sonstiges';
-                return erlaubt.includes(i.category) ? i.category : 'Sonstiges';
-            };
+            const labelVon = i => abteilungVon(i, erlaubt);
             return [...erlaubt, 'Ohne Abteilung']
                 .map(label => ({ label, cat: label, items: items.filter(i => labelVon(i) === label) }))
                 .filter(g => g.items.length);
@@ -1036,6 +1044,7 @@
         let ladenFeld = '';    /* offenes Eingabefeld: 'oben', 'sache', 'name' (umbenennen) oder 'weg' (löschen) */
         function ladenZeigen(laden) {
             ladenAktiv = laden;
+            ladenNeu = null;
             try { sessionStorage.setItem(LADEN_ANSICHT, laden); } catch (e) { /* egal */ }
         }
         /* Rezept-Einträge haben die Menge im Text („500 g Hackfleisch“), gemerkt wird nur der Name */
@@ -1119,11 +1128,27 @@
             ladenFeld = '';
             render();
         }
+        /* Laden gleich beim Eintragen wählen. Die Wahl bleibt, solange das Feld offen ist (praktisch für mehrere Sachen
+           hintereinander, auch beim Sprechen). null = nichts gewählt, dann gilt die Ansicht, in der man gerade ist. */
+        let ladenNeu = null;
+        function ladenNeuAuswahl() {
+            const laeden = P.getLaeden();
+            if (!laeden.length) return '';
+            const wert = ladenNeu === null ? ladenAktiv : ladenNeu;
+            return `<select id="ownLaden" aria-label="Laden wählen">
+                        <option value="">🛒 Laden: automatisch</option>
+                        ${laeden.map(l => `<option value="${P.esc(l)}"${l === wert ? ' selected' : ''}>🛒 ${P.esc(l)}</option>`).join('')}
+                    </select>`;
+        }
+        document.addEventListener('change', event => {
+            if (event.target.id === 'ownLaden') ladenNeu = event.target.value;
+        });
         /* In der Lidl-Ansicht dazugeschrieben → gehört zu Lidl (auch, wenn es mit einer Rezept-Zutat zusammengelegt wurde) */
         function ladenFuerNeues(text) {
-            if (!ladenAktiv) return;
+            const laden = ladenNeu === null ? ladenAktiv : ladenNeu;
+            if (!laden || !P.getLaeden().includes(laden)) return;
             const item = compute().buy.find(i => i.own !== undefined ? P.normalize(i.name) === P.normalize(text) : (i.vonDir || []).some(v => P.normalize(v.name) === P.normalize(text)));
-            P.setLadenFuer(item ? ladenName(item) : text, ladenAktiv);
+            P.setLadenFuer(item ? ladenName(item) : text, laden);
             render();
         }
         document.addEventListener('click', event => {
@@ -1164,7 +1189,7 @@
         });
 
         /* Eigenen Eintrag ändern (z. B. verschrieben): Name antippen, Feld mit Menge und Name geht auf */
-        let eintragOffen = null;
+        let eintragOffen = null; /* Nummer des eigenen Eintrags oder key der Wochenkorb-Zutat */
         function aendernHtml(i, eintrag) {
             const menge = eigenMenge(eintrag);
             const wert = [menge ? P.formatAmounts({ amounts: [menge] }) : '', eigenText(eintrag)].filter(Boolean).join(' ');
@@ -1220,6 +1245,110 @@
             });
         }
 
+        /* Zutat aus dem Wochenkorb ändern: gleiche Bedienung (Name antippen), hier mit Menge, Name und Abteilung.
+           Gemerkt wird nur, was sich wirklich ändert – sonst rechnet der Wochenkorb weiter mit. */
+        function rezeptAendernHtml(item) {
+            const abt = abteilungVon(item, P.vorratAbteilungen());
+            return `<span class="own-edit rez-edit" data-rez-form="${P.esc(item.key)}">
+                <label>Menge<input type="text" id="rezMenge" value="${P.esc(P.formatAmounts(item))}" placeholder="z. B. 500 g oder 3" autocomplete="off" data-keine-sprache></label>
+                <label>Was<input type="text" id="rezName" value="${P.esc(item.name)}" autocomplete="off" data-keine-sprache></label>
+                <label>Abteilung<select id="rezAbteilung">${P.vorratAbteilungen().map(a => `<option${a === abt ? ' selected' : ''}>${P.esc(a)}</option>`).join('')}</select></label>
+                <small id="rezMeldung" role="status"></small>
+                <button type="button" class="small-button" data-own-edit-zu>Abbrechen</button>
+                <button type="button" class="small-button strong" data-rez-ok>Speichern</button>
+                ${item.original ? '<button type="button" class="link-button" data-rez-zurueck>Wieder wie im Wochenkorb</button>' : ''}
+            </span>`;
+        }
+        function rezeptAendernOeffnen(key) {
+            eintragOffen = key;
+            mengeOffen = null;
+            ladenOffen = null;
+            render();
+            const feld = document.getElementById('rezMenge');
+            if (feld) { feld.focus(); feld.setSelectionRange(feld.value.length, feld.value.length); }
+        }
+        /* „500 g“, „3“, „2 EL“, „1 kleines Stück“ */
+        function mengeLesen(text) {
+            const m = text.match(/^(\d+(?:[.,]\d+)?\s*[½¼¾]?|[½¼¾])\s*(\D*)$/);
+            const zahl = m && zahlVon(m[1].replace(/\s/g, ''));
+            if (!zahl) return null;
+            const wort = m[2].trim();
+            return { menge: zahl, einheit: wort ? einheitVon(wort) || wort : 'Stück' };
+        }
+        function rezeptAendernSpeichern() {
+            const key = eintragOffen;
+            const item = compute().buy.find(i => i.key === key);
+            if (!item) { eintragOffen = null; render(); return; }
+            item.gruppe = item.category === VS ? vsGruppe(item.name, null) : '';
+            const sauber = id => document.getElementById(id).value.replace(/\s+/g, ' ').trim();
+            const mengeText = sauber('rezMenge');
+            const name = sauber('rezName') || item.name;
+            const wahl = document.getElementById('rezAbteilung').value;
+            const mengeNeu = mengeText !== P.formatAmounts(item);
+            const gelesen = mengeNeu && mengeText ? mengeLesen(mengeText) : null;
+            if (mengeNeu && mengeText && !gelesen) {
+                document.getElementById('rezMeldung').textContent = 'Die Menge verstehe ich nicht. Schreib sie bitte so: 500 g, 2 Dosen oder 3.';
+                document.getElementById('rezMenge').focus();
+                return;
+            }
+            eintragOffen = null;
+            updateState(s => {
+                const original = item.original || item;
+                const a = Object.assign({}, s.angepasst[key]);
+                if (mengeNeu) {
+                    delete a.menge; delete a.einheit; delete a.ohneMenge;
+                    if (gelesen) Object.assign(a, gelesen); else a.ohneMenge = true;
+                    if (mengeText === P.formatAmounts(original)) { delete a.menge; delete a.einheit; delete a.ohneMenge; }
+                }
+                if (name !== item.name) {
+                    delete a.kat;
+                    if (name === original.name) delete a.name;
+                    else {
+                        a.name = name;
+                        const kat = autoKategorie(name);
+                        a.kat = kat === OWN_CATEGORY ? item.category : kat;
+                    }
+                    /* gewählte Abteilung und Laden gelten auch für den neuen Namen */
+                    const eigen = P.getAbteilungFuer(item.name);
+                    if (eigen && !P.getAbteilungFuer(name)) P.setAbteilungFuer(name, eigen);
+                    const laden = P.getLadenFuer(item.name);
+                    if (laden && !P.getLadenFuer(name)) P.setLadenFuer(name, laden);
+                }
+                if (wahl !== abteilungVon(item, P.vorratAbteilungen())) a.kat = P.abteilungSetzen(name, wahl);
+                if (Object.keys(a).length) s.angepasst[key] = a; else delete s.angepasst[key];
+            });
+        }
+        /* „geändert · im Wochenkorb: 500 g Hackfleisch“ */
+        function aenderungsNotiz(item) {
+            const o = item.original;
+            if (!o) return '';
+            const mengeAnders = P.formatAmounts(o) !== P.formatAmounts(item);
+            const nameAnders = o.name !== item.name;
+            if (!mengeAnders && !nameAnders) return '';
+            return `geändert, im Wochenkorb: ${[P.formatAmounts(o), nameAnders || !P.formatAmounts(o) ? o.name : ''].filter(Boolean).join(' ')}`;
+        }
+        document.addEventListener('click', event => {
+            const auf = sel => event.target.closest && event.target.closest(sel);
+            const name = auf('[data-rez-edit]');
+            if (name) rezeptAendernOeffnen(name.dataset.rezEdit);
+            else if (auf('[data-rez-ok]')) rezeptAendernSpeichern();
+            else if (auf('[data-rez-zurueck]')) {
+                const key = eintragOffen;
+                eintragOffen = null;
+                updateState(s => { delete s.angepasst[key]; });
+            }
+        });
+        document.addEventListener('keydown', event => {
+            const auf = sel => event.target.closest && event.target.closest(sel);
+            if (auf('[data-rez-form]')) {
+                if (event.key === 'Enter' && event.target.matches('input')) { event.preventDefault(); rezeptAendernSpeichern(); }
+                if (event.key === 'Escape') { eintragOffen = null; render(); }
+                return;
+            }
+            const name = auf('[data-rez-edit]');
+            if (name && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); rezeptAendernOeffnen(name.dataset.rezEdit); }
+        });
+
         const gleicherArtikel = P.gleicherArtikel;
 
         function plural(n, one, many) {
@@ -1227,7 +1356,7 @@
         }
 
         function noteFor(item) {
-            const parts = [];
+            const parts = [aenderungsNotiz(item)].filter(Boolean);
             if (item.remaining) {
                 const s = item.stock;
                 parts.push(`Im Vorrat: ${s.amount} ${s.unit} – reicht nicht ganz`);
@@ -1249,7 +1378,7 @@
             const erledigt = []; /* gekauft und schon eingeräumt */
             const istErledigt = key => state.gekauft.includes(key) && state.eingeraeumt.includes(key);
 
-            result.items.forEach(item => {
+            P.mitAenderungen(result.items, state).forEach(item => {
                 if (istErledigt(item.key)) { erledigt.push(item); return; }
                 const coveredByStock = item.stock && !item.remaining;
                 const markedHave = state.habeIch.includes(item.key);
@@ -1482,9 +1611,10 @@
                                     : isDone ? '<span aria-hidden="true"></span>'
                                     : `<button class="small-button" type="button" data-have="${P.esc(item.key)}" aria-label="${P.esc(item.name)} habe ich schon">hab ich</button>`;
                                 if (item.own !== undefined && !isDone && eintragOffen === item.own) return `<li class="item">${aendernHtml(item.own, state.eigene[item.own])}</li>`;
-                                const labelArt = item.own !== undefined && !isDone
-                                    ? `data-own-edit="${item.own}" role="button" tabindex="0" title="Antippen zum Ändern"`
-                                    : `for="${id}"`;
+                                if (item.own === undefined && !isDone && eintragOffen === item.key) return `<li class="item">${rezeptAendernHtml(item)}</li>`;
+                                const labelArt = isDone
+                                    ? `for="${id}"`
+                                    : `${item.own !== undefined ? `data-own-edit="${item.own}"` : `data-rez-edit="${P.esc(item.key)}"`} role="button" tabindex="0" title="Antippen zum Ändern"`;
                                 const pille = isDone ? '' : ladenPille(item);
                                 const zusatz = (item.own !== undefined
                                     ? mengeFeld(item.own, state.eigene[item.own]) + pille + katAuswahl(item.own, item.category, item.gruppe, item.name)
@@ -1576,6 +1706,7 @@
             const wert = document.getElementById('ownInput')?.value || '';
             const abt = document.querySelector('select#ownCategory')?.value;
             dazuWo = wo;
+            if (!wo) ladenNeu = null;
             render();
             const input = document.getElementById('ownInput');
             if (!input) return;
@@ -1600,6 +1731,7 @@
                         <option value="${OWN_CATEGORY}">Abteilung: automatisch</option>
                         ${katOptionen('', '', '')}
                     </select>`}
+                    ${ladenNeuAuswahl()}
                     <button type="submit">+ Dazu</button>
                     ${wo ? '<button type="button" class="dazu-zu" data-dazu="zu">Fertig</button>' : ''}
                 </form>`;
@@ -1826,7 +1958,7 @@
             });
         }
     </script>
-    <script src="assets/scripts/tipps.js?v=15"></script>
+    <script src="assets/scripts/tipps.js?v=16"></script>
     <script src="assets/scripts/sprache.js?v=2"></script>
     <script src="assets/scripts/menue.js?v=7"></script>
 </body>
