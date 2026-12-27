@@ -612,6 +612,8 @@
     function katName(c) { return c === CAT.trocken ? 'Trockenes & Haltbares' : c; }
     const CATEGORY_ORDER = [CAT.gemuese, CAT.fleisch, CAT.wurst, CAT.kuehl, CAT.brot, CAT.trocken, CAT.gewuerz, CAT.tk, CAT.sonst];
 
+    const EIGENER_NAME = ''; // Abteilung ist klar, der Name bleibt aber wie eingetragen
+
     /*
      * Regeln: Suchmuster (auf normalisiertem Namen) → einheitlicher Name + Abteilung im Laden.
      * Die Reihenfolge ist wichtig: spezielle Begriffe zuerst (Paprikapulver vor Paprika).
@@ -716,7 +718,7 @@
         [/milch/, 'Milch', CAT.kuehl],
         [/butterschmalz/, 'Butterschmalz', CAT.kuehl],
         [/kraeuterbutter/, 'Kräuterbutter', CAT.kuehl],
-        [/butter(?!milch)/, 'Butter', CAT.kuehl],
+        [/butter(?!milch|kaese)/, 'Butter', CAT.kuehl],
         [/kraeuterfrischkaese/, 'Kräuterfrischkäse', CAT.kuehl],
         [/koerniger frischkaese/, 'Körniger Frischkäse', CAT.kuehl],
         [/frischkaese/, 'Frischkäse', CAT.kuehl],
@@ -729,7 +731,14 @@
         [/mozzarella/, 'Mozzarella', CAT.kuehl],
         [/parmesan/, 'Parmesan', CAT.kuehl],
         [/cheddar/, 'Cheddar', CAT.kuehl],
-        [/kaese|gouda|emmentaler/, 'Käse', CAT.kuehl],
+        [/\bbrie/, 'Briekäse', CAT.kuehl],
+        [/camembert/, 'Camembert', CAT.kuehl],
+        [/\bfeta|hirtenkaese|schafskaese/, 'Feta', CAT.kuehl],
+        [/leberkaese|fleischkaese/, 'Leberkäse', CAT.wurst],
+        /* „Käse“ sind nur Sorten zum Reiben oder in Scheiben. Alle anderen (Ziegenkäse, Harzer Käse …)
+           behalten ihren eigenen Namen, damit sie nicht für geriebenen Käse gehalten werden. */
+        [/^((etwas|frisch|fein|grob|geriebene[rsn]?|fettreduzierte[rsn]?|milde[rsn]?|junge[rsn]?|wuerzige[rsn]?) )*kaese\b|(reibe?|streu|gratin|pizza|schnitt|scheiben|butter|berg)kaese\b|gouda|emmentaler|edamer/, 'Käse', CAT.kuehl],
+        [/kaese\b/, EIGENER_NAME, CAT.kuehl],
         [/tortellini/, 'Tortellini', CAT.kuehl],
         [/filoteig|fruehlingsrollen/, 'Teigblätter', CAT.kuehl],
 
@@ -806,15 +815,17 @@
 
     function classify(name) {
         const key = normalize(stripParens(name));
+        let abteilung = CAT.sonst;
         for (const [re, canonical, category, group] of RULES) {
             if (re.test(key)) {
                 if (canonical === null) return null;
+                if (canonical === EIGENER_NAME) { abteilung = category; break; }
                 return { name: canonical, category, group: group || '' };
             }
         }
         const short = cleanName(name).replace(/^(frische[rsn]?|kleine[rsn]?|große[rsn]?|mittelgroße[rsn]?|gehackte[rsn]?|geriebene[rsn]?|zarte[rsn]?)\s+/i, '') || name;
         const pretty = short.charAt(0).toUpperCase() + short.slice(1);
-        return { name: pretty, category: CAT.sonst, group: '' };
+        return { name: pretty, category: abteilung, group: '' };
     }
 
     /*
@@ -918,16 +929,30 @@
         });
     }
 
+    /* Hier führt der lockere Vergleich in die Irre: Briekäse ist kein Reibekäse, Kokosmilch keine Milch,
+       Erdnussbutter keine Butter. */
+    const NUR_GENAU = /kaese|milch|butter/;
+    const GERIEBEN = /gerieben|reibe?kaese|streukaese|gratinkaese|pizzakaese/;
+
+    /* item.text (freiwillig): Zutat wie im Rezept, um bei mehreren passenden Einträgen den besten zu nehmen */
     function findStock(item, stock) {
         if (!stock) return null;
-        for (const s of stock) {
+        const passend = stock.filter(s => {
             const rule = STOCK_COVERS[s.name];
-            if (rule ? rule(item) : s.canonical === item.name) return s;
+            return rule ? rule(item) : s.canonical === item.name;
+        });
+        if (passend.length > 1 && item.text) {
+            const text = normalize(item.text);
+            return passend.find(s => text.includes(normalize(s.name)) && normalize(s.name) !== normalize(item.name))
+                || (GERIEBEN.test(text) && passend.find(s => GERIEBEN.test(normalize(s.name))))
+                || passend[0];
         }
+        if (passend.length) return passend[0];
         /* eigene Einträge: lockerer Vergleich ("Couscous" ↔ "Couscous, fein") */
         const key = normalize(item.name);
         return stock.find(s => {
             const sk = normalize(s.name);
+            if (NUR_GENAU.test(key) && NUR_GENAU.test(sk)) return false;
             return s.custom && sk.length > 3 && (key.includes(sk) || sk.includes(key));
         }) || null;
     }
@@ -1222,7 +1247,7 @@
             if (amount === null || pieces.length !== 1) return;
             const cls = classify(pieces[0]);
             if (!cls) return;
-            const found = findStock({ name: cls.name, group: cls.group, category: cls.category }, getStock(copy));
+            const found = findStock({ name: cls.name, group: cls.group, category: cls.category, text: pieces[0] }, getStock(copy));
             if (!found) return;
             const d = copy[found.index];
             /* „2 Knoblauchzehen“ sind nicht 2 Knollen */
