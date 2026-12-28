@@ -4580,6 +4580,572 @@ window.KP_REZEPTE = {
       "quelle": {
         "art": "Küchenpilot-Chat"
       }
+    },
+    {
+      "id": "bbq-sosse-aus-dem-thermomix",
+      "titel": "BBQ-Soße aus dem Thermomix",
+      "kategorie": "Soßen & Dips",
+      "tags": [
+        "Soßen & Dips",
+        "Thermomix",
+        "Barbecue",
+        "Grillen",
+        "Raclette",
+        "selbstgemacht"
+      ],
+      "portionen": 1,
+      "portionsEinheit": "Glas",
+      "geraete": [
+        "Thermomix"
+      ],
+      "zutaten": [
+        {
+          "text": "1 Zwiebel",
+          "menge": "1",
+          "einheit": "",
+          "name": "Zwiebel"
+        },
+        {
+          "text": "1 Knoblauchzehe",
+          "menge": "1",
+          "einheit": "",
+          "name": "Knoblauchzehe"
+        },
+        {
+          "text": "1 EL Öl",
+          "menge": "1",
+          "einheit": "EL",
+          "name": "Öl"
+        },
+        {
+          "text": "250 g passierte Tomaten",
+          "menge": "250",
+          "einheit": "g",
+          "name": "passierte Tomaten"
+        },
+        {
+          "text": "60 g brauner Zucker",
+          "menge": "60",
+          "einheit": "g",
+          "name": "brauner Zucker"
+        },
+        {
+          "text": "50 g Apfelessig",
+          "menge": "50",
+          "einheit": "g",
+          "name": "Apfelessig"
+        },
+        {
+          "text": "2 EL Honig",
+          "menge": "2",
+          "einheit": "EL",
+          "name": "Honig"
+        },
+        {
+          "text": "1 EL Senf",
+          "menge": "1",
+          "einheit": "EL",
+          "name": "Senf"
+        },
+        {
+          "text": "1 EL Worcestersoße",
+          "menge": "1",
+          "einheit": "EL",
+          "name": "Worcestersoße"
+        },
+        {
+          "text": "1 TL geräuchertes Paprikapulver",
+          "menge": "1",
+          "einheit": "TL",
+          "name": "geräuchertes Paprikapulver"
+        },
+        {
+          "text": "½ TL Salz",
+          "menge": "½",
+          "einheit": "TL",
+          "name": "Salz"
+        },
+        {
+          "text": "Pfeffer",
+          "menge": "",
+          "einheit": "",
+          "name": "Pfeffer"
+        }
+      ],
+      "schritte": [
+        "Zwiebel schälen und halbieren, mit der geschälten Knoblauchzehe in den Mixtopf geben. 5 Sek./Stufe 5 zerkleinern und mit dem Spatel nach unten schieben.",
+        "Öl zugeben und 3 Min./120 °C/Stufe 1 dünsten.",
+        "Alle restlichen Zutaten zugeben und 30 Min./100 °C/Stufe 2 einkochen. Dabei den Messbecher weglassen und den Gareinsatz als Spritzschutz auf den Deckel stellen.",
+        "15 Sek. pürieren, dabei langsam bis Stufe 8 hochdrehen. Vorsicht, die Soße ist heiß: vorher den Messbecher einsetzen.",
+        "Heiß in ein sauberes Glas füllen und abkühlen lassen. Beim Erkalten wird die Soße noch dicker."
+      ],
+      "tipps": [
+        "Tipp: Beim älteren TM31 in Schritt 2 statt 120 °C die Varoma-Stufe einstellen.",
+        "Tipp: Wer es scharf mag, gibt mit den restlichen Zutaten eine Prise Chili dazu.",
+        "Tipp: Ein Glas sind knapp 400 ml. Gut verschlossen im Kühlschrank aufbewahren und innerhalb von etwa 2 Wochen aufbrauchen.",
+        "Tipp: Ein Esslöffel davon passt in die Barbecue-Sorte der Raclette-Soßen."
+      ],
+      "status": "vollständig",
+      "quelle": {
+        "art": "Küchenpilot-Chat"
+      }
+    },
+    {
+      "id": "aioli",
+      "titel": "Aioli",
+      "kategorie": "Soßen & Dips",
+      "tags": [
+        "Soßen & Dips",
+        "Raclette",
+        "Dip",
+        "Knoblauch",
+        "vegetarisch",
+        "schnell"
+      ],
+      "portionen": 1,
+      "portionsEinheit": "Schälchen",
+      "geraete": [],
+      "zutaten": [
+        {
+          "text": "150 g Mayonnaise",
+          "menge": "150",
+          "einheit": "g",
+          "name": "Mayonnaise"
+        },
+        {
+          "text": "3 Knoblauchzehen",
+          "menge": "3",
+          "einheit": "",
+          "name": "Knoblauchzehen"
+        },
+        {
+          "text": "1 TL Zitronensaft",
+          "menge": "1",
+          "einheit": "TL",
+          "name": "Zitronensaft"
+        },
+        {
+          "text": "Salz und Pfeffer",
+          "menge": "",
+          "einheit": "",
+          "name": "Salz und Pfeffer"
+        }
+      ],
+      "schritte": [
+        "Knoblauch schälen und sehr fein pressen.",
+        "Mayonnaise mit Knoblauch und Zitronensaft glatt rühren.",
+        "Mit Salz und Pfeffer abschmecken und mindestens 30 Minuten im Kühlschrank ziehen lassen."
+      ],
+      "tipps": [
+        "Tipp: Wer es milder mag, nimmt nur eine Knoblauchzehe."
+      ],
+      "status": "vollständig",
+      "quelle": {
+        "art": "Küchenpilot-Chat"
+      }
+    },
+    {
+      "id": "tzatziki",
+      "titel": "Tzatziki",
+      "kategorie": "Soßen & Dips",
+      "tags": [
+        "Soßen & Dips",
+        "Raclette",
+        "Dip",
+        "Joghurt",
+        "Gurke",
+        "vegetarisch",
+        "schnell"
+      ],
+      "portionen": 1,
+      "portionsEinheit": "Schälchen",
+      "geraete": [],
+      "zutaten": [
+        {
+          "text": "250 g griechischer Joghurt",
+          "menge": "250",
+          "einheit": "g",
+          "name": "griechischer Joghurt"
+        },
+        {
+          "text": "½ Salatgurke",
+          "menge": "½",
+          "einheit": "",
+          "name": "Salatgurke"
+        },
+        {
+          "text": "1 Knoblauchzehe",
+          "menge": "1",
+          "einheit": "",
+          "name": "Knoblauchzehe"
+        },
+        {
+          "text": "1 EL Olivenöl",
+          "menge": "1",
+          "einheit": "EL",
+          "name": "Olivenöl"
+        },
+        {
+          "text": "1 TL Dill",
+          "menge": "1",
+          "einheit": "TL",
+          "name": "Dill"
+        },
+        {
+          "text": "1 TL Zitronensaft",
+          "menge": "1",
+          "einheit": "TL",
+          "name": "Zitronensaft"
+        },
+        {
+          "text": "Salz und Pfeffer",
+          "menge": "",
+          "einheit": "",
+          "name": "Salz und Pfeffer"
+        }
+      ],
+      "schritte": [
+        "Gurke waschen, grob raspeln, leicht salzen und 10 Minuten stehen lassen.",
+        "Die Gurkenraspel mit den Händen oder in einem sauberen Tuch kräftig ausdrücken.",
+        "Knoblauch pressen und mit Joghurt, Olivenöl, Dill und Zitronensaft verrühren.",
+        "Gurke unterheben, mit Salz und Pfeffer abschmecken und kurz kalt stellen."
+      ],
+      "tipps": [
+        "Tipp: Je trockener die Gurke ausgedrückt ist, desto cremiger bleibt das Tzatziki."
+      ],
+      "status": "vollständig",
+      "quelle": {
+        "art": "Küchenpilot-Chat"
+      }
+    },
+    {
+      "id": "preiselbeer-meerrettich",
+      "titel": "Preiselbeer-Meerrettich",
+      "kategorie": "Soßen & Dips",
+      "tags": [
+        "Soßen & Dips",
+        "Raclette",
+        "Dip",
+        "Preiselbeeren",
+        "fruchtig",
+        "vegetarisch",
+        "schnell"
+      ],
+      "portionen": 1,
+      "portionsEinheit": "Schälchen",
+      "geraete": [],
+      "zutaten": [
+        {
+          "text": "100 g Sahnemeerrettich",
+          "menge": "100",
+          "einheit": "g",
+          "name": "Sahnemeerrettich"
+        },
+        {
+          "text": "3 EL Preiselbeeren aus dem Glas",
+          "menge": "3",
+          "einheit": "EL",
+          "name": "Preiselbeeren aus dem Glas"
+        }
+      ],
+      "schritte": [
+        "Sahnemeerrettich in ein Schälchen geben.",
+        "Preiselbeeren locker unterziehen, sodass rosa Schlieren bleiben."
+      ],
+      "tipps": [
+        "Tipp: Passt besonders gut zu kräftigem Käse, Schinken und Fleisch.",
+        "Tipp: Zu scharf? Dann rühre 1–2 EL Schmand unter."
+      ],
+      "status": "vollständig",
+      "quelle": {
+        "art": "Küchenpilot-Chat"
+      }
+    },
+    {
+      "id": "feigen-senf",
+      "titel": "Feigen-Senf",
+      "kategorie": "Soßen & Dips",
+      "tags": [
+        "Soßen & Dips",
+        "Raclette",
+        "Dip",
+        "Feige",
+        "Senf",
+        "fruchtig",
+        "vegetarisch",
+        "schnell"
+      ],
+      "portionen": 1,
+      "portionsEinheit": "Schälchen",
+      "geraete": [],
+      "zutaten": [
+        {
+          "text": "100 g Feigenmarmelade",
+          "menge": "100",
+          "einheit": "g",
+          "name": "Feigenmarmelade"
+        },
+        {
+          "text": "2 EL grober Senf",
+          "menge": "2",
+          "einheit": "EL",
+          "name": "grober Senf"
+        },
+        {
+          "text": "1 TL Zitronensaft",
+          "menge": "1",
+          "einheit": "TL",
+          "name": "Zitronensaft"
+        }
+      ],
+      "schritte": [
+        "Feigenmarmelade und Senf glatt rühren.",
+        "Mit Zitronensaft abschmecken und kurz ziehen lassen."
+      ],
+      "tipps": [
+        "Tipp: Schmeckt auch zu einer Käseplatte."
+      ],
+      "status": "vollständig",
+      "quelle": {
+        "art": "Küchenpilot-Chat"
+      }
+    },
+    {
+      "id": "tomaten-salsa",
+      "titel": "Tomaten-Salsa",
+      "kategorie": "Soßen & Dips",
+      "tags": [
+        "Soßen & Dips",
+        "Raclette",
+        "Dip",
+        "Tomaten",
+        "frisch",
+        "vegetarisch",
+        "vegan",
+        "schnell"
+      ],
+      "portionen": 1,
+      "portionsEinheit": "Schälchen",
+      "geraete": [],
+      "zutaten": [
+        {
+          "text": "3 Tomaten",
+          "menge": "3",
+          "einheit": "",
+          "name": "Tomaten"
+        },
+        {
+          "text": "½ Zwiebel",
+          "menge": "½",
+          "einheit": "",
+          "name": "Zwiebel"
+        },
+        {
+          "text": "1 EL gehacktes Basilikum",
+          "menge": "1",
+          "einheit": "EL",
+          "name": "gehacktes Basilikum"
+        },
+        {
+          "text": "1 EL Olivenöl",
+          "menge": "1",
+          "einheit": "EL",
+          "name": "Olivenöl"
+        },
+        {
+          "text": "1 TL Zitronensaft",
+          "menge": "1",
+          "einheit": "TL",
+          "name": "Zitronensaft"
+        },
+        {
+          "text": "Salz und Pfeffer",
+          "menge": "",
+          "einheit": "",
+          "name": "Salz und Pfeffer"
+        }
+      ],
+      "schritte": [
+        "Tomaten waschen, vierteln, die Kerne entfernen und das Fruchtfleisch fein würfeln.",
+        "Zwiebel sehr fein würfeln.",
+        "Alles mit Basilikum, Olivenöl und Zitronensaft mischen und mit Salz und Pfeffer abschmecken.",
+        "10 Minuten ziehen lassen und frisch servieren."
+      ],
+      "tipps": [
+        "Tipp: Sammelt sich Flüssigkeit, gieße sie vor dem Servieren einfach ab."
+      ],
+      "status": "vollständig",
+      "quelle": {
+        "art": "Küchenpilot-Chat"
+      }
+    },
+    {
+      "id": "remoulade",
+      "titel": "Remoulade",
+      "kategorie": "Soßen & Dips",
+      "tags": [
+        "Soßen & Dips",
+        "Raclette",
+        "Dip",
+        "Gurke",
+        "Kräuter",
+        "vegetarisch",
+        "schnell"
+      ],
+      "portionen": 1,
+      "portionsEinheit": "Schälchen",
+      "geraete": [],
+      "zutaten": [
+        {
+          "text": "150 g Mayonnaise",
+          "menge": "150",
+          "einheit": "g",
+          "name": "Mayonnaise"
+        },
+        {
+          "text": "3 kleine Gewürzgurken",
+          "menge": "3",
+          "einheit": "",
+          "name": "kleine Gewürzgurken"
+        },
+        {
+          "text": "1 EL Kapern",
+          "menge": "1",
+          "einheit": "EL",
+          "name": "Kapern"
+        },
+        {
+          "text": "2 EL gehackte Kräuter",
+          "menge": "2",
+          "einheit": "EL",
+          "name": "gehackte Kräuter"
+        },
+        {
+          "text": "1 TL Senf",
+          "menge": "1",
+          "einheit": "TL",
+          "name": "Senf"
+        },
+        {
+          "text": "Salz und Pfeffer",
+          "menge": "",
+          "einheit": "",
+          "name": "Salz und Pfeffer"
+        }
+      ],
+      "schritte": [
+        "Gewürzgurken fein würfeln und die Kapern hacken.",
+        "Beides mit Mayonnaise, Kräutern und Senf verrühren.",
+        "Mit Salz und Pfeffer abschmecken und kurz ziehen lassen."
+      ],
+      "tipps": [
+        "Tipp: Zu fest? Ein Schuss Gurkenwasser macht die Remoulade cremiger."
+      ],
+      "status": "vollständig",
+      "quelle": {
+        "art": "Küchenpilot-Chat"
+      }
+    },
+    {
+      "id": "trueffel-mayo",
+      "titel": "Trüffel-Mayo",
+      "kategorie": "Soßen & Dips",
+      "tags": [
+        "Soßen & Dips",
+        "Raclette",
+        "Dip",
+        "Trüffel",
+        "vegetarisch",
+        "schnell"
+      ],
+      "portionen": 1,
+      "portionsEinheit": "Schälchen",
+      "geraete": [],
+      "zutaten": [
+        {
+          "text": "150 g Mayonnaise",
+          "menge": "150",
+          "einheit": "g",
+          "name": "Mayonnaise"
+        },
+        {
+          "text": "½ TL Trüffelöl",
+          "menge": "½",
+          "einheit": "TL",
+          "name": "Trüffelöl"
+        },
+        {
+          "text": "1 TL Zitronensaft",
+          "menge": "1",
+          "einheit": "TL",
+          "name": "Zitronensaft"
+        },
+        {
+          "text": "Salz und Pfeffer",
+          "menge": "",
+          "einheit": "",
+          "name": "Salz und Pfeffer"
+        }
+      ],
+      "schritte": [
+        "Mayonnaise und Zitronensaft glatt rühren.",
+        "Trüffelöl tropfenweise unterrühren und zwischendurch probieren.",
+        "Mit Salz und Pfeffer abschmecken."
+      ],
+      "tipps": [
+        "Tipp: Trüffelöl ist sehr kräftig. Lieber mit wenigen Tropfen anfangen."
+      ],
+      "status": "vollständig",
+      "quelle": {
+        "art": "Küchenpilot-Chat"
+      }
+    },
+    {
+      "id": "sweet-chili-dip",
+      "titel": "Sweet-Chili-Dip",
+      "kategorie": "Soßen & Dips",
+      "tags": [
+        "Soßen & Dips",
+        "Raclette",
+        "Dip",
+        "Frischkäse",
+        "vegetarisch",
+        "schnell"
+      ],
+      "portionen": 1,
+      "portionsEinheit": "Schälchen",
+      "geraete": [],
+      "zutaten": [
+        {
+          "text": "200 g Frischkäse",
+          "menge": "200",
+          "einheit": "g",
+          "name": "Frischkäse"
+        },
+        {
+          "text": "4 EL Sweet-Chili-Soße",
+          "menge": "4",
+          "einheit": "EL",
+          "name": "Sweet-Chili-Soße"
+        },
+        {
+          "text": "1 EL Milch",
+          "menge": "1",
+          "einheit": "EL",
+          "name": "Milch"
+        }
+      ],
+      "schritte": [
+        "Frischkäse mit der Milch cremig rühren.",
+        "Sweet-Chili-Soße unterrühren oder als Klecks obendrauf geben."
+      ],
+      "tipps": [
+        "Tipp: In manchen Sweet-Chili-Soßen steckt Paprika. Ein Blick auf die Zutatenliste der Flasche hilft."
+      ],
+      "status": "vollständig",
+      "quelle": {
+        "art": "Küchenpilot-Chat"
+      }
     }
   ]
 };
