@@ -1043,7 +1043,7 @@
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
     <script src="assets/scripts/ersatz.js?v=4"></script>
     <script src="assets/scripts/airfryer.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=29"></script>
+    <script src="assets/scripts/planer.js?v=30"></script>
     <script>
         const DATA = window.KP_REZEPTE || { rezepte: [] };
         const RECIPES = DATA.rezepte;
@@ -1685,6 +1685,7 @@
         const st = KPPlaner.getShopState(woche);
         let neu = 0;
         (sc.zutaten || []).forEach(z => {
+            if (KPPlaner.classify(z.name || z.text) === null) return; /* Wasser u. Ä. kauft man nicht */
             const menge = [z.menge, z.einheit].filter(Boolean).join(' ');
             const text = (menge ? `${menge} ${z.name || z.text}` : (z.name || z.text)).trim();
             /* als Rezept-Zutat markieren: wandert nicht in die nächste Woche und kommt nicht in die Auswahl beim Tippen */
