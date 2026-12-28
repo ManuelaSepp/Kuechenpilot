@@ -1,7 +1,7 @@
 // Rezeptdaten des Küchenpiloten (Stand siehe "stand"). Als JS statt JSON, damit rezepte.html auch per Doppelklick ohne Webserver funktioniert.
 window.KP_REZEPTE = {
   "version": 1,
-  "stand": "2026-11-22",
+  "stand": "2026-12-28",
   "hinweis": "Rezeptsammlung für den Küchenpiloten – ohne Bilder. Nährwerte sind Angaben aus den Quellen, keine Nachberechnung.",
   "rezepte": [
     {
@@ -4466,6 +4466,119 @@ window.KP_REZEPTE = {
       "quelle": {
         "art": "Emmi kocht einfach",
         "url": "https://emmikochteinfach.de/kohlrabi-auflauf/"
+      }
+    },
+    {
+      "id": "raclette-sossen-eine-grundsosse-fuenf-sorten",
+      "titel": "Raclette-Soßen: eine Grundsoße, fünf Sorten",
+      "kategorie": "Soßen & Dips",
+      "tags": [
+        "Soßen & Dips",
+        "Raclette",
+        "Dip",
+        "Joghurt",
+        "vegetarisch",
+        "schnell"
+      ],
+      "portionen": 5,
+      "portionsEinheit": "Schälchen",
+      "geraete": [],
+      "zutaten": [
+        {
+          "text": "500 g Joghurt",
+          "menge": "500",
+          "einheit": "g",
+          "name": "Joghurt"
+        },
+        {
+          "text": "5 EL Mayonnaise",
+          "menge": "5",
+          "einheit": "EL",
+          "name": "Mayonnaise"
+        },
+        {
+          "text": "Salz und Pfeffer",
+          "menge": "",
+          "einheit": "",
+          "name": "Salz und Pfeffer"
+        },
+        {
+          "text": "etwas Zitronensaft",
+          "menge": "",
+          "einheit": "",
+          "name": "etwas Zitronensaft"
+        },
+        {
+          "text": "1 Knoblauchzehe",
+          "menge": "1",
+          "einheit": "",
+          "name": "Knoblauchzehe"
+        },
+        {
+          "text": "1 EL gehackte Kräuter",
+          "menge": "1",
+          "einheit": "EL",
+          "name": "gehackte Kräuter"
+        },
+        {
+          "text": "1 EL Ketchup",
+          "menge": "1",
+          "einheit": "EL",
+          "name": "Ketchup"
+        },
+        {
+          "text": "1 Prise Paprikapulver",
+          "menge": "1",
+          "einheit": "Prise",
+          "name": "Paprikapulver"
+        },
+        {
+          "text": "1 TL Currypulver",
+          "menge": "1",
+          "einheit": "TL",
+          "name": "Currypulver"
+        },
+        {
+          "text": "½ TL Honig",
+          "menge": "½",
+          "einheit": "TL",
+          "name": "Honig"
+        },
+        {
+          "text": "1 TL Senf",
+          "menge": "1",
+          "einheit": "TL",
+          "name": "Senf"
+        },
+        {
+          "text": "1 TL Dill",
+          "menge": "1",
+          "einheit": "TL",
+          "name": "Dill"
+        },
+        {
+          "text": "1 EL BBQ-Soße",
+          "menge": "1",
+          "einheit": "EL",
+          "name": "BBQ-Soße"
+        }
+      ],
+      "schritte": [
+        "Grundsoße: Joghurt und Mayonnaise mit Salz, Pfeffer und einem Spritzer Zitronensaft gut verrühren und gleichmäßig auf die Schälchen verteilen. In jedes Schälchen kommt eine andere Sorte.",
+        "Kräuter-Knoblauch: Knoblauch pressen und mit den gehackten Kräutern (1 EL) unterrühren.",
+        "Cocktail: 1 EL Ketchup und das Paprikapulver unterrühren.",
+        "Curry: 1 TL Currypulver und ½ TL Honig unterrühren.",
+        "Senf-Dill: 1 TL Senf und 1 TL Dill unterrühren.",
+        "Barbecue: 1 EL BBQ-Soße unterrühren.",
+        "Alle Soßen kurz ziehen lassen und zum Raclette servieren."
+      ],
+      "tipps": [
+        "Tipp: In die Cocktailsoße passt ein Schuss Weinbrand, wer mag. Die Senf-Dill-Soße wird mit etwas Honig milder.",
+        "Tipp: Keine BBQ-Soße im Haus? Dann nimm 1 EL Ketchup, ½ TL Honig, ½ TL Senf und eine Prise geräuchertes Paprikapulver."
+      ],
+      "status": "vollständig",
+      "quelle": {
+        "art": "Küchenpilot-Chat"
       }
     }
   ]

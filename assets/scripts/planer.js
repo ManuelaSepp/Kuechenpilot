@@ -673,6 +673,7 @@
         [/^(etwas )?chili$/, 'Chili', CAT.gewuerz, 'gewuerz'],
         [/petersilie/, 'Petersilie', CAT.gewuerz, 'kraeuter'],
         [/schnittlauch/, 'Schnittlauch', CAT.gewuerz, 'kraeuter'],
+        [/^(?!.*(gurke|sosse|sauce|lachs|\bmit\b)).*\bdill\b/, 'Dill', CAT.gewuerz, 'kraeuter'],
         [/salbei/, 'Salbei', CAT.gewuerz, 'kraeuter'],
         [/gehackte kraeuter|^kraeuter/, 'Kräuter', CAT.gewuerz, 'kraeuter'],
 
@@ -770,6 +771,8 @@
         [/soja/, 'Sojasauce', CAT.trocken],
         [/senf/, 'Senf', CAT.trocken],
         [/ketchup/, 'Ketchup', CAT.trocken],
+        [/\bmayo(nnaise)?\b/, 'Mayonnaise', CAT.trocken],
+        [/\b(bbq|barbecue)\b.*(sosse|sauce)/, 'BBQ-Soße', CAT.trocken],
         [/honig/, 'Honig', CAT.trocken],
         [/erdnussbutter/, 'Erdnussbutter', CAT.trocken],
         [/erdnuesse/, 'Erdnüsse', CAT.trocken],
