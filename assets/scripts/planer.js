@@ -620,7 +620,7 @@
      * Die Reihenfolge ist wichtig: spezielle Begriffe zuerst (Paprikapulver vor Paprika).
      */
     const RULES = [
-        [/^(lauwarmes |kaltes |etwas )?wasser\b|gurkenwasser|dosieren|geschmack|belieben/, null],
+        [/^(lauwarmes |warmes |kaltes |etwas )?wasser\b|gurkenwasser|dosieren|geschmack|belieben/, null],
         /* Genauere Grundvorrat-Namen (vor den allgemeinen Regeln, damit z. B. Apfelessig kein Apfel wird). */
         [/milchreis/, 'Milchreis', CAT.trocken],
         [/paniermehl|panko/, 'Paniermehl', CAT.trocken],
@@ -636,6 +636,7 @@
         [/gehackte tomaten|stueckige tomaten/, 'Dosentomaten', CAT.trocken],
         [/penne|fusilli|rigatoni|farfalle|makkaroni|maccheroni/, 'Nudeln', CAT.trocken],
         [/karotte/, 'Möhren', CAT.gemuese],
+        [/schalotte/, 'Schalotten', CAT.gemuese],
         [/bierschinken/, 'Bierschinken', CAT.wurst],
         [/tk-lachs|lachs/, 'Lachs', CAT.fleisch],
         [/seelachs/, 'Seelachsfilet', CAT.fleisch],
@@ -667,6 +668,7 @@
         [/garam masala/, 'Garam Masala', CAT.gewuerz, 'gewuerz'],
         [/oregano/, 'Oregano', CAT.gewuerz, 'gewuerz'],
         [/thymian/, 'Thymian', CAT.gewuerz, 'gewuerz'],
+        [/lorbeer/, 'Lorbeerblätter', CAT.gewuerz, 'gewuerz'],
         [/rosmarin/, 'Rosmarin', CAT.gewuerz, 'gewuerz'],
         [/italienische kraeuter/, 'Italienische Kräuter', CAT.gewuerz, 'gewuerz'],
         [/graf koks|rauchige drecksau/, 'Grillgewürz', CAT.gewuerz, 'gewuerz'],

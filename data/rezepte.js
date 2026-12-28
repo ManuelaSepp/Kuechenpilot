@@ -5146,6 +5146,147 @@ window.KP_REZEPTE = {
       "quelle": {
         "art": "Küchenpilot-Chat"
       }
+    },
+    {
+      "id": "tomatenessenz-nach-hans-haas",
+      "titel": "Tomatenessenz nach Hans Haas",
+      "kategorie": "Suppe",
+      "tags": [
+        "Suppe",
+        "Tomaten",
+        "Vorrat",
+        "Grundrezept",
+        "vegetarisch",
+        "vegan"
+      ],
+      "portionen": 8,
+      "portionsEinheit": "Liter",
+      "geraete": [],
+      "zutaten": [
+        {
+          "text": "2500 g geschälte Tomaten aus der Dose",
+          "menge": "2500",
+          "einheit": "g",
+          "name": "geschälte Tomaten aus der Dose"
+        },
+        {
+          "text": "1000 g sehr reife Tomaten",
+          "menge": "1000",
+          "einheit": "g",
+          "name": "sehr reife Tomaten"
+        },
+        {
+          "text": "2 Zwiebeln",
+          "menge": "2",
+          "einheit": "",
+          "name": "Zwiebeln"
+        },
+        {
+          "text": "2 Schalotten",
+          "menge": "2",
+          "einheit": "",
+          "name": "Schalotten"
+        },
+        {
+          "text": "2 Karotten",
+          "menge": "2",
+          "einheit": "",
+          "name": "Karotten"
+        },
+        {
+          "text": "1 Stange Staudensellerie",
+          "menge": "1",
+          "einheit": "",
+          "name": "Stange Staudensellerie"
+        },
+        {
+          "text": "100 g Knollensellerie",
+          "menge": "100",
+          "einheit": "g",
+          "name": "Knollensellerie"
+        },
+        {
+          "text": "2 Knoblauchzehen",
+          "menge": "2",
+          "einheit": "",
+          "name": "Knoblauchzehen"
+        },
+        {
+          "text": "4 Zweige Thymian",
+          "menge": "4",
+          "einheit": "",
+          "name": "Zweige Thymian"
+        },
+        {
+          "text": "2 Zweige Basilikum",
+          "menge": "2",
+          "einheit": "",
+          "name": "Zweige Basilikum"
+        },
+        {
+          "text": "1 Zweig Rosmarin",
+          "menge": "1",
+          "einheit": "",
+          "name": "Zweig Rosmarin"
+        },
+        {
+          "text": "1 Handvoll Petersilienstängel",
+          "menge": "1",
+          "einheit": "",
+          "name": "Handvoll Petersilienstängel"
+        },
+        {
+          "text": "2 Lorbeerblätter",
+          "menge": "2",
+          "einheit": "",
+          "name": "Lorbeerblätter"
+        },
+        {
+          "text": "3 EL Meersalz",
+          "menge": "3",
+          "einheit": "EL",
+          "name": "Meersalz"
+        },
+        {
+          "text": "2 EL Zucker",
+          "menge": "2",
+          "einheit": "EL",
+          "name": "Zucker"
+        },
+        {
+          "text": "1 TL gemahlener Pfeffer",
+          "menge": "1",
+          "einheit": "TL",
+          "name": "gemahlener Pfeffer"
+        },
+        {
+          "text": "8 l warmes Wasser",
+          "menge": "8",
+          "einheit": "l",
+          "name": "warmes Wasser"
+        }
+      ],
+      "schritte": [
+        "Zwiebeln, Schalotten, Karotten, beide Selleriesorten und Knoblauch putzen, schälen und grob schneiden. Alle Tomaten zerkleinern.",
+        "Alles mit Kräutern, Gewürzen und dem warmen Wasser in einen sehr großen Topf geben und einmal aufkochen.",
+        "Auf kleiner Flamme 2,5 bis 3 Stunden leise köcheln lassen.",
+        "Zuerst durch ein Sieb und dann durch ein sauberes Tuch laufen lassen. Dabei nicht drücken, damit die Essenz klar bleibt.",
+        "Die Essenz noch einmal aufkochen und abschmecken."
+      ],
+      "tipps": [
+        "Tipp: Den Rest im Sieb nicht wegwerfen. Kräuterstiele und Lorbeerblätter herausnehmen, pürieren und abschmecken, das wird eine Soße für Pizza oder Pasta.",
+        "Tipp: Die volle Menge braucht einen Topf mit mehr als 12 Litern. Mit Minus rechnest du das Rezept kleiner, zum Beispiel auf 2 Liter.",
+        "Tipp: Die Literzahl richtet sich nach dem Wasser. Wie viel Essenz am Ende herauskommt, hängt vom Einkochen ab.",
+        "Tipp: Die Essenz lässt sich gut portionsweise einfrieren und schmeckt auch als Basis für ein Salatdressing."
+      ],
+      "notizen": [
+        "Zubereitung in eigenen Worten zusammengefasst – Originalrezept über den Link."
+      ],
+      "status": "vollständig",
+      "quelle": {
+        "art": "Hans Haas, gefunden bei Beate kocht",
+        "url": "https://beate-kocht.de/2019/09/09/tomatenessenz-hans-haas/"
+      }
     }
   ]
 };
