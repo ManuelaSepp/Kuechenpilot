@@ -251,6 +251,7 @@
     /* Gruppe im Vorratsschrank für einen Artikel raten (aus einkauf.html übernommen) */
     const VS_ZUORDNUNG = {"Weizenmehl Type 405": "Mehl & Backen", "Weizenmehl Type 550": "Mehl & Backen", "Dinkelmehl Type 630": "Mehl & Backen", "Vollkornmehl": "Mehl & Backen", "Speisestärke": "Mehl & Backen", "Zucker": "Mehl & Backen", "brauner Zucker": "Mehl & Backen", "Puderzucker": "Mehl & Backen", "Vanillezucker": "Mehl & Backen", "Backpulver": "Mehl & Backen", "Natron": "Mehl & Backen", "Trockenhefe": "Mehl & Backen", "Backkakao": "Mehl & Backen", "Sonnenblumenöl": "Öl & Essig", "Rapsöl": "Öl & Essig", "Olivenöl": "Öl & Essig", "Sesamöl": "Öl & Essig", "Zitronenöl": "Öl & Essig", "Balsamico": "Öl & Essig", "Weißweinessig": "Öl & Essig", "Apfelessig": "Öl & Essig", "Spaghetti": "Nudeln, Reis & Co.", "Penne": "Nudeln, Reis & Co.", "Lasagneplatten": "Nudeln, Reis & Co.", "Basmatireis": "Nudeln, Reis & Co.", "Risottoreis": "Nudeln, Reis & Co.", "Milchreis": "Nudeln, Reis & Co.", "Couscous": "Nudeln, Reis & Co.", "Bulgur": "Nudeln, Reis & Co.", "Paniermehl": "Nudeln, Reis & Co.", "gehackte Tomaten": "Dosen & Gläser", "passierte Tomaten": "Dosen & Gläser", "Tomatenmark": "Dosen & Gläser", "Kichererbsen": "Dosen & Gläser", "Kidneybohnen": "Dosen & Gläser", "weiße Bohnen": "Dosen & Gläser", "rote Linsen": "Dosen & Gläser", "Mais": "Dosen & Gläser", "Kokosmilch": "Dosen & Gläser", "Thunfisch": "Dosen & Gläser", "Gemüsebrühe": "Soßen & Würzen", "Sojasauce": "Soßen & Würzen", "Senf": "Soßen & Würzen", "Ketchup": "Soßen & Würzen", "Mayonnaise": "Soßen & Würzen", "Müsli": "Frühstück, Kaffee & Tee", "Granola": "Frühstück, Kaffee & Tee", "Cornflakes": "Frühstück, Kaffee & Tee", "Haferflocken": "Frühstück, Kaffee & Tee", "Zwieback": "Frühstück, Kaffee & Tee", "Honig": "Frühstück, Kaffee & Tee", "Marmelade": "Frühstück, Kaffee & Tee", "Nussaufstrich": "Frühstück, Kaffee & Tee", "Erdnussbutter": "Frühstück, Kaffee & Tee", "Ahornsirup": "Frühstück, Kaffee & Tee", "Rosinen": "Frühstück, Kaffee & Tee", "Trinkkakao": "Frühstück, Kaffee & Tee", "Kondensmilch": "Frühstück, Kaffee & Tee", "Mandeldrink": "Frühstück, Kaffee & Tee", "Kaffeebohnen": "Frühstück, Kaffee & Tee", "gemahlener Kaffee": "Frühstück, Kaffee & Tee", "schwarzer Tee": "Frühstück, Kaffee & Tee", "grüner Tee": "Frühstück, Kaffee & Tee", "Kräutertee": "Frühstück, Kaffee & Tee", "Früchtetee": "Frühstück, Kaffee & Tee"};
     const VS_WOERTER = [
+        [/preiselbeeren|kapern/, 'Dosen & Gläser'],
         [/kaffee|\btee\b|tee$|teebeutel|kakao|cappuccino|espresso|muesli|granola|cornflakes|haferflocken|honig|marmelade|konfituere|aufstrich|nutella|zwieback|sirup|rosinen|kondensmilch/, 'Frühstück, Kaffee & Tee'],
         [/nudel|spaghetti|penne|fusilli|lasagne|reis|couscous|bulgur|quinoa|linsen|graupen|polenta|gnocchi/, 'Nudeln, Reis & Co.'],
         [/mehl|zucker|backpulver|hefe|natron|staerke|vanill|backkakao|puderzucker|kuvertuere|streusel|gelatine/, 'Mehl & Backen'],
@@ -658,7 +659,7 @@
         [/cayenne/, 'Cayennepfeffer', CAT.gewuerz, 'gewuerz'],
         [/pfefferbeisser/, 'Pfefferbeißer', CAT.wurst],
         [/pfeffer/, 'Pfeffer', CAT.gewuerz],
-        [/meersalz|^salz/, 'Salz', CAT.gewuerz],
+        [/meersalz|^salz|\b(tl|el|prisen?) salz\b/, 'Salz', CAT.gewuerz],
         [/muskat/, 'Muskat', CAT.gewuerz, 'gewuerz'],
         [/majoran/, 'Majoran', CAT.gewuerz, 'gewuerz'],
         [/zimt/, 'Zimt', CAT.gewuerz, 'gewuerz'],
@@ -673,6 +674,7 @@
         [/^(etwas )?chili$/, 'Chili', CAT.gewuerz, 'gewuerz'],
         [/petersilie/, 'Petersilie', CAT.gewuerz, 'kraeuter'],
         [/schnittlauch/, 'Schnittlauch', CAT.gewuerz, 'kraeuter'],
+        [/^(?!.*(pesto|sosse|sauce|tomate|\bmit\b)).*\bbasilikum\b/, 'Basilikum', CAT.gewuerz, 'kraeuter'],
         [/^(?!.*(gurke|sosse|sauce|lachs|\bmit\b)).*\bdill\b/, 'Dill', CAT.gewuerz, 'kraeuter'],
         [/salbei/, 'Salbei', CAT.gewuerz, 'kraeuter'],
         [/gehackte kraeuter|^kraeuter/, 'Kräuter', CAT.gewuerz, 'kraeuter'],
@@ -771,6 +773,9 @@
         [/soja/, 'Sojasauce', CAT.trocken],
         [/senf/, 'Senf', CAT.trocken],
         [/ketchup/, 'Ketchup', CAT.trocken],
+        [/worcester/, 'Worcestersoße', CAT.trocken],
+        [/sweet.?chili.*(sosse|sauce)/, 'Sweet-Chili-Soße', CAT.trocken],
+        [/\bkapern\b/, 'Kapern', CAT.trocken],
         [/\bmayo(nnaise)?\b/, 'Mayonnaise', CAT.trocken],
         [/\b(bbq|barbecue)\b.*(sosse|sauce)/, 'BBQ-Soße', CAT.trocken],
         [/honig/, 'Honig', CAT.trocken],
