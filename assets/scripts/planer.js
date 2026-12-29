@@ -151,21 +151,49 @@
         return ort;
     }
 
-    /* Eigene Abteilungen im Vorrat: { eigene: ["Backzutaten", …], zuordnung: { "<artikel>": "Abteilung" } } */
+    /* Eigene Abteilungen im Vorrat: { eigene: ["Backzutaten", …], zuordnung: { "<artikel>": "Abteilung" }, namen: { "Kühlregal": "Kühltheke" } }
+       namen = umbenannte Supermarkt-Abteilungen. Gespeichert und gerechnet wird überall mit dem ursprünglichen Namen,
+       nur zum Anzeigen gilt abteilungsName(). */
     const ABT_KEY = 'kuechenpilotAbteilungen';
     function leseAbt() {
         const v = readJson(ABT_KEY, null);
         return {
             eigene: v && Array.isArray(v.eigene) ? v.eigene.filter(x => typeof x === 'string' && x.trim()) : [],
-            zuordnung: v && v.zuordnung && typeof v.zuordnung === 'object' ? v.zuordnung : {}
+            zuordnung: v && v.zuordnung && typeof v.zuordnung === 'object' ? v.zuordnung : {},
+            namen: v && v.namen && typeof v.namen === 'object' ? v.namen : {}
         };
+    }
+    function abteilungsName(abt) {
+        const n = leseAbt().namen[abt];
+        return typeof n === 'string' && n.trim() ? n : abt;
+    }
+    /* Abteilung zu einem eingetippten Namen, egal ob der angezeigte oder der ursprüngliche Name gemeint ist */
+    function findeAbteilung(name) {
+        const n = normalize(name), alle = vorratAbteilungen();
+        return alle.find(a => normalize(abteilungsName(a)) === n) || alle.find(a => normalize(a) === n) || null;
+    }
+    /* Jede Abteilung umbenennen, eigene und die aus dem Supermarkt. Gibt '' zurück oder den Namen der Abteilung, die schon so heißt. */
+    function abteilungUmbenennen(abt, neu) {
+        const n = String(neu || '').replace(/\s+/g, ' ').trim();
+        const a = leseAbt();
+        if (a.eigene.includes(abt)) {
+            const da = findeAbteilung(n);
+            if (da && da !== abt) return abteilungsName(da);
+            if (n && n !== abt) renameAbteilung(abt, n);
+            return '';
+        }
+        const da = vorratAbteilungen().find(x => x !== abt && normalize(abteilungsName(x)) === normalize(n));
+        if (da) return abteilungsName(da);
+        if (!n || n === abt) delete a.namen[abt]; else a.namen[abt] = n;
+        writeJson(ABT_KEY, a);
+        return '';
     }
     function getEigeneAbteilungen() { return leseAbt().eigene; }
     function addAbteilung(name) {
         const n = String(name || '').trim();
         const a = leseAbt();
-        const da = a.eigene.find(x => normalize(x) === normalize(n));
         if (!n) return null;
+        const da = a.eigene.find(x => normalize(x) === normalize(n)) || findeAbteilung(n);
         if (da) return da;
         a.eigene.push(n);
         writeJson(ABT_KEY, a);
@@ -176,7 +204,8 @@
         const a = leseAbt();
         const i = a.eigene.indexOf(alt);
         if (i < 0 || !n) return false;
-        if (a.eigene.some((x, k) => k !== i && normalize(x) === normalize(n))) return false;
+        const da = findeAbteilung(n);
+        if (da && da !== alt) return false;
         a.eigene[i] = n;
         Object.keys(a.zuordnung).forEach(k => { if (a.zuordnung[k] === alt) a.zuordnung[k] = n; });
         writeJson(ABT_KEY, a);
@@ -1770,7 +1799,7 @@
         KEYS, RECIPES, BY_ID, CATEGORY_ORDER, katName,
         readJson, writeJson, esc, normalize, istRezeptEintrag,
         getPersonen, setPersonen,
-        getEigeneAbteilungen, addAbteilung, getAbteilungFuer, setAbteilungFuer, renameAbteilung, removeAbteilung, VORRAT_GRUPPEN, vorratAbteilungen, abteilungSetzen, vorratGruppe,
+        getEigeneAbteilungen, addAbteilung, getAbteilungFuer, setAbteilungFuer, renameAbteilung, removeAbteilung, abteilungsName, findeAbteilung, abteilungUmbenennen, VORRAT_GRUPPEN, vorratAbteilungen, abteilungSetzen, vorratGruppe,
         getLaeden, addLaden, renameLaden, removeLaden, getLadenFuer, setLadenFuer, ladenVorschlaege, abteilungenImLaden, hatLadenReihenfolge, setLadenReihenfolge,
         getLagerorte, addLagerort, addUnterort, ortTeile, stelleLagerortVor, moveLagerort, hatEigeneOrtReihenfolge, sortLagerorteAlphabetisch, getOrtFuer, setOrtFuer, renameLagerort, removeLagerort, vorschlagOrt,
         isoDate, parseIso, mondayOf, currentWeek, setWeek, shiftWeek, weekDays, weekLabel,

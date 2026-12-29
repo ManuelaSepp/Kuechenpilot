@@ -1357,13 +1357,13 @@
         function customAuswahlFuellen() {
             const P = window.KPPlaner;
             if (!P) return;
-            const fuellen = (sel, liste) => {
+            const fuellen = (sel, liste, name = x => x) => {
                 const wert = sel.value;
-                sel.innerHTML = '<option value="">sucht die App aus</option>' + liste.map(x => `<option>${P.esc(x)}</option>`).join('');
+                sel.innerHTML = '<option value="">sucht die App aus</option>' + liste.map(x => `<option value="${P.esc(x)}">${P.esc(name(x))}</option>`).join('');
                 if (liste.includes(wert)) sel.value = wert;
             };
             fuellen(document.getElementById('customStockOrt'), P.getLagerorte());
-            fuellen(document.getElementById('customStockAbt'), P.vorratAbteilungen());
+            fuellen(document.getElementById('customStockAbt'), P.vorratAbteilungen(), P.abteilungsName);
         }
         ['customStockOrt', 'customStockAbt'].forEach(id => {
             const sel = document.getElementById(id);
@@ -1477,7 +1477,7 @@
     <script src="assets/scripts/portionen.js?v=5"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=31"></script>
+    <script src="assets/scripts/planer.js?v=32"></script>
     <script src="assets/scripts/schon-da.js?v=1"></script>
     <script>
         /* Lagerort pro Lebensmittel: gleiche Daten wie auf „Wo steht was?“ (kuechenpilotLagerorte). */
@@ -1710,7 +1710,7 @@
                     if (!drin.length) return;
                     const h = document.createElement('h3');
                     h.className = 'place-cat';
-                    h.textContent = abt;
+                    h.textContent = P.abteilungsName(abt);
                     const grid = document.createElement('div');
                     grid.className = 'stock-grid';
                     drin.forEach(r => grid.appendChild(r));
@@ -1821,7 +1821,7 @@
             /* „+ Ergänzen“: kleines Formular oben in der Ort-Karte. */
             function ergaenzenFormular(ort) {
                 const einheiten = [...document.getElementById('customStockUnit').options].map(o => `<option>${P.esc(o.value)}</option>`).join('');
-                const abteilungen = alleAbteilungen().map(c => `<option value="${P.esc(c)}">${P.esc(c)}</option>`).join('');
+                const abteilungen = alleAbteilungen().map(c => `<option value="${P.esc(c)}">${P.esc(P.abteilungsName(c))}</option>`).join('');
                 return `
                     <div class="place-add">
                         <p class="place-add-title">Neu in „${P.esc(ort)}“</p>
@@ -2088,11 +2088,11 @@
     <script src="assets/scripts/sprache.js?v=2"></script>
     <script src="assets/scripts/menue.js?v=7"></script>
     <script src="assets/scripts/offline.js?v=1"></script>
-    <script src="assets/scripts/strichcode.js?v=14"></script>
+    <script src="assets/scripts/strichcode.js?v=15"></script>
     <script src="assets/scripts/packung.js?v=1"></script>
     <script src="assets/scripts/nachkaufen.js?v=3"></script>
     <script src="assets/scripts/entnehmen.js?v=2"></script>
     <script src="assets/scripts/vorrat-suche.js?v=2"></script>
-    <script src="assets/scripts/vorrat-umraeumen.js?v=7"></script>
+    <script src="assets/scripts/vorrat-umraeumen.js?v=8"></script>
 </body>
 </html>
