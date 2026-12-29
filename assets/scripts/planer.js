@@ -10,7 +10,7 @@
  *   Wochenplan-Einträge bekommen nach "Gekocht" { gekocht: "<Datum>" } und fallen aus der Einkaufsliste.
  *   kuechenpilotGrundvorratDetails  (kommt von vorrat.html)
  *   kuechenpilotKaeufe        { "<key>": { name, daten: ["2026-11-22", …], spaeter: "<Datum>" } }  (wann was gekauft wurde)
- *   kuechenpilotLaeden        { laeden: ["Lidl", …], zuordnung: { "<artikel>": "Lidl" }, reihenfolge: { "Lidl": ["Brot & Backwaren", …] }, weg: ["dm"] }  (wo was gekauft wird)
+ *   kuechenpilotLaeden        { laeden: ["Lidl", …], zuordnung: { "<artikel>": "Lidl" | ["dm", "Rossmann"] }, reihenfolge: { "Lidl": ["Brot & Backwaren", …] }, weg: ["dm"] }  (wo was gekauft wird)
  */
 (function () {
     const KEYS = {
@@ -303,7 +303,10 @@
         l.laeden[i] = n;
         if (normalize(alt) !== normalize(n)) ladenWeg(l, alt);
         if (l.reihenfolge[alt]) { const r = l.reihenfolge[alt]; delete l.reihenfolge[alt]; l.reihenfolge[n] = r; }
-        Object.keys(l.zuordnung).forEach(k => { if (l.zuordnung[k] === alt) l.zuordnung[k] = n; });
+        Object.keys(l.zuordnung).forEach(k => {
+            const z = l.zuordnung[k];
+            l.zuordnung[k] = Array.isArray(z) ? z.map(x => x === alt ? n : x) : z === alt ? n : z;
+        });
         writeJson(LADEN_KEY, l);
         return true;
     }
@@ -313,18 +316,27 @@
         l.laeden = l.laeden.filter(x => x !== name);
         ladenWeg(l, name);
         delete l.reihenfolge[name];
-        Object.keys(l.zuordnung).forEach(k => { if (l.zuordnung[k] === name) delete l.zuordnung[k]; });
+        Object.keys(l.zuordnung).forEach(k => {
+            const rest = [].concat(l.zuordnung[k]).filter(x => x !== name);
+            if (!rest.length) delete l.zuordnung[k]; else l.zuordnung[k] = rest.length === 1 ? rest[0] : rest;
+        });
         writeJson(LADEN_KEY, l);
     }
-    function getLadenFuer(artikelName) {
+    /* Alle Läden, in denen es den Artikel gibt (leer = egal wo). Gespeichert wird ein Name oder, bei mehreren, eine Liste. */
+    function getLaedenFuer(artikelName) {
         const l = leseLaeden();
-        const laden = l.zuordnung[normalize(artikelName)];
-        return l.laeden.includes(laden) ? laden : null;
+        const da = [].concat(l.zuordnung[normalize(artikelName)] || []);
+        return l.laeden.filter(x => da.includes(x));
     }
-    function setLadenFuer(artikelName, laden) {
+    function setLaedenFuer(artikelName, laeden) {
         const l = leseLaeden();
-        if (laden) l.zuordnung[normalize(artikelName)] = laden; else delete l.zuordnung[normalize(artikelName)];
+        const k = normalize(artikelName);
+        if (!laeden.length) delete l.zuordnung[k]; else l.zuordnung[k] = laeden.length === 1 ? laeden[0] : laeden.slice();
         writeJson(LADEN_KEY, l);
+    }
+    function addLadenFuer(artikelName, laden) {
+        const da = getLaedenFuer(artikelName);
+        if (!da.includes(laden)) setLaedenFuer(artikelName, [...da, laden]);
     }
 
     /* Abteilungen im Vorrat: Supermarkt-Abteilungen, „Vorratsschrank“ aufgeteilt in diese Gruppen, dann eigene, Sonstiges zuletzt */
@@ -1800,7 +1812,7 @@
         readJson, writeJson, esc, normalize, istRezeptEintrag,
         getPersonen, setPersonen,
         getEigeneAbteilungen, addAbteilung, getAbteilungFuer, setAbteilungFuer, renameAbteilung, removeAbteilung, abteilungsName, findeAbteilung, abteilungUmbenennen, VORRAT_GRUPPEN, vorratAbteilungen, abteilungSetzen, vorratGruppe,
-        getLaeden, addLaden, renameLaden, removeLaden, getLadenFuer, setLadenFuer, ladenVorschlaege, abteilungenImLaden, hatLadenReihenfolge, setLadenReihenfolge,
+        getLaeden, addLaden, renameLaden, removeLaden, getLaedenFuer, setLaedenFuer, addLadenFuer, ladenVorschlaege, abteilungenImLaden, hatLadenReihenfolge, setLadenReihenfolge,
         getLagerorte, addLagerort, addUnterort, ortTeile, stelleLagerortVor, moveLagerort, hatEigeneOrtReihenfolge, sortLagerorteAlphabetisch, getOrtFuer, setOrtFuer, renameLagerort, removeLagerort, vorschlagOrt,
         isoDate, parseIso, mondayOf, currentWeek, setWeek, shiftWeek, weekDays, weekLabel,
         getPlan, savePlan, planArt, defaultMenge, factorFor, mengeLabel, weekEntries,

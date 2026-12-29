@@ -803,7 +803,7 @@
     <script src="assets/scripts/portionen.js?v=5"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=32"></script>
+    <script src="assets/scripts/planer.js?v=33"></script>
     <script src="assets/scripts/schon-da.js?v=1"></script>
     <script>
         const P = window.KPPlaner;
@@ -1082,11 +1082,11 @@
         }
         /* Rezept-Einträge haben die Menge im Text („500 g Hackfleisch“), gemerkt wird nur der Name */
         function ladenName(item) { return item.own !== undefined ? mengeAusText(item.name).text : item.name; }
-        function ladenVon(item) { return P.getLadenFuer(ladenName(item)); }
+        function laedenVon(item) { return P.getLaedenFuer(ladenName(item)); }
         /* aufgeteilt in das, was zur gewählten Ansicht gehört, und das, was noch keinen Laden hat */
         function nachLaden(items) {
             if (!ladenAktiv) return { hier: items, egal: [] };
-            return { hier: items.filter(i => ladenVon(i) === ladenAktiv), egal: items.filter(i => !ladenVon(i)) };
+            return { hier: items.filter(i => laedenVon(i).includes(ladenAktiv)), egal: items.filter(i => !laedenVon(i).length) };
         }
         function ladenEingabe(ok, wert) {
             return `<input type="text" id="ladenInput" maxlength="30" value="${P.esc(wert || '')}" placeholder="z. B. Lidl, Markt, Drogerie" autocomplete="off" data-keine-sprache aria-label="Name des Ladens">
@@ -1106,7 +1106,7 @@
                 : `<button type="button" class="laden-knopf neu" data-laden-neu="oben">${laeden.length ? '+ Laden' : '🛒 Nach Läden aufteilen? + Laden'}</button>`;
             const knopf = (wert, name, zahl) => `<button type="button" class="laden-knopf${wert === ladenAktiv ? ' an' : ''}" data-laden-zeigen="${P.esc(wert)}" aria-pressed="${wert === ladenAktiv}">${P.esc(name)} · ${zahl}</button>`;
             return `<div class="laeden" role="group" aria-label="Laden wählen">
-                ${laeden.length ? knopf('', 'Alle', offene.length) + laeden.map(l => knopf(l, l, offene.filter(i => ladenVon(i) === l).length)).join('') : ''}
+                ${laeden.length ? knopf('', 'Alle', offene.length) + laeden.map(l => knopf(l, l, offene.filter(i => laedenVon(i).includes(l)).length)).join('') : ''}
                 ${neu}
             </div>`;
         }
@@ -1128,26 +1128,36 @@
         }
         function ladenPille(item) {
             if (!P.getLaeden().length) return '';
-            const laden = ladenVon(item);
-            if (ladenAktiv && laden) return ''; /* in der Lidl-Ansicht steht ja schon alles bei Lidl */
-            return `<button type="button" class="laden-pille${laden ? ' hat' : ''}" data-laden-fuer="${P.esc(item.key)}" aria-expanded="${ladenOffen === item.key}" aria-label="Laden für ${P.esc(item.name)}: ${P.esc(laden || 'egal wo')}">🛒 ${P.esc(laden || 'Laden?')}</button>`;
+            const laeden = laedenVon(item);
+            /* in der Lidl-Ansicht steht ja schon alles bei Lidl, da zählen nur die anderen Läden */
+            const hier = ladenAktiv && laeden.includes(ladenAktiv);
+            const andere = hier ? laeden.filter(l => l !== ladenAktiv) : laeden;
+            if (hier && !andere.length && ladenOffen !== item.key) return '';
+            const text = andere.length ? (hier ? 'auch ' : '') + andere.join(', ') : hier ? ladenAktiv : 'Laden?';
+            return `<button type="button" class="laden-pille${laeden.length ? ' hat' : ''}" data-laden-fuer="${P.esc(item.key)}" aria-expanded="${ladenOffen === item.key}" aria-label="Läden für ${P.esc(item.name)}: ${P.esc(laeden.join(', ') || 'egal wo')}">🛒 ${P.esc(text)}</button>`;
         }
         function ladenWahl(item) {
             if (ladenOffen !== item.key) return '';
-            const laden = ladenVon(item);
-            const knopf = (wert, name) => `<button type="button" class="laden-knopf${wert === (laden || '') ? ' an' : ''}" data-laden-setzen="${P.esc(wert)}" aria-pressed="${wert === (laden || '')}">${P.esc(name)}</button>`;
+            const laeden = laedenVon(item);
+            const knopf = (wert, name, an) => `<button type="button" class="laden-knopf${an ? ' an' : ''}" data-laden-setzen="${P.esc(wert)}" aria-pressed="${an}">${an ? '✓ ' : ''}${P.esc(name)}</button>`;
             return `<div class="laden-wahl">
                 <p>Wo kaufst du ${P.esc(ladenName(item))}?</p>
                 ${ladenFeld === 'sache' ? ladenTipps() + ladenEingabe('Anlegen') : `
-                ${P.getLaeden().map(l => knopf(l, l)).join('')}${knopf('', 'Egal wo')}
+                ${P.getLaeden().map(l => knopf(l, l, laeden.includes(l))).join('')}${knopf('', 'Egal wo', !laeden.length)}
                 <button type="button" class="laden-knopf neu" data-laden-neu="sache">+ Laden</button>
-                <small>Ich merke mir das für den nächsten Einkauf.</small>`}
+                <small>Du kannst mehrere antippen. Ich merke mir das für den nächsten Einkauf.</small>
+                <button type="button" class="small-button strong" data-laden-fertig>Fertig</button>`}
             </div>`;
         }
-        function ladenSetzen(laden) {
+        /* Laden an- oder abwählen, '' = egal wo. Die Auswahl bleibt offen, damit man mehrere antippen kann. */
+        function ladenSetzen(laden, nurDazu) {
             const item = compute().buy.find(i => i.key === ladenOffen);
-            if (item) P.setLadenFuer(ladenName(item), laden);
-            ladenOffen = null;
+            if (item) {
+                const name = ladenName(item), da = P.getLaedenFuer(name);
+                if (!laden) P.setLaedenFuer(name, []);
+                else if (!da.includes(laden)) P.addLadenFuer(name, laden);
+                else if (!nurDazu) P.setLaedenFuer(name, da.filter(l => l !== laden));
+            }
             ladenFeld = '';
             render();
         }
@@ -1156,7 +1166,7 @@
             const meldung = document.getElementById('ladenMeldung');
             const name = feld.value.replace(/\s+/g, ' ').trim();
             if (!name) { meldung.textContent = 'Bitte gib einen Namen ein.'; feld.focus(); return; }
-            if (ladenFeld === 'sache') { ladenSetzen(P.addLaden(name)); return; }
+            if (ladenFeld === 'sache') { ladenSetzen(P.addLaden(name), true); return; }
             if (ladenFeld === 'name') {
                 if (!P.renameLaden(ladenAktiv, name)) { meldung.textContent = `„${name}“ gibt es schon.`; feld.focus(); return; }
                 ladenZeigen(name);
@@ -1186,7 +1196,7 @@
             const laden = ladenNeu === null ? ladenAktiv : ladenNeu;
             if (!laden || !P.getLaeden().includes(laden)) return;
             const item = compute().buy.find(i => i.own !== undefined ? P.normalize(i.name) === P.normalize(text) : (i.vonDir || []).some(v => P.normalize(v.name) === P.normalize(text)));
-            P.setLadenFuer(item ? ladenName(item) : text, laden);
+            P.addLadenFuer(item ? ladenName(item) : text, laden);
             render();
         }
         document.addEventListener('click', event => {
@@ -1205,6 +1215,9 @@
             } else if (fuer) {
                 ladenOffen = ladenOffen === fuer.dataset.ladenFuer ? null : fuer.dataset.ladenFuer;
                 ladenFeld = '';
+                render();
+            } else if (auf('[data-laden-fertig]')) {
+                ladenOffen = null;
                 render();
             } else if (setzen) {
                 ladenSetzen(setzen.dataset.ladenSetzen);
@@ -1477,9 +1490,9 @@
                     if (!neu.kat || neu.kat === OWN_CATEGORY || neu.kat === autoKategorie(alt)) { neu.kat = autoKategorie(neu.text); delete neu.gruppe; }
                     const eigen = P.getAbteilungFuer(alt);
                     if (eigen && !P.getAbteilungFuer(neu.text)) P.setAbteilungFuer(neu.text, eigen);
-                    const laden = P.getLadenFuer(ladenName({ name: alt, own: i }));
+                    const laeden = P.getLaedenFuer(ladenName({ name: alt, own: i }));
                     const neuName = ladenName({ name: neu.text, own: i });
-                    if (laden && !P.getLadenFuer(neuName)) P.setLadenFuer(neuName, laden);
+                    if (laeden.length && !P.getLaedenFuer(neuName).length) P.setLaedenFuer(neuName, laeden);
                     /* den Schreibfehler nicht weiter als Vorschlag anbieten */
                     const merk = P.readJson(VORSCHLAG_KEY, {}) || {};
                     delete merk[P.normalize(alt)];
@@ -1558,8 +1571,8 @@
                     /* gewählte Abteilung und Laden gelten auch für den neuen Namen */
                     const eigen = P.getAbteilungFuer(item.name);
                     if (eigen && !P.getAbteilungFuer(name)) P.setAbteilungFuer(name, eigen);
-                    const laden = P.getLadenFuer(item.name);
-                    if (laden && !P.getLadenFuer(name)) P.setLadenFuer(name, laden);
+                    const laeden = P.getLaedenFuer(item.name);
+                    if (laeden.length && !P.getLaedenFuer(name).length) P.setLaedenFuer(name, laeden);
                 }
                 if (wahl !== abteilungVon(item, P.vorratAbteilungen())) a.kat = P.abteilungSetzen(name, wahl);
                 if (Object.keys(a).length) s.angepasst[key] = a; else delete s.angepasst[key];
@@ -2161,7 +2174,7 @@
                 lines.push('', `${P.abteilungsName(label)}:`);
                 items.forEach(i => {
                     const amount = P.formatAmounts(i);
-                    const laden = ladenAktiv ? '' : ladenVon(i);
+                    const laden = ladenAktiv ? '' : laedenVon(i).join(', ');
                     lines.push(`- ${i.name}${amount ? ` (${amount})` : ''}${laden ? ` – ${laden}` : ''}`);
                 });
             });
