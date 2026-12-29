@@ -148,7 +148,7 @@
         return c === 'Vorratsschrank' ? (P.vorratGruppe(eintrag.name) || 'Sonstiges') : c;
     }
     function abteilungsAuswahl(attr, aktuell, label) {
-        return `<select ${attr} aria-label="${esc(label)}">${abtListe().map(a => `<option value="${esc(a)}"${a === aktuell ? ' selected' : ''}>${esc(a)}</option>`).join('')}</select>`;
+        return `<select ${attr} aria-label="${esc(label)}">${abtListe().map(a => `<option value="${esc(a)}"${a === aktuell ? ' selected' : ''}>${esc(P.abteilungsName(a))}</option>`).join('')}</select>`;
     }
 
     /* Vorrat-Eintrag zu einem Namen finden (Index in details) */

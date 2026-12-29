@@ -453,7 +453,7 @@
         .rf-titel { margin: 4px 0 6px; font-family: "Architects Daughter", cursive; font-size: 1.5rem; overflow-wrap: break-word; }
         .rf-text { margin: 0 0 14px; color: var(--muted); }
         .rf-liste { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
-        .rf-zeile { display: flex; align-items: center; gap: 10px; box-sizing: border-box; padding: 4px 10px 4px 6px; border: 1.5px solid rgba(245,166,35,.45); border-radius: 16px; background: #fffaf0; font-size: 1.1rem; }
+        .rf-zeile { display: flex; align-items: center; gap: 6px; box-sizing: border-box; padding: 4px 2px 4px 6px; border: 1.5px solid rgba(245,166,35,.45); border-radius: 16px; background: #fffaf0; font-size: 1.1rem; }
         .rf-griff { flex: none; display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: #fff3dd; color: var(--orange-dark); font-size: 1.4rem; line-height: 1; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
         .rf-zeile b { flex: none; min-width: 1.5em; text-align: right; color: var(--orange-dark); font-weight: 600; }
         .rf-name { flex: 1 1 0; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
@@ -461,6 +461,11 @@
         .rf-zeile.is-gezogen { position: absolute; z-index: 5; border-color: var(--orange); background: #ffffff; box-shadow: 0 14px 30px rgba(0,0,0,.28); }
         .rf-zeile.is-gezogen b { visibility: hidden; }
         .rf-platz { display: grid; place-items: center; box-sizing: border-box; border: 2px dashed var(--orange); border-radius: 16px; background: #fff3dd; color: var(--orange-dark); font-family: "Architects Daughter", cursive; font-size: 1.1rem; }
+        .rf-stift { flex: none; display: grid; place-items: center; min-width: 40px; min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--orange-dark); font: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer; }
+        .rf-stift:hover, .rf-stift:focus-visible { background: #fff3dd; outline: none; box-shadow: 0 0 0 2px rgba(245,166,35,.45); }
+        .rf-zieht .rf-stift { visibility: hidden; }
+        .rf-zeile.rf-aendern { padding: 0; border: 0; background: none; }
+        .rf-aendern .laden-wahl { margin: 0; }
         .rf-zeile.is-neu { border-color: var(--orange); background: #fff3dd; }
         .rf-knopf.neu { margin: 14px 0 0; border-style: dashed; background: #fffaf0; }
         .rf-neu { margin: 14px 0 0; }
@@ -798,7 +803,7 @@
     <script src="assets/scripts/portionen.js?v=5"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=31"></script>
+    <script src="assets/scripts/planer.js?v=32"></script>
     <script src="assets/scripts/schon-da.js?v=1"></script>
     <script>
         const P = window.KPPlaner;
@@ -862,10 +867,10 @@
             const eigene = P.getEigeneAbteilungen();
             if (eigen && eigene.includes(eigen)) { aktKat = ''; aktGruppe = ''; }
             return P.CATEGORY_ORDER.filter(c => c !== 'Sonstiges').map(c => c === VS
-                ? VS_GRUPPEN.map(g => `<option value="${VS}|${P.esc(g)}"${aktKat === VS && aktGruppe === g ? ' selected' : ''}>${P.esc(g)}</option>`).join('')
-                : `<option value="${P.esc(c)}"${c === aktKat || (c === 'Sonstiges' && aktKat === VS && !VS_GRUPPEN.includes(aktGruppe)) ? ' selected' : ''}>${P.esc(c)}</option>`).join('')
+                ? VS_GRUPPEN.map(g => `<option value="${VS}|${P.esc(g)}"${aktKat === VS && aktGruppe === g ? ' selected' : ''}>${P.esc(P.abteilungsName(g))}</option>`).join('')
+                : `<option value="${P.esc(c)}"${c === aktKat || (c === 'Sonstiges' && aktKat === VS && !VS_GRUPPEN.includes(aktGruppe)) ? ' selected' : ''}>${P.esc(P.abteilungsName(c))}</option>`).join('')
                 + eigene.map(e => `<option value="eigen|${P.esc(e)}"${e === eigen ? ' selected' : ''}>${P.esc(e)}</option>`).join('')
-                + `<option value="Sonstiges"${aktKat === 'Sonstiges' || (aktKat === VS && !VS_GRUPPEN.includes(aktGruppe)) ? ' selected' : ''}>Sonstiges</option>` + ohne;
+                + `<option value="Sonstiges"${aktKat === 'Sonstiges' || (aktKat === VS && !VS_GRUPPEN.includes(aktGruppe)) ? ' selected' : ''}>${P.esc(P.abteilungsName('Sonstiges'))}</option>` + ohne;
         }
         function katAuswahl(i, aktuell, gruppe, name) {
             return `<select class="own-kat" data-own-kat="${i}" aria-label="Abteilung ändern">${katOptionen(aktuell, gruppe, aktuell === OWN_CATEGORY ? `<option selected value="${OWN_CATEGORY}">Ohne Abteilung</option>` : '', name)}</select>`;
@@ -1071,6 +1076,7 @@
             ladenAktiv = laden;
             rfOffen = false;
             rfNeuOffen = false;
+            rfUmbenennen = null;
             ladenNeu = null;
             try { sessionStorage.setItem(LADEN_ANSICHT, laden); } catch (e) { /* egal */ }
         }
@@ -1232,16 +1238,17 @@
         }
         function rfHtml() {
             return `<h2 class="rf-titel">So läufst du durch ${P.esc(ladenAktiv)}</h2>
-                <p class="rf-text">Halte ≡ fest und zieh die Abteilung dahin, wo sie im Laden kommt. Gilt nur für ${P.esc(ladenAktiv)}.</p>
+                <p class="rf-text">Halte ≡ fest und zieh die Abteilung dahin, wo sie im Laden kommt. Gilt nur für ${P.esc(ladenAktiv)}. Mit ✎ benennst du sie um.</p>
                 <ol class="rf-liste">
-                    ${P.abteilungenImLaden(ladenAktiv).map((a, i) => `<li class="rf-zeile" data-abt="${P.esc(a)}">
-                        <button type="button" class="rf-griff" title="Festhalten und ziehen" aria-label="${P.esc(a)} verschieben: festhalten und ziehen, oder Pfeiltasten hoch und runter">≡</button>
-                        <b>${i + 1}.</b><span class="rf-name">${P.esc(a)}</span></li>`).join('')}
+                    ${P.abteilungenImLaden(ladenAktiv).map((a, i) => rfUmbenennen === a ? rfNameHtml(a) : `<li class="rf-zeile" data-abt="${P.esc(a)}">
+                        <button type="button" class="rf-griff" title="Festhalten und ziehen" aria-label="${P.esc(P.abteilungsName(a))} verschieben: festhalten und ziehen, oder Pfeiltasten hoch und runter">≡</button>
+                        <b>${i + 1}.</b><span class="rf-name">${P.esc(P.abteilungsName(a))}</span>
+                        <button type="button" class="rf-stift" data-rf-name="${P.esc(a)}" title="Umbenennen" aria-label="${P.esc(P.abteilungsName(a))} umbenennen">✎</button></li>`).join('')}
                 </ol>
                 ${rfNeuOffen ? `<div class="laden-wahl rf-neu">
                     <p>Wie heißt die neue Abteilung?</p>
                     <input type="text" id="rfNeuInput" maxlength="40" placeholder="z. B. Drogerie, Haushalt" autocomplete="off" data-keine-sprache data-schon-da-feld="rf-abt" aria-label="Name der neuen Abteilung">
-                    ${window.kpSchonDa ? window.kpSchonDa('rf-abt', P.abteilungenImLaden(ladenAktiv), 'Abteilungen gibt es') : ''}
+                    ${window.kpSchonDa ? window.kpSchonDa('rf-abt', P.abteilungenImLaden(ladenAktiv).map(P.abteilungsName), 'Abteilungen gibt es') : ''}
                     <button type="button" class="small-button" data-rf-neu-zu>Abbrechen</button>
                     <button type="button" class="small-button strong" data-rf-neu-ok>Anlegen</button>
                     <small>Sie steht dann auch im Vorrat und in deinen anderen Läden.</small>
@@ -1250,6 +1257,42 @@
                 <button type="button" class="rf-knopf fertig" data-rf-zu>Fertig</button>
                 ${P.hatLadenReihenfolge(ladenAktiv) ? '<div class="list-tools"><button type="button" class="link-button" data-rf-normal>Wieder normale Reihenfolge</button></div>' : ''}`;
         }
+        /* Abteilung umbenennen: gilt überall, auch im Vorrat und in den anderen Läden */
+        let rfUmbenennen = null;
+        function rfNameHtml(a) {
+            const name = P.abteilungsName(a);
+            return `<li class="rf-zeile rf-aendern" data-abt="${P.esc(a)}"><div class="laden-wahl">
+                <p>„${P.esc(name)}“ umbenennen</p>
+                <input type="text" id="rfNameInput" maxlength="40" value="${P.esc(name)}" autocomplete="off" data-keine-sprache aria-label="Neuer Name für ${P.esc(name)}">
+                <button type="button" class="small-button" data-rf-name-zu>Abbrechen</button>
+                <button type="button" class="small-button strong" data-rf-name-ok>Speichern</button>
+                ${name !== a ? `<button type="button" class="small-button" data-rf-name-alt>Wieder „${P.esc(a)}“</button>` : ''}
+                <small id="rfNameMeldung" role="status">Der neue Name gilt überall, auch im Vorrat und in deinen anderen Läden.</small>
+            </div></li>`;
+        }
+        function rfNameSpeichern(neu) {
+            const abt = rfUmbenennen;
+            const alt = P.abteilungsName(abt);
+            const name = neu.replace(/\s+/g, ' ').trim();
+            const da = name ? P.abteilungUmbenennen(abt, name) : '';
+            if (!name || da) {
+                document.getElementById('rfNameMeldung').textContent = da ? `„${da}“ gibt es schon. Nimm bitte einen anderen Namen.` : 'Bitte gib einen Namen ein.';
+                document.getElementById('rfNameInput').focus();
+                return;
+            }
+            rfUmbenennen = null;
+            render();
+            const zeile = rfZeilen().find(z => z.querySelector('.rf-name').textContent === name);
+            if (!zeile || name === alt) return;
+            zeile.classList.add('is-neu');
+            zeile.scrollIntoView({ block: 'nearest' });
+            rfMelden(`✓ „${alt}“ heißt jetzt „${name}“.`);
+        }
+        document.addEventListener('keydown', event => {
+            if (event.target.id !== 'rfNameInput') return;
+            if (event.key === 'Enter') { event.preventDefault(); rfNameSpeichern(event.target.value); }
+            if (event.key === 'Escape') { rfUmbenennen = null; render(); }
+        });
         const rfZeilen = () => [...listSheet.querySelectorAll('.rf-zeile')];
         const rfZeile = abt => rfZeilen().find(z => z.dataset.abt === abt);
         function rfMelden(text) {
@@ -1264,7 +1307,7 @@
             const anders = neu.join('|') !== alt.join('|');
             if (anders) P.setLadenReihenfolge(ladenAktiv, neu);
             render();
-            if (anders) rfMelden(`✓ „${abt}“ ist jetzt an ${neu.indexOf(abt) + 1}. Stelle.`);
+            if (anders) rfMelden(`✓ „${P.abteilungsName(abt)}“ ist jetzt an ${neu.indexOf(abt) + 1}. Stelle.`);
         }
         /* Neue eigene Abteilung, dieselben wie im Vorrat */
         let rfNeuOffen = false;
@@ -1272,14 +1315,14 @@
             const feld = document.getElementById('rfNeuInput');
             const name = feld.value.replace(/\s+/g, ' ').trim();
             if (!name) { feld.focus(); return; }
-            const da = P.abteilungenImLaden(ladenAktiv).find(a => P.normalize(a) === P.normalize(name));
+            const da = P.findeAbteilung(name);
             const abt = da || P.addAbteilung(name);
             rfNeuOffen = false;
             render();
             const zeile = rfZeile(abt);
             zeile.classList.add('is-neu');
             zeile.scrollIntoView({ block: 'center' });
-            rfMelden(da ? `„${abt}“ gibt es schon, oben an ${rfZeilen().indexOf(zeile) + 1}. Stelle.` : `✓ „${abt}“ ist angelegt. Zieh sie am ≡ an die richtige Stelle.`);
+            rfMelden(da ? `„${P.abteilungsName(abt)}“ gibt es schon, oben an ${rfZeilen().indexOf(zeile) + 1}. Stelle.` : `✓ „${abt}“ ist angelegt. Zieh sie am ≡ an die richtige Stelle.`);
         }
         document.addEventListener('keydown', event => {
             if (event.target.id !== 'rfNeuInput') return;
@@ -1366,13 +1409,26 @@
                 rfMelden('✓ Wieder in der normalen Reihenfolge.');
             } else if (auf('[data-rf-neu]') || auf('[data-rf-neu-zu]')) {
                 rfNeuOffen = !!auf('[data-rf-neu]');
+                rfUmbenennen = null;
                 render();
                 if (rfNeuOffen) document.getElementById('rfNeuInput').focus();
+            } else if (auf('[data-rf-name]') || auf('[data-rf-name-zu]')) {
+                const stift = auf('[data-rf-name]');
+                rfUmbenennen = stift ? stift.dataset.rfName : null;
+                rfNeuOffen = false;
+                render();
+                const feld = document.getElementById('rfNameInput');
+                if (feld) { feld.focus(); feld.select(); }
+            } else if (auf('[data-rf-name-ok]')) {
+                rfNameSpeichern(document.getElementById('rfNameInput').value);
+            } else if (auf('[data-rf-name-alt]')) {
+                rfNameSpeichern(rfUmbenennen);
             } else if (auf('[data-rf-neu-ok]')) {
                 rfNeuAnlegen();
             } else if (auf('[data-rf-auf]') || auf('[data-rf-zu]')) {
                 rfOffen = !!auf('[data-rf-auf]');
                 rfNeuOffen = false;
+                rfUmbenennen = null;
                 ladenOffen = null; ladenFeld = ''; dazuWo = ''; eintragOffen = null; mengeOffen = null;
                 render();
                 window.scrollTo({ top: listSheet.getBoundingClientRect().top + window.scrollY - 12, behavior: 'instant' });
@@ -1443,7 +1499,7 @@
             return `<span class="own-edit rez-edit" data-rez-form="${P.esc(item.key)}">
                 <label>Menge<input type="text" id="rezMenge" value="${P.esc(P.formatAmounts(item))}" placeholder="z. B. 500 g oder 3" autocomplete="off" data-keine-sprache></label>
                 <label>Was<input type="text" id="rezName" value="${P.esc(item.name)}" autocomplete="off" data-keine-sprache></label>
-                <label>Abteilung<select id="rezAbteilung">${P.vorratAbteilungen().map(a => `<option${a === abt ? ' selected' : ''}>${P.esc(a)}</option>`).join('')}</select></label>
+                <label>Abteilung<select id="rezAbteilung">${P.vorratAbteilungen().map(a => `<option value="${P.esc(a)}"${a === abt ? ' selected' : ''}>${P.esc(P.abteilungsName(a))}</option>`).join('')}</select></label>
                 <small id="rezMeldung" role="status"></small>
                 <button type="button" class="small-button" data-own-edit-zu>Abbrechen</button>
                 <button type="button" class="small-button strong" data-rez-ok>Speichern</button>
@@ -1792,8 +1848,8 @@
             const gruppeHtml = (g, mitPlus) => `
                     <div class="group">
                         <div class="group-kopf">
-                            <h2>${P.esc(g.label)}</h2>
-                            ${!mitPlus || feldWo === g.label ? '' : `<button type="button" class="dazu-plus" data-dazu="${P.esc(g.label)}" aria-label="Noch etwas bei ${P.esc(g.label)} dazuschreiben" title="Noch etwas dazu">+</button>`}
+                            <h2>${P.esc(P.abteilungsName(g.label))}</h2>
+                            ${!mitPlus || feldWo === g.label ? '' : `<button type="button" class="dazu-plus" data-dazu="${P.esc(g.label)}" aria-label="Noch etwas bei ${P.esc(P.abteilungsName(g.label))} dazuschreiben" title="Noch etwas dazu">+</button>`}
                         </div>
                         ${mitPlus && feldWo === g.label ? ownForm(g.label) : ''}
                         <ul class="items">
@@ -1923,7 +1979,7 @@
             const abt = wo && wo !== 'oben' && wo !== 'unten' ? wo : '';
             return `
                 <form class="add-own${wo && wo !== 'unten' ? ' oben' : ''}" id="ownForm">
-                    <p class="add-own-title">${abt || ladenAktiv ? `Noch etwas bei ${P.esc([ladenAktiv, abt].filter(Boolean).join(', '))}?` : 'Noch etwas dazu?'}</p>
+                    <p class="add-own-title">${abt || ladenAktiv ? `Noch etwas bei ${P.esc([ladenAktiv, abt && P.abteilungsName(abt)].filter(Boolean).join(', '))}?` : 'Noch etwas dazu?'}</p>
                     ${abt ? '' : '<p class="add-own-tipp">Menge einfach mit eintippen, z. B. „5 Milch“, „2 Pck. Butter“ oder „500&nbsp;g Hack“.</p>'}
                     <input type="text" id="ownInput" placeholder="${abt ? 'Menge und Name' : 'z. B. 5 Milch'}" autocomplete="off" aria-label="Eigenen Eintrag hinzufügen">
                     ${abt ? `<input type="hidden" id="ownCategory" value="${P.esc(katWert(abt))}">` : `<select id="ownCategory" aria-label="Abteilung wählen">
@@ -2102,7 +2158,7 @@
             const lines = [`Einkaufsliste${ladenAktiv ? ` ${ladenAktiv}` : ''} – ${P.weekLabel(week)}`];
             const { hier, egal } = nachLaden(open);
             const schreiben = teil => abschnitte(teil).forEach(({ label, items }) => {
-                lines.push('', `${label}:`);
+                lines.push('', `${P.abteilungsName(label)}:`);
                 items.forEach(i => {
                     const amount = P.formatAmounts(i);
                     const laden = ladenAktiv ? '' : ladenVon(i);
