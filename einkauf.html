@@ -461,6 +461,11 @@
         .rf-zeile.is-gezogen { position: absolute; z-index: 5; border-color: var(--orange); background: #ffffff; box-shadow: 0 14px 30px rgba(0,0,0,.28); }
         .rf-zeile.is-gezogen b { visibility: hidden; }
         .rf-platz { display: grid; place-items: center; box-sizing: border-box; border: 2px dashed var(--orange); border-radius: 16px; background: #fff3dd; color: var(--orange-dark); font-family: "Architects Daughter", cursive; font-size: 1.1rem; }
+        .rf-zeile.is-neu { border-color: var(--orange); background: #fff3dd; }
+        .rf-knopf.neu { margin: 14px 0 0; border-style: dashed; background: #fffaf0; }
+        .rf-neu { margin: 14px 0 0; }
+        .rf-neu small { order: 1; }
+        .rf-neu .schon-da { order: 1; margin: 0; } /* Knöpfe zuerst, sonst verdeckt sie die Handy-Tastatur */
         .rf-meldung { min-height: 1.4em; margin: 12px 0 0; text-align: center; color: var(--muted); }
         .egal-kopf { margin: 26px 0 12px; padding-top: 14px; border-top: 2px dashed rgba(245,166,35,.5); font-size: 1.3rem; font-weight: 600; }
         .egal-kopf small { display: block; font-size: 0.92rem; font-weight: normal; color: var(--muted); }
@@ -794,6 +799,7 @@
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
     <script src="assets/scripts/planer.js?v=31"></script>
+    <script src="assets/scripts/schon-da.js?v=1"></script>
     <script>
         const P = window.KPPlaner;
         let week = P.currentWeek();
@@ -1064,6 +1070,7 @@
         function ladenZeigen(laden) {
             ladenAktiv = laden;
             rfOffen = false;
+            rfNeuOffen = false;
             ladenNeu = null;
             try { sessionStorage.setItem(LADEN_ANSICHT, laden); } catch (e) { /* egal */ }
         }
@@ -1231,6 +1238,14 @@
                         <button type="button" class="rf-griff" title="Festhalten und ziehen" aria-label="${P.esc(a)} verschieben: festhalten und ziehen, oder Pfeiltasten hoch und runter">≡</button>
                         <b>${i + 1}.</b><span class="rf-name">${P.esc(a)}</span></li>`).join('')}
                 </ol>
+                ${rfNeuOffen ? `<div class="laden-wahl rf-neu">
+                    <p>Wie heißt die neue Abteilung?</p>
+                    <input type="text" id="rfNeuInput" maxlength="40" placeholder="z. B. Drogerie, Haushalt" autocomplete="off" data-keine-sprache data-schon-da-feld="rf-abt" aria-label="Name der neuen Abteilung">
+                    ${window.kpSchonDa ? window.kpSchonDa('rf-abt', P.abteilungenImLaden(ladenAktiv), 'Abteilungen gibt es') : ''}
+                    <button type="button" class="small-button" data-rf-neu-zu>Abbrechen</button>
+                    <button type="button" class="small-button strong" data-rf-neu-ok>Anlegen</button>
+                    <small>Sie steht dann auch im Vorrat und in deinen anderen Läden.</small>
+                </div>` : '<button type="button" class="rf-knopf neu" data-rf-neu>+ Neue Abteilung</button>'}
                 <p class="rf-meldung" id="rfMeldung" role="status"></p>
                 <button type="button" class="rf-knopf fertig" data-rf-zu>Fertig</button>
                 ${P.hatLadenReihenfolge(ladenAktiv) ? '<div class="list-tools"><button type="button" class="link-button" data-rf-normal>Wieder normale Reihenfolge</button></div>' : ''}`;
@@ -1251,6 +1266,26 @@
             render();
             if (anders) rfMelden(`✓ „${abt}“ ist jetzt an ${neu.indexOf(abt) + 1}. Stelle.`);
         }
+        /* Neue eigene Abteilung, dieselben wie im Vorrat */
+        let rfNeuOffen = false;
+        function rfNeuAnlegen() {
+            const feld = document.getElementById('rfNeuInput');
+            const name = feld.value.replace(/\s+/g, ' ').trim();
+            if (!name) { feld.focus(); return; }
+            const da = P.abteilungenImLaden(ladenAktiv).find(a => P.normalize(a) === P.normalize(name));
+            const abt = da || P.addAbteilung(name);
+            rfNeuOffen = false;
+            render();
+            const zeile = rfZeile(abt);
+            zeile.classList.add('is-neu');
+            zeile.scrollIntoView({ block: 'center' });
+            rfMelden(da ? `„${abt}“ gibt es schon, oben an ${rfZeilen().indexOf(zeile) + 1}. Stelle.` : `✓ „${abt}“ ist angelegt. Zieh sie am ≡ an die richtige Stelle.`);
+        }
+        document.addEventListener('keydown', event => {
+            if (event.target.id !== 'rfNeuInput') return;
+            if (event.key === 'Enter') { event.preventDefault(); rfNeuAnlegen(); }
+            if (event.key === 'Escape') { rfNeuOffen = false; render(); }
+        });
         let rfZug = null;
         function rfStart() {
             const { zeile, liste } = rfZug;
@@ -1329,8 +1364,15 @@
                 P.setLadenReihenfolge(ladenAktiv, null);
                 render();
                 rfMelden('✓ Wieder in der normalen Reihenfolge.');
+            } else if (auf('[data-rf-neu]') || auf('[data-rf-neu-zu]')) {
+                rfNeuOffen = !!auf('[data-rf-neu]');
+                render();
+                if (rfNeuOffen) document.getElementById('rfNeuInput').focus();
+            } else if (auf('[data-rf-neu-ok]')) {
+                rfNeuAnlegen();
             } else if (auf('[data-rf-auf]') || auf('[data-rf-zu]')) {
                 rfOffen = !!auf('[data-rf-auf]');
+                rfNeuOffen = false;
                 ladenOffen = null; ladenFeld = ''; dazuWo = ''; eintragOffen = null; mengeOffen = null;
                 render();
                 window.scrollTo({ top: listSheet.getBoundingClientRect().top + window.scrollY - 12, behavior: 'instant' });
