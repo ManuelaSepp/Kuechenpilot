@@ -409,6 +409,15 @@
             line-height: 1.3;
         }
 
+        /* „Wochenkorb 500 g + von dir 500 g = 1 kg“ */
+        .item-rechnung { display: block; color: var(--text); font-size: 0.95rem; line-height: 1.35; overflow-wrap: break-word; }
+        .item-rechnung b { color: var(--orange-dark); }
+        .item-rechnung span { white-space: nowrap; }
+        .item.is-done .item-rechnung { display: none; }
+        .rez-notizen { flex: 1 1 100%; display: grid; gap: 6px; font-size: 0.95rem; }
+        .rez-notizen > span { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+        .rez-notizen > span > span { min-width: 0; overflow-wrap: anywhere; }
+
         .item.is-done .item-name,
         .item.is-done .item-amount {
             color: #9b9b9b;
@@ -758,7 +767,7 @@
         .place-sheet select, .place-sheet input { font: inherit; padding: 6px 10px; border-radius: 10px; border: 1px solid #e9a13b; background: #fff; }
     </style>
     <link rel="stylesheet" href="assets/styles/responsive-master.css?v=6">
-    <link rel="stylesheet" href="assets/styles/grosse-schrift.css?v=1">
+    <link rel="stylesheet" href="assets/styles/grosse-schrift.css?v=2">
     <link rel="stylesheet" href="assets/tests/test-ui.css">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/app-192.png">
@@ -819,7 +828,7 @@
     <script src="assets/scripts/portionen.js?v=5"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=33"></script>
+    <script src="assets/scripts/planer.js?v=34"></script>
     <script src="assets/scripts/schon-da.js?v=1"></script>
     <script>
         const P = window.KPPlaner;
@@ -1532,6 +1541,7 @@
                 <small id="rezMeldung" role="status"></small>
                 <button type="button" class="small-button" data-own-edit-zu>Abbrechen</button>
                 <button type="button" class="small-button strong" data-rez-ok>Speichern</button>
+                ${item.vonDir ? `<span class="rez-notizen">Außerdem auf der Liste:${item.vonDir.map(v => `<span><span>${P.esc(notizText(v))}</span><button class="remove-own" type="button" data-remove-own="${v.own}" aria-label="${P.esc(notizText(v))} löschen" title="löschen">×</button></span>`).join('')}</span>` : ''}
                 ${item.original ? '<button type="button" class="link-button" data-rez-zurueck>Wieder wie im Wochenkorb</button>' : ''}
             </span>`;
         }
@@ -1572,9 +1582,10 @@
                 const original = item.original || item;
                 const a = Object.assign({}, s.angepasst[key]);
                 if (mengeNeu) {
-                    delete a.menge; delete a.einheit; delete a.ohneMenge;
+                    delete a.menge; delete a.einheit; delete a.ohneMenge; delete a.summe;
                     if (gelesen) Object.assign(a, gelesen); else a.ohneMenge = true;
-                    if (mengeText === P.formatAmounts(original)) { delete a.menge; delete a.einheit; delete a.ohneMenge; }
+                    const mitNotiz = (item.vonDir || []).some(v => v.art === 'dazu' || v.art === 'drin');
+                    if (!mitNotiz && mengeText === P.formatAmounts(original)) { delete a.menge; delete a.einheit; delete a.ohneMenge; }
                 }
                 if (name !== item.name) {
                     delete a.kat;
@@ -1592,13 +1603,16 @@
                 }
                 if (wahl !== abteilungVon(item, P.vorratAbteilungen())) a.kat = P.abteilungSetzen(name, wahl);
                 if (Object.keys(a).length) s.angepasst[key] = a; else delete s.angepasst[key];
+                /* die neue Menge gilt für alles zusammen, auch für die eigenen Notizen */
+                if (mengeNeu && (a.menge || a.ohneMenge)) P.notizenSindDrin(s, item);
             });
         }
         /* „geändert · im Wochenkorb: 500 g Hackfleisch“ */
         function aenderungsNotiz(item) {
             const o = item.original;
             if (!o) return '';
-            const mengeAnders = P.formatAmounts(o) !== P.formatAmounts(item);
+            const menge = P.formatAmounts(item.basis || item);
+            const mengeAnders = P.formatAmounts(o) !== menge;
             const nameAnders = o.name !== item.name;
             if (!mengeAnders && !nameAnders) return '';
             return `geändert, im Wochenkorb: ${[P.formatAmounts(o), nameAnders || !P.formatAmounts(o) ? o.name : ''].filter(Boolean).join(' ')}`;
@@ -1631,17 +1645,37 @@
             return `${n} ${n === 1 ? one : many}`;
         }
 
+        /* Notiz im Änder-Feld: „von dir 500 g“, „1 Zwiebel, von der Rezeptseite“ */
+        function notizText(v) {
+            if (v.rezept) return `${v.name}, ${v.titel ? `für ${v.titel}` : 'von der Rezeptseite'}`;
+            return `von dir: ${[v.name, v.menge ? P.formatAmount(v.menge) : ''].filter(Boolean).join(' ')}`;
+        }
+        /* „Wochenkorb 500 g + von dir 500 g = 1 kg“, damit klar ist, ob schon zusammengerechnet wurde */
+        function rechnungHtml(item) {
+            if (!item.vonDir) return '';
+            /* eigene Zeile, weil „für welches Gericht“ bei langen Titeln mit „…“ endet */
+            const gibt = art => item.vonDir.some(v => v.art === art);
+            const hinweis = [gibt('drin') && 'deine Notiz ist schon mitgezählt', gibt('ohne') && 'auch von dir notiert, ohne Menge',
+                gibt('doppelt') && 'steht doppelt drauf, zählt nur einmal'].filter(Boolean).join(' · ');
+            const zeile = html => `<span class="item-rechnung">${html}</span>`;
+            const unten = hinweis ? zeile(hinweis) : '';
+            if (!item.basis) return unten;
+            const b = item.basis;
+            const wort = b.vonHand ? 'geändert auf' : b.remaining ? 'fehlt noch' : 'Wochenkorb';
+            const teile = [`${wort} <span>${P.esc(P.formatAmounts(b) || 'ohne Menge')}</span>`]
+                .concat(item.vonDir.filter(v => v.art === 'dazu').map(v =>
+                    `${v.rezept ? P.esc(v.titel || 'Rezeptseite') : 'von dir'} <span>${P.esc(P.formatAmount(v.menge))}</span>${v.inhalt ? ` (${P.esc(P.formatAmount(v.inhalt))})` : ''}`));
+            const summe = P.formatAmounts(b) && item.amounts.length === 1 ? ` = <b><span>${P.esc(P.formatAmounts(item))}</span></b>` : '';
+            return zeile(teile.join(' + ') + summe) + unten;
+        }
+
         function noteFor(item) {
             const parts = [aenderungsNotiz(item)].filter(Boolean);
-            if (item.remaining) {
+            if ((item.basis || item).remaining) {
                 const s = item.stock;
                 parts.push(`Im Vorrat: ${s.amount} ${s.unit} – reicht nicht ganz`);
             }
             if (item.recipes.length) parts.push(`für ${item.recipes.join(', ')}`);
-            if (item.vonDir) {
-                const was = item.vonDir.map(v => [v.name !== item.name ? v.name : '', v.menge ? P.formatAmount(v.menge) : ''].filter(Boolean).join(' ')).filter(Boolean);
-                parts.push(was.length ? `auch von dir notiert: ${was.join(', ')}` : 'auch von dir notiert');
-            }
             return parts.join(' · ');
         }
 
@@ -1666,22 +1700,26 @@
                 }
             });
 
+            const notizen = new Map();
             state.eigene.forEach((eintrag, i) => {
                 const text = eigenText(eintrag);
-                const menge = eigenMenge(eintrag);
                 /* Steht es schon für ein Rezept auf der Liste? Dann nicht doppelt zeigen, sondern zusammenlegen. */
                 /* (Nach dem Kauf neu notiert → eigene Zeile, sonst verschwindet es beim schon Gekauften.) */
                 const passt = it => it.own === undefined && gleicherArtikel(it.name, text)
                     && !(eintrag && eintrag.neu && state.gekauft.includes(it.key));
                 const treffer = buy.find(passt) || erledigt.find(passt);
                 if (treffer) {
-                    treffer.vonDir = treffer.vonDir || [];
-                    treffer.vonDir.push({ name: text, menge });
+                    if (!notizen.has(treffer)) notizen.set(treffer, []);
+                    notizen.get(treffer).push({ eintrag, own: i });
                     return;
                 }
+                const menge = eigenMenge(eintrag);
                 const eigen = { key: `eigen:${i}:${P.normalize(text)}`, name: text, category: eigenKategorie(eintrag), amounts: menge ? [menge] : [], recipes: [], own: i };
                 (istErledigt(eigen.key) ? erledigt : buy).push(eigen);
             });
+
+            /* Mengen aus dem Wochenkorb und eigene Notizen zusammenrechnen */
+            notizen.forEach((liste, item) => P.mitNotizen(week, item, liste, state));
 
             const toStore = buy.filter(i => state.gekauft.includes(i.key) && !state.eingeraeumt.includes(i.key));
             return { result, state, buy, have, toStore, erledigt };
@@ -1932,6 +1970,7 @@
                                         <input type="checkbox" id="${id}" data-bought="${P.esc(item.key)}" ${isDone ? 'checked' : ''} aria-label="${P.esc(item.name)} gekauft">
                                         <label ${labelArt}>
                                             <span class="item-name" title="${P.esc(item.name)}">${P.esc(item.name)}${amount ? ` · <span class="item-amount">${P.esc(amount)}</span>` : ''}</span>
+                                            ${rechnungHtml(item)}
                                             ${note ? `<span class="item-note">${P.esc(note)}</span>` : ''}
                                         </label>
                                         ${action}
