@@ -444,6 +444,24 @@
         .laden-wahl input { flex: 1 1 100%; width: 100%; min-width: 0; min-height: 44px; padding: 6px 12px; border: 2px solid rgba(245,166,35,.55); border-radius: 12px; background: #ffffff; font: inherit; font-size: 1.05rem; }
         .laden-wahl input:focus { border-color: var(--orange); outline: none; }
         .laden-wahl .small-button { flex: 1 1 auto; min-height: 42px; }
+        .laden-tipps { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+        /* Reihenfolge der Abteilungen in einem Laden: am ≡ ziehen */
+        .rf-knopf { display: block; width: 100%; min-height: 46px; margin: 0 0 14px; padding: 8px 14px; border: 2px solid var(--orange); border-radius: 18px; background: #ffffff; color: var(--orange-dark); font-family: "Architects Daughter", cursive; font-size: 1.15rem; overflow-wrap: anywhere; cursor: pointer; }
+        .rf-knopf:hover, .rf-knopf:focus-visible { background: #fff3dd; outline: none; }
+        .rf-knopf:focus-visible, .rf-griff:focus-visible { box-shadow: 0 0 0 3px rgba(245,166,35,.45); outline: none; }
+        .rf-knopf.fertig { margin: 18px 0 0; background: var(--orange); color: #ffffff; font-size: 1.25rem; }
+        .rf-titel { margin: 4px 0 6px; font-family: "Architects Daughter", cursive; font-size: 1.5rem; overflow-wrap: break-word; }
+        .rf-text { margin: 0 0 14px; color: var(--muted); }
+        .rf-liste { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+        .rf-zeile { display: flex; align-items: center; gap: 10px; box-sizing: border-box; padding: 4px 10px 4px 6px; border: 1.5px solid rgba(245,166,35,.45); border-radius: 16px; background: #fffaf0; font-size: 1.1rem; }
+        .rf-griff { flex: none; display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: #fff3dd; color: var(--orange-dark); font-size: 1.4rem; line-height: 1; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+        .rf-zeile b { flex: none; min-width: 1.5em; text-align: right; color: var(--orange-dark); font-weight: 600; }
+        .rf-name { flex: 1 1 0; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+        .rf-zieht { user-select: none; -webkit-user-select: none; }
+        .rf-zeile.is-gezogen { position: absolute; z-index: 5; border-color: var(--orange); background: #ffffff; box-shadow: 0 14px 30px rgba(0,0,0,.28); }
+        .rf-zeile.is-gezogen b { visibility: hidden; }
+        .rf-platz { display: grid; place-items: center; box-sizing: border-box; border: 2px dashed var(--orange); border-radius: 16px; background: #fff3dd; color: var(--orange-dark); font-family: "Architects Daughter", cursive; font-size: 1.1rem; }
+        .rf-meldung { min-height: 1.4em; margin: 12px 0 0; text-align: center; color: var(--muted); }
         .egal-kopf { margin: 26px 0 12px; padding-top: 14px; border-top: 2px dashed rgba(245,166,35,.5); font-size: 1.3rem; font-weight: 600; }
         .egal-kopf small { display: block; font-size: 0.92rem; font-weight: normal; color: var(--muted); }
         /* „+ Noch etwas dazu?“ oben: klappt das Feld dort auf (es gibt immer nur ein Feld) */
@@ -775,7 +793,7 @@
     <script src="assets/scripts/portionen.js?v=5"></script>
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
-    <script src="assets/scripts/planer.js?v=30"></script>
+    <script src="assets/scripts/planer.js?v=31"></script>
     <script>
         const P = window.KPPlaner;
         let week = P.currentWeek();
@@ -826,7 +844,7 @@
             return erlaubt.includes(i.category) ? i.category : 'Sonstiges';
         }
         function abschnitte(items) {
-            const erlaubt = P.vorratAbteilungen();
+            const erlaubt = P.abteilungenImLaden(ladenAktiv); /* in der Laden-Ansicht so, wie man durch den Laden läuft */
             const labelVon = i => abteilungVon(i, erlaubt);
             return [...erlaubt, 'Ohne Abteilung']
                 .map(label => ({ label, cat: label, items: items.filter(i => labelVon(i) === label) }))
@@ -1040,10 +1058,12 @@
         const LADEN_ANSICHT = 'ladenAnsicht'; /* nur für dieses Gerät, solange die Seite offen ist */
         let ladenAktiv = '';   /* '' = Alle, sonst der Name des Ladens */
         try { ladenAktiv = sessionStorage.getItem(LADEN_ANSICHT) || ''; } catch (e) { /* dann eben „Alle“ */ }
+        let rfOffen = false;   /* werden gerade die Abteilungen dieses Ladens sortiert? */
         let ladenOffen = null; /* key der Sache, für die gerade ein Laden gewählt wird */
         let ladenFeld = '';    /* offenes Eingabefeld: 'oben', 'sache', 'name' (umbenennen) oder 'weg' (löschen) */
         function ladenZeigen(laden) {
             ladenAktiv = laden;
+            rfOffen = false;
             ladenNeu = null;
             try { sessionStorage.setItem(LADEN_ANSICHT, laden); } catch (e) { /* egal */ }
         }
@@ -1061,10 +1081,15 @@
                 <button type="button" class="small-button strong" data-laden-ok>${ok}</button>
                 <small id="ladenMeldung" role="status"></small>`;
         }
+        /* bekannte Läden zum Antippen, statt sie einzutippen */
+        function ladenTipps() {
+            const tipps = P.ladenVorschlaege();
+            return tipps.length ? `<span class="laden-tipps">${tipps.map(l => `<button type="button" class="laden-knopf neu" data-laden-tipp="${P.esc(l)}">+ ${P.esc(l)}</button>`).join('')}</span>` : '';
+        }
         function laedenHtml(offene) {
             const laeden = P.getLaeden();
             const neu = ladenFeld === 'oben'
-                ? `<div class="laden-wahl"><p>Wie heißt der Laden?</p>${ladenEingabe('Anlegen')}</div>`
+                ? `<div class="laden-wahl"><p>Wie heißt der Laden?</p>${ladenTipps()}${ladenEingabe('Anlegen')}</div>`
                 : `<button type="button" class="laden-knopf neu" data-laden-neu="oben">${laeden.length ? '+ Laden' : '🛒 Nach Läden aufteilen? + Laden'}</button>`;
             const knopf = (wert, name, zahl) => `<button type="button" class="laden-knopf${wert === ladenAktiv ? ' an' : ''}" data-laden-zeigen="${P.esc(wert)}" aria-pressed="${wert === ladenAktiv}">${P.esc(name)} · ${zahl}</button>`;
             return `<div class="laeden" role="group" aria-label="Laden wählen">
@@ -1100,7 +1125,7 @@
             const knopf = (wert, name) => `<button type="button" class="laden-knopf${wert === (laden || '') ? ' an' : ''}" data-laden-setzen="${P.esc(wert)}" aria-pressed="${wert === (laden || '')}">${P.esc(name)}</button>`;
             return `<div class="laden-wahl">
                 <p>Wo kaufst du ${P.esc(ladenName(item))}?</p>
-                ${ladenFeld === 'sache' ? ladenEingabe('Anlegen') : `
+                ${ladenFeld === 'sache' ? ladenTipps() + ladenEingabe('Anlegen') : `
                 ${P.getLaeden().map(l => knopf(l, l)).join('')}${knopf('', 'Egal wo')}
                 <button type="button" class="laden-knopf neu" data-laden-neu="sache">+ Laden</button>
                 <small>Ich merke mir das für den nächsten Einkauf.</small>`}
@@ -1153,6 +1178,12 @@
         }
         document.addEventListener('click', event => {
             const auf = sel => event.target.closest && event.target.closest(sel);
+            const tipp = auf('[data-laden-tipp]');
+            if (tipp) {
+                document.getElementById('ladenInput').value = tipp.dataset.ladenTipp;
+                ladenSpeichern();
+                return;
+            }
             const zeigen = auf('[data-laden-zeigen]'), fuer = auf('[data-laden-fuer]'), setzen = auf('[data-laden-setzen]'), neu = auf('[data-laden-neu]');
             if (zeigen) {
                 ladenZeigen(zeigen.dataset.ladenZeigen);
@@ -1186,6 +1217,124 @@
             if (event.target.id !== 'ladenInput') return;
             if (event.key === 'Enter') { event.preventDefault(); ladenSpeichern(); }
             if (event.key === 'Escape') { ladenFeld = ''; render(); }
+        });
+
+        /* ---------- Reihenfolge der Abteilungen in einem Laden: am ≡ festhalten und ziehen ---------- */
+        function rfKnopf() {
+            return ladenAktiv ? `<button type="button" class="rf-knopf" data-rf-auf>↕ Reihenfolge bei ${P.esc(ladenAktiv)}</button>` : '';
+        }
+        function rfHtml() {
+            return `<h2 class="rf-titel">So läufst du durch ${P.esc(ladenAktiv)}</h2>
+                <p class="rf-text">Halte ≡ fest und zieh die Abteilung dahin, wo sie im Laden kommt. Gilt nur für ${P.esc(ladenAktiv)}.</p>
+                <ol class="rf-liste">
+                    ${P.abteilungenImLaden(ladenAktiv).map((a, i) => `<li class="rf-zeile" data-abt="${P.esc(a)}">
+                        <button type="button" class="rf-griff" title="Festhalten und ziehen" aria-label="${P.esc(a)} verschieben: festhalten und ziehen, oder Pfeiltasten hoch und runter">≡</button>
+                        <b>${i + 1}.</b><span class="rf-name">${P.esc(a)}</span></li>`).join('')}
+                </ol>
+                <p class="rf-meldung" id="rfMeldung" role="status"></p>
+                <button type="button" class="rf-knopf fertig" data-rf-zu>Fertig</button>
+                ${P.hatLadenReihenfolge(ladenAktiv) ? '<div class="list-tools"><button type="button" class="link-button" data-rf-normal>Wieder normale Reihenfolge</button></div>' : ''}`;
+        }
+        const rfZeilen = () => [...listSheet.querySelectorAll('.rf-zeile')];
+        const rfZeile = abt => rfZeilen().find(z => z.dataset.abt === abt);
+        function rfMelden(text) {
+            const m = document.getElementById('rfMeldung');
+            if (m) m.textContent = text;
+        }
+        /* Abteilung vor eine andere stellen (vor = null: ans Ende) */
+        function rfStellen(abt, vor) {
+            const alt = P.abteilungenImLaden(ladenAktiv);
+            const neu = alt.filter(a => a !== abt);
+            neu.splice(vor === null ? neu.length : neu.indexOf(vor), 0, abt);
+            const anders = neu.join('|') !== alt.join('|');
+            if (anders) P.setLadenReihenfolge(ladenAktiv, neu);
+            render();
+            if (anders) rfMelden(`✓ „${abt}“ ist jetzt an ${neu.indexOf(abt) + 1}. Stelle.`);
+        }
+        let rfZug = null;
+        function rfStart() {
+            const { zeile, liste } = rfZug;
+            const platz = document.createElement('li');
+            platz.className = 'rf-platz';
+            platz.textContent = 'hierhin';
+            platz.style.height = zeile.offsetHeight + 'px';
+            liste.insertBefore(platz, zeile);
+            zeile.style.width = platz.offsetWidth + 'px';
+            zeile.style.left = platz.offsetLeft + 'px';
+            zeile.classList.add('is-gezogen');
+            liste.classList.add('rf-zieht');
+            rfZug.platz = platz;
+            rfZug.laeuft = true;
+            /* am Bildschirmrand weiterscrollen */
+            const tick = () => {
+                if (!rfZug || !rfZug.laeuft) return;
+                const rand = 90;
+                const tempo = rfZug.y < rand ? -9 : rfZug.y > window.innerHeight - rand ? 9 : 0;
+                const r = liste.getBoundingClientRect();
+                if (tempo < 0 ? r.top < rand : tempo > 0 && r.bottom > window.innerHeight - rand) window.scrollBy({ top: tempo, behavior: 'instant' });
+                rfSetzen();
+                requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+        }
+        function rfSetzen() {
+            const { zeile, liste, platz } = rfZug;
+            const oben = rfZug.y - rfZug.griffY;
+            zeile.style.top = (oben - liste.getBoundingClientRect().top) + 'px';
+            const mitte = oben + zeile.offsetHeight / 2;
+            const vor = rfZeilen().find(z => { const r = z.getBoundingClientRect(); return z !== zeile && r.top + r.height / 2 > mitte; }) || null;
+            liste.insertBefore(platz, vor);
+            rfZug.vor = vor ? vor.dataset.abt : null;
+        }
+        function rfEnde(gilt) {
+            const z = rfZug;
+            rfZug = null;
+            if (!z) return;
+            if (!z.laeuft) { if (gilt) rfMelden('Festhalten und nach oben oder unten ziehen'); return; }
+            if (gilt) rfStellen(z.zeile.dataset.abt, z.vor); else render();
+        }
+        document.addEventListener('pointerdown', event => {
+            const griff = event.target.closest && event.target.closest('.rf-griff');
+            if (!griff || rfZug || (event.pointerType === 'mouse' && event.button !== 0)) return;
+            event.preventDefault();
+            const zeile = griff.closest('.rf-zeile');
+            rfZug = { id: event.pointerId, zeile, liste: zeile.parentElement, startY: event.clientY, y: event.clientY, griffY: event.clientY - zeile.getBoundingClientRect().top, laeuft: false };
+            try { griff.setPointerCapture(event.pointerId); } catch (e) { /* geht auch ohne */ }
+        });
+        window.addEventListener('pointermove', event => {
+            if (!rfZug || event.pointerId !== rfZug.id) return;
+            rfZug.y = event.clientY;
+            if (!rfZug.laeuft && Math.abs(event.clientY - rfZug.startY) > 5) rfStart();
+            if (rfZug.laeuft) rfSetzen();
+        });
+        window.addEventListener('pointerup', event => { if (rfZug && event.pointerId === rfZug.id) rfEnde(true); });
+        window.addEventListener('pointercancel', event => { if (rfZug && event.pointerId === rfZug.id) rfEnde(false); });
+        document.addEventListener('contextmenu', event => { if (event.target.closest && event.target.closest('.rf-griff')) event.preventDefault(); });
+        document.addEventListener('keydown', event => {
+            if (rfZug && event.key === 'Escape') { rfEnde(false); return; }
+            const griff = event.target.closest && event.target.closest('.rf-griff');
+            if (!griff || rfZug || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+            event.preventDefault();
+            const abt = griff.closest('.rf-zeile').dataset.abt;
+            const liste = P.abteilungenImLaden(ladenAktiv);
+            const i = liste.indexOf(abt);
+            if (event.key === 'ArrowUp' ? i > 0 : i < liste.length - 1) rfStellen(abt, event.key === 'ArrowUp' ? liste[i - 1] : liste[i + 2] || null);
+            const zeile = rfZeile(abt);
+            zeile.querySelector('.rf-griff').focus({ preventScroll: true });
+            zeile.scrollIntoView({ block: 'nearest' });
+        });
+        document.addEventListener('click', event => {
+            const auf = sel => event.target.closest && event.target.closest(sel);
+            if (auf('[data-rf-normal]')) {
+                P.setLadenReihenfolge(ladenAktiv, null);
+                render();
+                rfMelden('✓ Wieder in der normalen Reihenfolge.');
+            } else if (auf('[data-rf-auf]') || auf('[data-rf-zu]')) {
+                rfOffen = !!auf('[data-rf-auf]');
+                ladenOffen = null; ladenFeld = ''; dazuWo = ''; eintragOffen = null; mengeOffen = null;
+                render();
+                window.scrollTo({ top: listSheet.getBoundingClientRect().top + window.scrollY - 12, behavior: 'instant' });
+            }
         });
 
         /* Eigenen Eintrag ändern (z. B. verschrieben): Name antippen, Feld mit Menge und Name geht auf */
@@ -1558,9 +1707,16 @@
                 `<span class="stat"><strong>${result.recipesCount}</strong> ${result.recipesCount === 1 ? 'Gericht' : 'Gerichte'}</span>`
             ].join('') : '';
 
+            if (ladenAktiv && rfOffen) {
+                listSheet.innerHTML = laeden + rfHtml();
+                haveSheet.hidden = true;
+                return;
+            }
+
             if (!result.recipesCount && !result.items.length && !state.eigene.length && !erledigt.length) {
                 listSheet.innerHTML = `
                     ${P.getLaeden().length ? laeden : ''}
+                    ${rfKnopf()}
                     <div class="empty">
                         <img src="assets/figuren/pilot-hinweis-halb.png" alt="">
                         <p>Für diese Woche ist noch nichts geplant.<br>Leg im Wochenkorb fest, was ihr essen wollt – dann schreibe ich die Liste.</p>
@@ -1635,6 +1791,7 @@
 
             listSheet.innerHTML = `
                 ${laeden}
+                ${rfKnopf()}
                 ${feldWo === 'oben' ? ownForm('oben') : dazuKnopf('oben')}
                 ${stockHint}${mitgenommen}
                 ${groups.length ? groups.map(g => gruppeHtml(g, true)).join('') : ladenAktiv
@@ -1958,7 +2115,7 @@
             });
         }
     </script>
-    <script src="assets/scripts/tipps.js?v=16"></script>
+    <script src="assets/scripts/tipps.js?v=17"></script>
     <script src="assets/scripts/sprache.js?v=2"></script>
     <script src="assets/scripts/menue.js?v=7"></script>
     <script src="assets/scripts/offline.js?v=1"></script>
