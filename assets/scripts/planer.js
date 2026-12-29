@@ -10,7 +10,7 @@
  *   Wochenplan-Einträge bekommen nach "Gekocht" { gekocht: "<Datum>" } und fallen aus der Einkaufsliste.
  *   kuechenpilotGrundvorratDetails  (kommt von vorrat.html)
  *   kuechenpilotKaeufe        { "<key>": { name, daten: ["2026-11-22", …], spaeter: "<Datum>" } }  (wann was gekauft wurde)
- *   kuechenpilotLaeden        { laeden: ["Lidl", …], zuordnung: { "<artikel>": "Lidl" } }  (wo was gekauft wird)
+ *   kuechenpilotLaeden        { laeden: ["Lidl", …], zuordnung: { "<artikel>": "Lidl" }, reihenfolge: { "Lidl": ["Brot & Backwaren", …] }, weg: ["dm"] }  (wo was gekauft wird)
  */
 (function () {
     const KEYS = {
@@ -180,6 +180,13 @@
         a.eigene[i] = n;
         Object.keys(a.zuordnung).forEach(k => { if (a.zuordnung[k] === alt) a.zuordnung[k] = n; });
         writeJson(ABT_KEY, a);
+        /* auch in den Reihenfolgen der Läden, damit sie an ihrem Platz bleibt */
+        const l = leseLaeden();
+        const mit = Object.values(l.reihenfolge).filter(r => Array.isArray(r) && r.includes(alt));
+        if (mit.length) {
+            mit.forEach(r => { r[r.indexOf(alt)] = n; });
+            writeJson(LADEN_KEY, l);
+        }
         return true;
     }
     /* Löschen: die Sachen darin kommen wieder in ihre normale Abteilung */
@@ -198,12 +205,52 @@
 
     /* Läden: Wo wird was gekauft? Wird beim Artikel gemerkt, ohne Eintrag heißt „egal wo“. */
     const LADEN_KEY = 'kuechenpilotLaeden';
+    /* Diese Läden stehen von selbst mit da, sobald jemand überhaupt nach Läden aufteilt. Sie werden beim Lesen ergänzt
+       und nicht extra gespeichert, sonst könnte ein Gerät mit altem Stand die Wolke überschreiben.
+       weg = davon gelöscht oder umbenannt, kommt nicht wieder. */
+    const LADEN_STANDARD = ['dm', 'Rossmann'];
+    const LADEN_VORSCHLAEGE = ['Lidl', 'Aldi', 'Edeka', 'Rewe', ...LADEN_STANDARD];
     function leseLaeden() {
         const v = readJson(LADEN_KEY, null);
+        const laeden = v && Array.isArray(v.laeden) ? v.laeden.filter(x => typeof x === 'string' && x.trim()) : [];
+        const weg = v && Array.isArray(v.weg) ? v.weg : [];
+        if (laeden.length) LADEN_STANDARD.forEach(s => {
+            if (!weg.includes(s) && !laeden.some(x => normalize(x) === normalize(s))) laeden.push(s);
+        });
         return {
-            laeden: v && Array.isArray(v.laeden) ? v.laeden.filter(x => typeof x === 'string' && x.trim()) : [],
-            zuordnung: v && v.zuordnung && typeof v.zuordnung === 'object' ? v.zuordnung : {}
+            laeden, weg,
+            zuordnung: v && v.zuordnung && typeof v.zuordnung === 'object' ? v.zuordnung : {},
+            reihenfolge: v && v.reihenfolge && typeof v.reihenfolge === 'object' ? v.reihenfolge : {}
         };
+    }
+    function ladenWeg(l, name) {
+        const s = LADEN_STANDARD.find(x => normalize(x) === normalize(name));
+        if (s && !l.weg.includes(s)) l.weg.push(s);
+    }
+    /* Bekannte Läden, die es noch nicht gibt (zum Antippen beim Anlegen) */
+    function ladenVorschlaege() {
+        const da = getLaeden().map(normalize);
+        return LADEN_VORSCHLAEGE.filter(x => !da.includes(normalize(x)));
+    }
+    /* Abteilungen so, wie sie in diesem Laden kommen. Was in der gemerkten Reihenfolge fehlt
+       (z. B. eine neue eigene Abteilung), steht hinter der Abteilung, nach der es sonst auch kommt. */
+    function abteilungenImLaden(laden) {
+        const normal = vorratAbteilungen();
+        const eigene = laden ? leseLaeden().reihenfolge[laden] : null;
+        if (!Array.isArray(eigene)) return normal;
+        const liste = eigene.filter((a, i) => normal.includes(a) && eigene.indexOf(a) === i);
+        normal.forEach((a, i) => {
+            if (!liste.includes(a)) liste.splice(i ? liste.indexOf(normal[i - 1]) + 1 : 0, 0, a);
+        });
+        return liste;
+    }
+    function hatLadenReihenfolge(laden) { return Array.isArray(leseLaeden().reihenfolge[laden]); }
+    /* liste = null: wieder die normale Reihenfolge */
+    function setLadenReihenfolge(laden, liste) {
+        const l = leseLaeden();
+        if (!l.laeden.includes(laden)) return;
+        if (liste) l.reihenfolge[laden] = liste.slice(); else delete l.reihenfolge[laden];
+        writeJson(LADEN_KEY, l);
     }
     const ladenSauber = name => String(name || '').replace(/\s+/g, ' ').trim();
     function getLaeden() { return leseLaeden().laeden; }
@@ -215,6 +262,7 @@
         const da = l.laeden.find(x => normalize(x) === normalize(n));
         if (da) return da;
         l.laeden.push(n);
+        l.weg = l.weg.filter(x => normalize(x) !== normalize(n));
         writeJson(LADEN_KEY, l);
         return n;
     }
@@ -224,6 +272,8 @@
         const i = l.laeden.indexOf(alt);
         if (i < 0 || !n || l.laeden.some((x, k) => k !== i && normalize(x) === normalize(n))) return false;
         l.laeden[i] = n;
+        if (normalize(alt) !== normalize(n)) ladenWeg(l, alt);
+        if (l.reihenfolge[alt]) { const r = l.reihenfolge[alt]; delete l.reihenfolge[alt]; l.reihenfolge[n] = r; }
         Object.keys(l.zuordnung).forEach(k => { if (l.zuordnung[k] === alt) l.zuordnung[k] = n; });
         writeJson(LADEN_KEY, l);
         return true;
@@ -232,6 +282,8 @@
     function removeLaden(name) {
         const l = leseLaeden();
         l.laeden = l.laeden.filter(x => x !== name);
+        ladenWeg(l, name);
+        delete l.reihenfolge[name];
         Object.keys(l.zuordnung).forEach(k => { if (l.zuordnung[k] === name) delete l.zuordnung[k]; });
         writeJson(LADEN_KEY, l);
     }
@@ -1719,7 +1771,7 @@
         readJson, writeJson, esc, normalize, istRezeptEintrag,
         getPersonen, setPersonen,
         getEigeneAbteilungen, addAbteilung, getAbteilungFuer, setAbteilungFuer, renameAbteilung, removeAbteilung, VORRAT_GRUPPEN, vorratAbteilungen, abteilungSetzen, vorratGruppe,
-        getLaeden, addLaden, renameLaden, removeLaden, getLadenFuer, setLadenFuer,
+        getLaeden, addLaden, renameLaden, removeLaden, getLadenFuer, setLadenFuer, ladenVorschlaege, abteilungenImLaden, hatLadenReihenfolge, setLadenReihenfolge,
         getLagerorte, addLagerort, addUnterort, ortTeile, stelleLagerortVor, moveLagerort, hatEigeneOrtReihenfolge, sortLagerorteAlphabetisch, getOrtFuer, setOrtFuer, renameLagerort, removeLagerort, vorschlagOrt,
         isoDate, parseIso, mondayOf, currentWeek, setWeek, shiftWeek, weekDays, weekLabel,
         getPlan, savePlan, planArt, defaultMenge, factorFor, mengeLabel, weekEntries,
