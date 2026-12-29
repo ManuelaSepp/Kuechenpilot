@@ -1635,7 +1635,9 @@
         else if (unit === 'g' || unit === 'ml') { amount = amount >= 20 ? Math.ceil(amount / 5) * 5 : Math.ceil(amount); }
         else if (COUNT_UNITS.includes(unit)) { amount = Math.ceil(amount - 0.01); }
         else if (unit === 'TL' || unit === 'EL') { amount = Math.max(0.5, Math.round(amount * 2) / 2); }
-        const text = niceNumber(amount);
+        /* 1050 g sind „1,05 kg“, nicht „1,1 kg“ */
+        const genau = (unit === 'kg' || unit === 'l') && !/[¼½¾]/.test(niceNumber(amount));
+        const text = genau ? String(Math.round(amount * 100) / 100).replace('.', ',') : niceNumber(amount);
         if (unit === 'Stück') return text;
         const MEHRZAHL = { Packung: 'Packungen', Dose: 'Dosen', Flasche: 'Flaschen', Glas: 'Gläser', Rolle: 'Rollen', Kiste: 'Kisten', Netz: 'Netze' };
         if (amount !== 1 && MEHRZAHL[unit]) return `${text} ${MEHRZAHL[unit]}`;
@@ -1645,7 +1647,9 @@
     function formatAmounts(item) {
         if (item.remaining) return formatAmount(item.remaining);
         if (!item.amounts.length) return '';
-        return item.amounts.map(formatAmount).join(' + ');
+        /* „1 Netz + 1 Stück“: neben einer anderen Einheit braucht auch die Stückzahl ihr Wort */
+        if (item.amounts.length > 1) return item.amounts.map(a => formatAmount(a) + (a.unit === 'Stück' ? ' Stück' : '')).join(' + ');
+        return formatAmount(item.amounts[0]);
     }
 
     /* ---------- Einkauf-Status (abgehakt usw.) ---------- */
@@ -1756,6 +1760,111 @@
         return !!(ca && cb && ca.name === cb.name);
     }
 
+    /* ---------- Eigene Notizen mit den Mengen aus dem Wochenkorb zusammenrechnen ---------- */
+
+    const REZEPT_EINHEITEN = new Set(['g', 'kg', 'ml', 'l', 'TL', 'EL', 'Prise', 'Prisen', 'Msp.', 'Bund', 'Dose', 'Dosen', 'Glas', 'Flasche', 'Becher', 'Päckchen', 'Pck.', 'Packung', 'Scheiben', 'Zehe', 'Zehen']
+        .concat(RECIPES.flatMap(r => (r.zutaten || []).map(z => z.einheit)).filter(Boolean)));
+
+    /* { name, menge } eines eigenen Eintrags. Zutaten von einer Rezeptseite haben die Menge vorne im Text („500 g Joghurt“). */
+    function notizLesen(e) {
+        const text = typeof e === 'string' ? e : (e && e.text) || '';
+        if (e && typeof e === 'object' && e.menge) return { name: text, menge: { amount: Number(e.menge), unit: e.einheit || 'Stück' } };
+        const m = istRezeptEintrag(e) && text.match(/^\s*((?:ca\.?\s*)?[\d½¼¾⅓⅔⅛][\d.,\/\s½¼¾⅓⅔⅛–-]*)(.*)$/);
+        const zahl = m && parseNumber(m[1]);
+        if (!zahl) return { name: text, menge: null };
+        const einheit = [...REZEPT_EINHEITEN].sort((a, b) => b.length - a.length).find(u => m[2].startsWith(u + ' ')) || '';
+        return { name: m[2].slice(einheit.length).trim(), menge: { amount: zahl, unit: einheit || 'Stück' } };
+    }
+
+    /*
+     * Zutaten, die über „Auf die Einkaufsliste“ von einer Rezeptseite kamen: Wie oft kommt die Menge zum Wochenkorb dazu?
+     * Steht dasselbe Rezept auch im Wochenkorb, ist sie dort schon mitgezählt (0). Neuere Einträge kennen ihr Rezept
+     * (e.von = [id, …]), bei älteren wird es an Zutat und Menge erkannt.
+     */
+    function rezeptNotizZaehlt(e, geplant) {
+        if (Array.isArray(e.von) && e.von.length) return e.von.filter(id => !geplant.some(g => g.recipe.id === id)).length;
+        const { name, menge } = notizLesen(e);
+        const da = geplant.some(({ entry, recipe, day }) => (recipe.zutaten || []).some(z => {
+            if (normalize(z.name || z.text) !== normalize(name)) return false;
+            const original = parseNumber(z.menge);
+            if (!menge || original === null) return !menge && original === null;
+            const f = factorFor(entry, recipe, day.key);
+            return [1, f, Number(entry.tage) === 2 ? f / 2 : f, factorFor({ id: recipe.id }, recipe)].some(x => Math.abs(original * x - menge.amount) <= menge.amount * 0.1);
+        }));
+        return da ? 0 : 1;
+    }
+
+    /* Mengen addieren. g/kg und ml/l passen zusammen; Packungen, Becher usw. werden über die Packungsgröße umgerechnet,
+       wenn die andere Menge in g/ml dasteht. Was nicht zusammenpasst, bleibt nebeneinander stehen („1 Netz + 1 Stück“). */
+    function mengenZusammen(mengen, name, category) {
+        const gml = u => u === 'g' || u === 'ml';
+        const roh = mengen.map(m => Object.assign(toBase(m.amount, m.unit), { packung: istBehaelter(m.unit) }));
+        const groesse = packungsGroesse(name);
+        const g = groesse && toBase(groesse.amount, groesse.unit);
+        const umrechnen = g && roh.some(r => !r.packung && (gml(g.unit) ? gml(r.unit) : r.unit === g.unit));
+        const sums = new Map();
+        roh.forEach(r => {
+            /* „3 Milch“ sind 3 Packungen, „3 Kartoffeln“ aber keine 3 Netze */
+            const alsPackung = r.packung || (r.unit === 'Stück' && gml(g && g.unit) && category !== CAT.gemuese);
+            const x = umrechnen && alsPackung ? { amount: r.amount * g.amount, unit: g.unit } : r;
+            sums.set(x.unit, (sums.get(x.unit) || 0) + x.amount);
+        });
+        const packung = mengen.some(m => m.unit === 'Packung');
+        return mergeUnits(sums, category === CAT.gewuerz).map(a => (packung && a.unit === 'Päckchen' ? { amount: a.amount, unit: 'Packung' } : a));
+    }
+
+    /*
+     * Eigene Notizen zu einer Zutat aus dem Wochenkorb dazurechnen. notizen: [{ eintrag, own }]
+     * Setzt item.vonDir = [{ name, menge, own, art, titel }] mit art
+     *   dazu    = wird dazugerechnet            ohne = ohne Menge notiert
+     *   doppelt = dasselbe Rezept steht schon im Wochenkorb
+     *   drin    = in der von Hand geänderten Gesamtmenge schon enthalten
+     * Kommt etwas dazu, ist item.amounts die Gesamtmenge und item.basis die Menge ohne die Notizen.
+     */
+    function mitNotizen(monday, item, notizen, state) {
+        const geplant = weekEntries(monday).filter(x => !x.entry.gekocht);
+        const a = (state.angepasst || {})[item.key] || {};
+        const festeMenge = !!(a.menge || a.ohneMenge);
+        item.vonDir = notizen.map(({ eintrag, own }) => {
+            const { menge } = notizLesen(eintrag);
+            const v = { name: typeof eintrag === 'string' ? eintrag : eintrag.text, menge, own, art: menge ? 'dazu' : 'ohne' };
+            if (istRezeptEintrag(eintrag)) {
+                const mal = rezeptNotizZaehlt(eintrag, geplant);
+                v.rezept = true;
+                const fremd = (eintrag.von || []).filter(id => !geplant.some(x => x.recipe.id === id)).map(id => BY_ID.get(id)).filter(Boolean);
+                v.titel = fremd.map(r => r.titel).join(', ');
+                if (!mal) v.art = 'doppelt';
+                else if (menge) v.menge = { amount: menge.amount * mal, unit: menge.unit };
+            }
+            /* Änderungen ohne „summe“ stammen von früher, da galt die geänderte Menge für alles zusammen */
+            if (v.art !== 'doppelt' && festeMenge && (eintrag.drin || !a.summe)) v.art = 'drin';
+            return v;
+        });
+        const dazu = item.vonDir.filter(v => v.art === 'dazu');
+        if (!dazu.length) return item;
+        item.basis = { amounts: item.amounts, remaining: item.remaining, vonHand: festeMenge };
+        const vorher = item.remaining ? [item.remaining] : item.amounts;
+        item.amounts = mengenZusammen(vorher.concat(dazu.map(v => v.menge)), item.name, item.category);
+        item.remaining = null;
+        /* „2 Packungen (800 g)“, wenn dafür die Packungsgröße gebraucht wurde */
+        dazu.forEach(v => {
+            const einheit = toBase(1, v.menge.unit).unit;
+            const g = packungsGroesse(item.name);
+            if (g && item.amounts.length === 1 && item.amounts[0].unit !== einheit && toBase(1, g.unit).unit === item.amounts[0].unit && (istBehaelter(v.menge.unit) || einheit === 'Stück')) v.inhalt = { amount: v.menge.amount * g.amount, unit: g.unit };
+        });
+        return item;
+    }
+
+    /* Gesamtmenge von Hand geändert: Alles, was bis dahin notiert war, steckt darin. Späteres wird dazugerechnet. */
+    function notizenSindDrin(state, item, name) {
+        state.angepasst[item.key].summe = true;
+        state.eigene = state.eigene.map(e => {
+            const text = typeof e === 'string' ? e : e.text;
+            if (!gleicherArtikel(name || item.name, text)) return e;
+            return Object.assign({}, typeof e === 'string' ? { text: e } : e, { drin: true }, istRezeptEintrag(e) ? { rezept: true } : {});
+        });
+    }
+
     function wochenZutaten(monday, state) {
         try { return mitAenderungen(buildShoppingList(monday).items || [], state); } catch (e) { return []; }
     }
@@ -1766,7 +1875,13 @@
      */
     function notizHinzu(monday, state, eintrag) {
         const e = typeof eintrag === 'string' ? { text: eintrag } : Object.assign({}, eintrag);
-        if (wochenZutaten(monday, state).some(i => state.gekauft.includes(i.key) && gleicherArtikel(i.name, e.text))) e.neu = true;
+        delete e.drin;
+        const zutaten = wochenZutaten(monday, state);
+        zutaten.filter(i => gleicherArtikel(i.name, e.text)).forEach(i => {
+            const a = state.angepasst && state.angepasst[i.key];
+            if (a && (a.menge || a.ohneMenge) && !a.summe) notizenSindDrin(state, i);
+        });
+        if (zutaten.some(i => state.gekauft.includes(i.key) && gleicherArtikel(i.name, e.text))) e.neu = true;
         state.eigene.push(e);
     }
 
@@ -1821,6 +1936,6 @@
         getStockDetails, saveStockDetails, addToStock, removeFromStock, packungsGroesse, setPackungsGroesse, standardPackung, loeffelMenge, istBehaelter, markCooked, snapshot, restore, stockCoverage,
         recordPurchase, rhythmOf, dueReminders, snoozeReminder,
         buildShoppingList, mitAenderungen, formatAmount, formatAmounts,
-        getShopState, saveShopState, gleicherArtikel, notizHinzu, stehtAufListe
+        getShopState, saveShopState, gleicherArtikel, notizLesen, mengenZusammen, mitNotizen, notizenSindDrin, notizHinzu, stehtAufListe
     };
 })();
