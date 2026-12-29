@@ -282,6 +282,21 @@
 
         .stat strong { color: var(--orange-dark); }
 
+        /* „2 Gerichte“ antippen → Namen und Tage */
+        .gerichte-liste {
+            list-style: none;
+            margin: 10px 0 0;
+            padding: 4px 14px;
+            border: 2px solid var(--line);
+            border-radius: 14px;
+            background: #ffffff;
+            text-align: left;
+        }
+        .gerichte-liste[hidden] { display: none; }
+        .gerichte-liste li { padding: 8px 0; overflow-wrap: anywhere; }
+        .gerichte-liste li + li { border-top: 1px solid var(--line); }
+        .gerichte-liste .tag { display: block; color: var(--orange-dark); font-size: 0.95rem; }
+
         .group + .group { margin-top: 22px; }
 
         .group h2 {
@@ -774,6 +789,7 @@
                         </div>
                     </div>
                     <div class="stats" id="stats"></div>
+                    <ul class="gerichte-liste" id="gerichteListe" aria-label="Geplante Gerichte" hidden></ul>
                 </div>
 
                 <div class="button-row">
@@ -1801,6 +1817,30 @@
                 </ul>`;
         }
 
+        /* Box „2 Gerichte“: klappt auf und zeigt Tag und Name (nur zum Ansehen).
+           Schon Gekochtes zählt nicht mit, genau wie bei der Zahl in der Box. */
+        let gerichteOffen = false;
+        function gerichteZeigen() {
+            const knopf = document.getElementById('gerichteKnopf');
+            const liste = document.getElementById('gerichteListe');
+            const auf = !!knopf && gerichteOffen;
+            liste.hidden = !auf;
+            if (!knopf) return;
+            knopf.setAttribute('aria-expanded', String(auf));
+            knopf.querySelector('.pfeil').textContent = auf ? '▴' : '▾';
+            const tage = P.weekDays(week);
+            liste.innerHTML = P.weekEntries(week).filter(e => !e.entry.gekocht).map(({ day, entry, recipe }) => {
+                const morgen = tage[tage.findIndex(t => t.key === day.key) + 1];
+                const tag = Number(entry.tage) === 2 ? `${day.name} und ${morgen ? morgen.name : 'Montag'}` : day.name;
+                return `<li><span class="tag">${tag}</span>${P.esc(recipe.titel)}</li>`;
+            }).join('');
+        }
+        document.addEventListener('click', event => {
+            if (!event.target.closest || !event.target.closest('#gerichteKnopf')) return;
+            gerichteOffen = !gerichteOffen;
+            gerichteZeigen();
+        });
+
         function render() {
             P.setWeek(week);
             document.getElementById('weekLabel').textContent = P.weekLabel(week);
@@ -1815,8 +1855,9 @@
                 have.length
                     ? `<button type="button" class="stat" data-zeig="da"><strong>${have.length}</strong> schon da <span class="pfeil" aria-hidden="true">▾</span></button>`
                     : '<span class="stat"><strong>0</strong> schon da</span>',
-                `<span class="stat"><strong>${result.recipesCount}</strong> ${result.recipesCount === 1 ? 'Gericht' : 'Gerichte'}</span>`
+                `<button type="button" class="stat" id="gerichteKnopf" aria-controls="gerichteListe"><strong>${result.recipesCount}</strong> ${result.recipesCount === 1 ? 'Gericht' : 'Gerichte'} <span class="pfeil" aria-hidden="true"></span></button>`
             ].join('') : '';
+            gerichteZeigen();
 
             if (ladenAktiv && rfOffen) {
                 listSheet.innerHTML = laeden + rfHtml();
