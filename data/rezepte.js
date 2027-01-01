@@ -1,7 +1,7 @@
 // Rezeptdaten des Küchenpiloten (Stand siehe "stand"). Als JS statt JSON, damit rezepte.html auch per Doppelklick ohne Webserver funktioniert.
 window.KP_REZEPTE = {
   "version": 1,
-  "stand": "2026-12-28",
+  "stand": "2027-01-01",
   "hinweis": "Rezeptsammlung für den Küchenpiloten – ohne Bilder. Nährwerte sind Angaben aus den Quellen, keine Nachberechnung.",
   "rezepte": [
     {
@@ -5286,6 +5286,83 @@ window.KP_REZEPTE = {
       "quelle": {
         "art": "Hans Haas, gefunden bei Beate kocht",
         "url": "https://beate-kocht.de/2019/09/09/tomatenessenz-hans-haas/"
+      }
+    },
+    {
+      "id": "klassische-crepes",
+      "titel": "Klassische Crêpes",
+      "kategorie": "Süßspeise",
+      "tags": [
+        "Süßspeise",
+        "Pfanne",
+        "Crêpes",
+        "Vegetarisch"
+      ],
+      "portionen": 4,
+      "geraete": [
+        "Pfanne"
+      ],
+      "zutaten": [
+        {
+          "text": "250 g Mehl (Type 405)",
+          "menge": "250",
+          "einheit": "g",
+          "name": "Mehl (Type 405)"
+        },
+        {
+          "text": "4 Eier",
+          "menge": "4",
+          "einheit": "",
+          "name": "Eier"
+        },
+        {
+          "text": "500 ml Milch",
+          "menge": "500",
+          "einheit": "ml",
+          "name": "Milch"
+        },
+        {
+          "text": "100 ml Wasser oder Mineralwasser",
+          "menge": "100",
+          "einheit": "ml",
+          "name": "Wasser oder Mineralwasser"
+        },
+        {
+          "text": "50 g geschmolzene Butter",
+          "menge": "50",
+          "einheit": "g",
+          "name": "geschmolzene Butter"
+        },
+        {
+          "text": "12 g Zucker",
+          "menge": "12",
+          "einheit": "g",
+          "name": "Zucker"
+        },
+        {
+          "text": "1 g Salz",
+          "menge": "1",
+          "einheit": "g",
+          "name": "Salz"
+        }
+      ],
+      "schritte": [
+        "Mehl, Zucker und Salz mischen. Eier und die Hälfte der Milch dazugeben und glatt rühren. Dann die restliche Milch und das Wasser einrühren, zum Schluss die Butter.",
+        "Den Teig abgedeckt 30 Minuten ruhen lassen.",
+        "Die Crêpespfanne auf mittlerer Hitze vorheizen und dünn mit Butter auswischen. Pro Crêpe etwa 50 Milliliter Teig eingießen und die Pfanne sofort schwenken, damit er sich dünn verteilt.",
+        "Wenden, sobald der Rand sich löst und goldbraun ist (nach ca. 1 Minute), und die zweite Seite kurz backen.",
+        "Füllen: süß mit Zucker und Zitrone, Nutella, Apfelmus oder Obst, herzhaft mit Schinken und Käse oder Spinat und Feta."
+      ],
+      "tipps": [
+        "Tipp: Der Teig ist sehr flüssig, das ist richtig so.",
+        "Tipp: Die Menge für 4 Personen ergibt etwa 18 bis 20 dünne Crêpes.",
+        "Tipp: Für herzhafte Crêpes den Zucker weglassen.",
+        "Tipp: Mit laktosefreier Milch und Butter klappt es genauso.",
+        "Tipp: Der erste Crêpe wird oft nichts, das ist normal."
+      ],
+      "status": "vollständig",
+      "quelle": {
+        "art": "Küchenpilot-Chat"
       }
     }
   ]
