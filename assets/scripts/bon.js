@@ -97,5 +97,38 @@
         return cent > 0 ? cent : null;
     }
 
-    root.KPBon = { lies, alsCent };
+    /* ---------- Mehrere Bilder: Was gehört zusammen? ----------
+       teil = Ergebnis von lies() für ein Bild, dazu preise = Anzahl der Zeilen mit Preis. */
+
+    const preise = text => String(text || '').split('\n').filter(z => betraege(z).length).length;
+
+    function zusammen(teile) {
+        const sicher = teile.find(t => t.laden && !t.geraten);
+        const ersatz = teile.find(t => t.laden);
+        const erster = feld => (teile.find(t => t[feld]) || {})[feld] || null;
+        return { laden: ((sicher || ersatz) || {}).laden || null, geraten: !sicher && !!ersatz, datum: erster('datum'), cent: erster('cent') };
+    }
+
+    /* Zwei Bilder sind ein Bon, wenn sich nichts widerspricht und dem bisherigen noch etwas fehlt. Lieber einmal
+       zu wenig zusammenfassen als zu viel: Ein doppelter Bon fällt in der Liste auf, ein verschluckter nicht. */
+    function passt(gruppe, teil) {
+        const g = zusammen(gruppe);
+        if (g.cent && teil.cent) return g.cent === teil.cent && !(g.datum && teil.datum && g.datum !== teil.datum) && !(g.laden && teil.laden && g.laden !== teil.laden);
+        if (g.laden && teil.laden && g.laden !== teil.laden) return false;
+        if (g.datum && teil.datum && g.datum !== teil.datum) return false;
+        if (!teil.laden && !teil.datum && !teil.cent) return !g.cent && teil.preise >= 3;
+        return (!g.cent && !!teil.cent) || (!g.datum && !!teil.datum);
+    }
+
+    /* [teil, teil, …] → [[teil, teil], [teil], …] in der Reihenfolge der Bilder */
+    function gruppiere(teile) {
+        const gruppen = [];
+        teile.forEach(t => {
+            const g = gruppen.slice().reverse().find(x => passt(x, t));
+            if (g) g.push(t); else gruppen.push([t]);
+        });
+        return gruppen;
+    }
+
+    root.KPBon = { lies, alsCent, preise, zusammen, gruppiere };
 })(typeof window !== 'undefined' ? window : globalThis);

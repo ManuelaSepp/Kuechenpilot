@@ -372,6 +372,38 @@
         .bon-bilder img { max-width: 100%; max-height: 300px; border: 1px solid #dddddd; box-shadow: var(--shadow-small); cursor: zoom-in; }
         .bon-bilder img.ganz { max-height: none; cursor: zoom-out; }
 
+        .bon-karte {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px 12px;
+            width: 100%;
+            margin: 0 0 12px;
+            padding: 12px;
+            border: 2px solid rgba(245, 166, 35, 0.4);
+            border-radius: 18px;
+            background: #ffffff;
+            color: inherit;
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+        .bon-karte:hover, .bon-karte:focus-visible { border-color: var(--orange); outline: none; }
+        .bon-karte.fehlt { border-color: var(--red); background: #fff8f6; }
+        .bon-karte.da { background: #f6f2ea; }
+        .bon-karte .mini { flex: none; width: 40px; height: 54px; border: 1px solid #dddddd; background: #ffffff; object-fit: cover; object-position: top; display: grid; place-items: center; }
+        .bon-karte .worte { flex: 1 1 90px; min-width: auto; max-width: 100%; }
+        .bon-karte .worte > * { display: block; overflow-wrap: break-word; }
+        .bon-karte .worte strong { font-size: 1.15rem; }
+        .bon-karte .worte span { color: var(--muted); }
+        .bon-karte .worte small { margin-top: 3px; color: #8a5506; }
+        .bon-karte.fehlt .worte small { color: #97321f; }
+        .bon-karte .rechts { margin-left: auto; text-align: right; }
+        .bon-karte .rechts b { display: block; font-size: 1.15rem; }
+        .bon-karte.da .rechts b { text-decoration: line-through; opacity: 0.6; }
+        .bon-karte .rechts u { color: var(--orange-dark); font-size: 0.95rem; text-underline-offset: 3px; }
+        .stapel-summe { margin: 4px 0 14px; text-align: center; font-size: 1.1rem; }
+
         .feld { display: block; min-width: 0; margin: 0 0 16px; padding: 0; border: 0; }
         .feld > .titel { display: block; margin: 0 0 6px; padding: 0; font-size: 1.05rem; }
         .content .feld input { width: 100%; min-height: 50px; }
@@ -500,17 +532,31 @@
         <div class="content" id="ansichtNeu" hidden>
             <section class="sheet">
                 <h2>Neuer Einkauf</h2>
-                <p class="lead">Mach in der Lidl- oder Edeka-App ein Bildschirmfoto vom Kassenbon und wähl es hier aus.</p>
+                <p class="lead">Mach in der Lidl- oder Edeka-App ein Bildschirmfoto vom Kassenbon und wähl es hier aus. Mehrere Bons? Wähl einfach alle auf einmal.</p>
                 <p class="hinweis" data-status role="status" hidden></p>
-                <label class="gross voll" data-foto><input class="visually-hidden" type="file" accept="image/*" multiple><span aria-hidden="true">🖼️</span> <span>Bon-Bild auswählen</span></label>
+                <label class="gross voll" data-foto><input class="visually-hidden" type="file" accept="image/*" multiple><span aria-hidden="true">🖼️</span> <span>Bon-Bilder auswählen</span></label>
                 <label class="gross" data-foto><input class="visually-hidden" type="file" accept="image/*" capture="environment"><span aria-hidden="true">📷</span> <span>Papierbon fotografieren</span></label>
                 <button class="gross" type="button" id="selbstKnopf"><span aria-hidden="true">✍️</span> <span>Selbst eintippen</span></button>
-                <p class="klein">Das Bild wird nur auf deinem Gerät gelesen und nicht gespeichert.</p>
+                <p class="klein">Die Bilder werden nur auf deinem Gerät gelesen und nicht gespeichert.</p>
             </section>
             <section class="sheet"><button class="gross" type="button" data-zurueck>← Zurück</button></section>
         </div>
 
-        <!-- 3. Prüfen, eintippen, ändern -->
+        <!-- 3. Mehrere Bons auf einmal -->
+        <div class="content" id="ansichtListe" hidden>
+            <section class="sheet">
+                <h2 id="stapelTitel"></h2>
+                <p class="lead">Schau kurz drüber. Zum Ändern tippst du einen Bon an.</p>
+                <p class="hinweis" id="stapelHinweis" role="status" hidden></p>
+                <div id="stapelKarten"></div>
+                <p class="stapel-summe" id="stapelSumme"></p>
+                <p class="message" id="stapelFehler" role="alert"></p>
+                <button class="gross voll" type="button" id="stapelSpeichern">Alle speichern</button>
+                <button class="gross" type="button" data-zurueck>Abbrechen</button>
+            </section>
+        </div>
+
+        <!-- 4. Prüfen, eintippen, ändern -->
         <div class="content" id="ansichtPruefen" hidden>
             <form class="sheet" id="einkaufForm" novalidate>
                 <h2 id="formTitel"></h2>
@@ -525,18 +571,20 @@
                 <label class="feld"><span class="titel">Bezahlt (in €)</span><input type="text" id="betrag" inputmode="decimal" autocomplete="off" data-sprache="ersetzen" placeholder="0,00"></label>
                 <p class="hinweis achtung" id="doppelt" hidden>Diesen Einkauf hast du schon eingetragen: gleicher Laden, gleicher Tag, gleicher Betrag.</p>
                 <p class="message" id="fehler" role="alert"></p>
-                <button class="gross voll" type="submit">Speichern</button>
+                <button class="gross voll" type="submit" id="formKnopf">Speichern</button>
                 <p class="hinweis" data-status role="status" hidden></p>
                 <label class="gross" id="nochEinBild" data-foto><input class="visually-hidden" type="file" accept="image/*" multiple><span>Noch ein Bild vom selben Bon</span></label>
+                <button class="gross" type="button" id="trennen" hidden>Das sind verschiedene Bons</button>
+                <button class="gross" type="button" id="anhaengen" hidden>Gehört zum Bon darüber</button>
                 <button class="gross weg" type="button" id="loeschen" hidden>Einkauf löschen</button>
-                <button class="gross" type="button" data-zurueck>Abbrechen</button>
+                <button class="gross" type="button" id="formZurueck">Abbrechen</button>
             </form>
         </div>
     </main>
 
     <script src="assets/scripts/planer.js?v=34"></script>
     <script src="assets/scripts/foto-text.js?v=5"></script>
-    <script src="assets/scripts/bon.js?v=1"></script>
+    <script src="assets/scripts/bon.js?v=2"></script>
     <script>
         /*
          * Jeder Einkauf liegt unter einem eigenen Schlüssel: kuechenpilotAusgabe_<id> = {laden, datum: "2026-12-29", cent}.
@@ -550,6 +598,7 @@
         const ENTWURF = 'kroetenEntwurf';
         const IMMER_DA = ['Lidl', 'Edeka', 'dm', 'Rossmann'];
         const KURZ = 5;
+        const HOECHSTENS = 15;    // Bilder auf einmal
 
         const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const euro = cent => (cent / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
@@ -561,8 +610,12 @@
 
         let monat = heute().slice(0, 7);
         let alle = false;
-        let entwurf = null;       // { id, laden, datum, cent, art: 'bon' | 'hand' | 'aendern', text, hinweis }
-        let bilder = [];          // Adressen der gezeigten Bon-Bilder, nur solange die Seite offen ist
+        /* teile = was auf den einzelnen Bildern stand (KPBon.lies), dazu bild = Adresse des Bilds, nur solange die Seite offen ist.
+           stelle = Platz im Stapel, wenn mehrere Bons auf einmal gelesen wurden. */
+        let entwurf = null;       // { id, laden, datum, cent, art: 'bon' | 'hand' | 'aendern', teile, hinweis, stelle }
+        let stapel = null;        // [{ laden, datum, cent, geraten, teile, gewollt }], gewollt = trotz gleichem Einkauf speichern
+        let stapelNotiz = '';
+        let adressen = [];        // alle Bild-Adressen, zum Wegräumen
         let liest = false;
         let lauf = 0;             // zählt hoch, wenn abgebrochen wird; ein altes Ergebnis zählt dann nicht mehr
         let wirklichLoeschen = false;
@@ -597,37 +650,51 @@
         /* ---------- Ansichten (mit Zurück-Taste vom Handy) ---------- */
 
         function gehe(ansicht) {
+            const jetzt = document.body.dataset.ansicht;
             if (ansicht === 'monat') history.replaceState(null, '', location.pathname + location.search);
-            else if (document.body.dataset.ansicht === 'monat') history.pushState(null, '', '#' + ansicht);
+            else if (jetzt === 'monat' || (jetzt === 'liste' && ansicht === 'pruefen')) history.pushState(null, '', '#' + ansicht);
             else history.replaceState(null, '', '#' + ansicht);
             zeige();
         }
         function zeige() {
             let a = location.hash.slice(1);
-            if (a === 'pruefen' && !entwurf) { try { entwurf = JSON.parse(sessionStorage.getItem(ENTWURF)); } catch (e) { /* weg */ } }
-            if (a !== 'neu' && !(a === 'pruefen' && entwurf)) a = 'monat';
+            if ((a === 'pruefen' && !entwurf) || (a === 'liste' && !stapel)) holeEntwurf();
+            if (a !== 'neu' && !(a === 'pruefen' && entwurf) && !(a === 'liste' && stapel)) a = 'monat';
             if (a === 'monat') verwerfen();
+            if (a === 'liste') { lauf++; liest = false; entwurf = null; fotoStatus(''); merkeEntwurf(); }
             document.body.dataset.ansicht = a;
             /* Kommen gerade Daten vom anderen Gerät, lädt sync.js die Seite dann nicht mitten im Eintragen neu. */
             document.body.toggleAttribute('data-nicht-neu-laden', a !== 'monat');
             $('ansichtMonat').hidden = a !== 'monat';
             $('ansichtNeu').hidden = a !== 'neu';
+            $('ansichtListe').hidden = a !== 'liste';
             $('ansichtPruefen').hidden = a !== 'pruefen';
             if (a === 'monat') zeichneMonat();
+            if (a === 'liste') zeichneStapel();
             if (a === 'pruefen') zeichneForm();
             window.scrollTo(0, 0);
         }
         function verwerfen() {
             lauf++;
             liest = false;
-            entwurf = null;
+            entwurf = stapel = null;
+            stapelNotiz = '';
             wirklichLoeschen = false;
-            bilder.forEach(u => URL.revokeObjectURL(u));
-            bilder = [];
+            adressen.forEach(u => URL.revokeObjectURL(u));
+            adressen = [];
             try { sessionStorage.removeItem(ENTWURF); } catch (e) { /* egal */ }
             fotoStatus('');
         }
-        function merkeEntwurf() { try { sessionStorage.setItem(ENTWURF, JSON.stringify(entwurf)); } catch (e) { /* egal */ } }
+        /* Nach einem Neuladen geht es weiter, nur die Bilder selbst sind dann weg. */
+        function holeEntwurf() {
+            try {
+                const x = JSON.parse(sessionStorage.getItem(ENTWURF)) || {};
+                [x.entwurf, ...(x.stapel || [])].forEach(b => ((b && b.teile) || []).forEach(t => { delete t.bild; }));
+                entwurf = x.entwurf || null;
+                stapel = x.stapel || null;
+            } catch (e) { /* weg */ }
+        }
+        function merkeEntwurf() { try { sessionStorage.setItem(ENTWURF, JSON.stringify({ entwurf, stapel })); } catch (e) { /* egal */ } }
         window.addEventListener('popstate', zeige);
         window.addEventListener('hashchange', zeige);
         document.querySelectorAll('[data-zurueck]').forEach(b => b.addEventListener('click', () => gehe('monat')));
@@ -715,49 +782,77 @@
             document.querySelectorAll('[data-status]').forEach(p => { p.textContent = text; p.hidden = !text; });
             document.querySelectorAll('[data-foto]').forEach(l => l.setAttribute('aria-disabled', String(liest)));
         }
+        const fehltWas = b => [!b.laden && 'der Laden', !b.datum && 'das Datum', !b.cent && 'die Summe'].filter(Boolean);
+        function hinweisFuer(b) {
+            const fehlt = fehltWas(b);
+            if (fehlt.length === 3) return 'Hier habe ich keinen Kassenbon erkannt. Trag alles selbst ein oder lass das Bild weg.';
+            if (fehlt.length) return `Hier fehlt noch ${fehlt.join(' und ')}. Trag es kurz ein oder nimm noch ein Bild dazu.`;
+            if (b.geraten && !(b.vonHand && b.vonHand.laden)) return '✓ Bon gelesen. Den Laden habe ich geraten, stimmt er?';
+            return '✓ Bon gelesen. Schau kurz drüber, du kannst alles ändern.';
+        }
+        /* Aus der Ansicht „Prüfen“ gehören neue Bilder immer zu diesem Bon, sonst sortiert KPBon.gruppiere. */
         async function bonLesen(input) {
-            const dateien = [...(input.files || [])].slice(0, 5);
+            const alleDateien = [...(input.files || [])];
+            const dateien = alleDateien.slice(0, HOECHSTENS);
             input.value = '';
             if (!dateien.length || liest) return;
             const meiner = ++lauf;
             const vorher = entwurf;
             liest = true;
-            fotoStatus('📖 Ich lese den Bon … Beim ersten Mal dauert es etwas länger.');
-            let text = vorher ? vorher.text || '' : '';
+            fotoStatus('📖 Ich lese … Beim ersten Mal dauert es etwas länger.');
             const namen = laeden();
-            try {
-                for (let i = 0; i < dateien.length; i++) {
-                    const bisher = text;
-                    text += '\n' + await KPFotoText.lesenBon(dateien[i],
-                        p => { if (meiner === lauf) fotoStatus(`📖 Ich lese den Bon … ${Math.round((i * 100 + p) / dateien.length)} %`); },
-                        t => { const r = KPBon.lies(bisher + '\n' + t, namen); return r.laden && !r.geraten && r.datum && r.cent; });
-                    if (meiner !== lauf) return;
-                }
-                liest = false;
-                const r = KPBon.lies(text, namen);
-                if (!r.laden && !r.datum && !r.cent) {
-                    fotoStatus('Auf dem Bild konnte ich keinen Kassenbon erkennen. Versuch ein anderes Bild oder tipp den Einkauf selbst ein.');
-                    return;
-                }
-                bilder.push(...dateien.map(d => URL.createObjectURL(d)));
-                /* Beim zweiten Bild: Was schon von Hand verbessert wurde, bleibt stehen. */
-                const fest = (vorher && vorher.vonHand) || {};
-                const nimm = (feld, neu) => fest[feld] ? vorher[feld] : neu || (vorher && vorher[feld]) || null;
-                entwurf = { art: 'bon', text, vonHand: fest, laden: nimm('laden', r.laden), cent: nimm('cent', r.cent), datum: nimm('datum', r.datum) };
-                const fehlt = [!entwurf.laden && 'den Laden', !entwurf.datum && 'das Datum', !entwurf.cent && 'die Summe'].filter(Boolean);
-                if (fehlt.length) entwurf.hinweis = `Fast alles gelesen, nur ${fehlt.join(' und ')} habe ich nicht gefunden. Trag es kurz ein oder nimm noch ein Bild dazu.`;
-                else if (r.geraten && !fest.laden) entwurf.hinweis = '✓ Bon gelesen. Den Laden habe ich geraten, stimmt er?';
-                else entwurf.hinweis = '✓ Bon gelesen. Schau kurz drüber, du kannst alles ändern.';
-                merkeEntwurf();
-                fotoStatus('');
-                gehe('pruefen');
-            } catch (e) {
+            const teile = [];
+            for (let i = 0; i < dateien.length; i++) {
+                const wo = dateien.length > 1 ? `Bild ${i + 1} von ${dateien.length}` : 'den Bon';
+                let teil = { laden: null, geraten: false, datum: null, cent: null, preise: 0 };
+                try {
+                    const text = await KPFotoText.lesenBon(dateien[i],
+                        p => { if (meiner === lauf) fotoStatus(`📖 Ich lese ${wo} … ${p} %`); },
+                        t => { const r = KPBon.lies(t, namen); return r.laden && !r.geraten && r.datum && r.cent; });
+                    teil = { ...KPBon.lies(text, namen), preise: KPBon.preise(text) };
+                } catch (e) { console.warn(e); teil.kaputt = true; }
                 if (meiner !== lauf) return;
-                liest = false;
-                console.warn(e);
+                teile.push(teil);
+            }
+            liest = false;
+            if (teile.every(t => t.kaputt)) {
                 fotoStatus(navigator.onLine === false
                     ? 'Zum Lesen brauche ich gerade Internet. Du kannst den Einkauf solange selbst eintippen.'
                     : 'Das hat leider nicht geklappt. Versuch es noch einmal oder tipp den Einkauf selbst ein.');
+                return;
+            }
+            if (teile.every(t => !t.laden && !t.datum && !t.cent)) {
+                fotoStatus(teile.length > 1
+                    ? 'Auf den Bildern konnte ich keinen Kassenbon erkennen. Versuch andere Bilder oder tipp den Einkauf selbst ein.'
+                    : 'Auf dem Bild konnte ich keinen Kassenbon erkennen. Versuch ein anderes Bild oder tipp den Einkauf selbst ein.');
+                return;
+            }
+            teile.forEach((t, i) => { t.bild = URL.createObjectURL(dateien[i]); adressen.push(t.bild); });
+            fotoStatus('');
+            if (vorher) {
+                /* Was schon von Hand verbessert wurde, bleibt stehen. */
+                const fest = vorher.vonHand || {};
+                const neu = KPBon.zusammen([...(vorher.teile || []), ...teile]);
+                ['laden', 'datum', 'cent'].forEach(f => { if (!fest[f]) vorher[f] = neu[f] || vorher[f]; });
+                vorher.geraten = neu.geraten;
+                vorher.teile = [...(vorher.teile || []), ...teile];
+                if (!fest.cent) delete vorher.betragText;
+                vorher.hinweis = hinweisFuer(vorher);
+                merkeEntwurf();
+                zeichneForm();
+                return;
+            }
+            const bons = KPBon.gruppiere(teile).map(g => ({ ...KPBon.zusammen(g), teile: g }));
+            stapelNotiz = alleDateien.length > HOECHSTENS ? `Das waren ${alleDateien.length} Bilder. Ich habe die ersten ${HOECHSTENS} gelesen, den Rest nimmst du danach.` : '';
+            if (bons.length === 1 && !stapelNotiz) {
+                entwurf = { ...bons[0], art: 'bon' };
+                entwurf.hinweis = hinweisFuer(entwurf);
+                merkeEntwurf();
+                gehe('pruefen');
+            } else {
+                stapel = bons;
+                merkeEntwurf();
+                gehe('liste');
             }
         }
         document.querySelectorAll('[data-foto] input').forEach(i => i.addEventListener('change', () => bonLesen(i)));
@@ -770,11 +865,86 @@
             gehe('pruefen');
         });
 
-        /* ---------- 3. Prüfen ---------- */
+        /* ---------- 3. Mehrere Bons auf einmal ---------- */
+
+        /* Steht der Einkauf schon im Haushaltsbuch oder weiter oben im Stapel? */
+        function schonDa(b, i) {
+            const gleich = e => e.laden === b.laden && e.datum === b.datum && e.cent === b.cent;
+            return !b.gewollt && !fehltWas(b).length && (einkaeufe().some(gleich) || stapel.slice(0, i).some(gleich));
+        }
+        const zuSpeichern = () => stapel.filter((b, i) => !schonDa(b, i));
+
+        function zeichneStapel() {
+            const neue = zuSpeichern();
+            $('stapelTitel').textContent = stapel.length === 1 ? '1 Bon gelesen' : `${stapel.length} Bons gelesen`;
+            $('stapelHinweis').textContent = stapelNotiz;
+            $('stapelHinweis').hidden = !stapelNotiz;
+            $('stapelFehler').textContent = '';
+            $('stapelKarten').innerHTML = stapel.map((b, i) => {
+                const fehlt = fehltWas(b), da = schonDa(b, i);
+                const notiz = [
+                    fehlt.length === 3 ? 'Kein Bon erkannt' : fehlt.length ? `Es fehlt noch ${fehlt.join(' und ')}` : '',
+                    da ? 'Schon eingetragen, speichere ich nicht doppelt' : '',
+                    !fehlt.length && !da && b.geraten && !(b.vonHand && b.vonHand.laden) ? 'Laden geraten, stimmt er?' : '',
+                    b.teile.length > 1 ? `${b.teile.length} Bilder, ein Bon` : ''
+                ].filter(Boolean);
+                const bild = b.teile[0].bild;
+                return `<button type="button" class="bon-karte${fehlt.length ? ' fehlt' : da ? ' da' : ''}" data-stelle="${i}">
+                    ${bild ? `<img class="mini" src="${bild}" alt="">` : '<span class="mini" aria-hidden="true">🧾</span>'}
+                    <span class="worte"><strong>${fehlt.length || da ? '' : '✓ '}${esc(b.laden || 'Unbekannter Laden')}</strong>${b.datum ? `<span>${alsDatum(b.datum).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' })}</span>` : ''}${notiz.map(n => `<small>${n}</small>`).join('')}</span>
+                    <span class="rechts">${b.cent ? `<b>${euro(b.cent)}</b>` : ''}<u>Ändern</u></span>
+                </button>`;
+            }).join('');
+            $('stapelSumme').textContent = neue.length ? `Zusammen ${euro(neue.reduce((s, b) => s + (b.cent || 0), 0))}` : '';
+            $('stapelSpeichern').textContent = !neue.length ? 'Fertig' : neue.length === 1 ? '1 Einkauf speichern' : neue.length === stapel.length ? `Alle ${neue.length} speichern` : `${neue.length} Einkäufe speichern`;
+        }
+        $('stapelKarten').addEventListener('click', ev => {
+            const k = ev.target.closest('[data-stelle]');
+            if (!k) return;
+            const b = stapel[k.dataset.stelle];
+            entwurf = { ...b, vonHand: { ...b.vonHand }, teile: b.teile.slice(), art: 'bon', stelle: Number(k.dataset.stelle), hinweis: hinweisFuer(b) };
+            merkeEntwurf();
+            gehe('pruefen');
+        });
+        $('stapelSpeichern').addEventListener('click', () => {
+            const neue = zuSpeichern();
+            const offen = neue.filter(b => fehltWas(b).length);
+            if (offen.length) {
+                $('stapelFehler').textContent = offen.length === 1
+                    ? 'Bei dem roten Bon fehlt noch etwas. Tipp ihn an und ergänze es oder lass ihn weg.'
+                    : `Bei ${offen.length} roten Bons fehlt noch etwas. Tipp sie an und ergänze es oder lass sie weg.`;
+                return;
+            }
+            if (!neue.length) { gehe('monat'); return; }
+            const geschrieben = [];
+            try {
+                neue.forEach(b => { const id = neueId(); geschrieben.push(id); sichere(id, b); });
+            } catch (e) {
+                /* Ganz oder gar nicht, sonst weiß niemand, was schon drin ist. */
+                geschrieben.forEach(id => localStorage.removeItem(VOR + id));
+                $('stapelFehler').textContent = VOLL;
+                return;
+            }
+            const monate = [...new Set(neue.map(b => b.datum.slice(0, 7)))].sort();
+            monat = monate[monate.length - 1];
+            alle = false;
+            const summe = euro(neue.reduce((s, b) => s + b.cent, 0));
+            melde(neue.length === 1 ? `✓ Gespeichert: ${neue[0].laden}, ${summe}`
+                : `✓ ${neue.length} Einkäufe gespeichert, zusammen ${summe}` + (monate.length > 1 ? `. Sie verteilen sich auf ${monate.length} Monate, mit ‹ › blätterst du hin.` : ''));
+            gehe('monat');
+        });
+
+        const VOLL = 'Das konnte ich nicht speichern. Ist der Speicher vom Browser voll?';
+        const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const sichere = (id, e) => localStorage.setItem(VOR + id, JSON.stringify({ laden: e.laden, datum: e.datum, cent: e.cent }));
+        const imStapel = () => !!(entwurf && entwurf.stelle !== undefined && stapel);
+
+        /* ---------- 4. Prüfen ---------- */
 
         function zeichneForm() {
             const art = entwurf.art;
             $('formTitel').textContent = art === 'bon' ? 'Stimmt das so?' : art === 'hand' ? 'Einkauf eintippen' : 'Einkauf ändern';
+            const bilder = (entwurf.teile || []).map(t => t.bild).filter(Boolean);
             $('bonBilder').innerHTML = bilder.map(u => `<img src="${u}" alt="Dein Kassenbon" title="Antippen zum Vergrößern">`).join('');
             $('bonBilder').hidden = !bilder.length;
             $('bonHinweis').textContent = entwurf.hinweis || '';
@@ -785,8 +955,13 @@
             $('neuerLaden').hidden = true;
             $('neuerLaden').value = '';
             $('nochEinBild').hidden = art !== 'bon';
-            $('loeschen').hidden = art !== 'aendern';
-            $('loeschen').textContent = 'Einkauf löschen';
+            const st = imStapel();
+            $('formKnopf').textContent = st ? 'Passt so' : 'Speichern';
+            $('formZurueck').textContent = st ? 'Zurück zur Liste' : 'Abbrechen';
+            $('trennen').hidden = !entwurf.teile || entwurf.teile.length < 2;
+            $('anhaengen').hidden = !st || entwurf.stelle === 0;
+            $('loeschen').hidden = art !== 'aendern' && !st;
+            $('loeschen').textContent = st ? 'Diesen Bon weglassen' : 'Einkauf löschen';
             wirklichLoeschen = false;
             $('fehler').textContent = '';
             zeichneLaeden();
@@ -853,12 +1028,16 @@
                 : !cent ? 'Wie viel hast du bezahlt? Zum Beispiel 47,83.' : '';
             $('fehler').textContent = fehler;
             if (fehler) return;
-            const id = entwurf.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+            if (imStapel()) {
+                stapel[entwurf.stelle] = { laden: entwurf.laden, datum: tag, cent, geraten: false, vonHand: entwurf.vonHand, teile: entwurf.teile, gewollt: true };
+                zurListe();
+                return;
+            }
             const laden = entwurf.laden;
             try {
-                localStorage.setItem(VOR + id, JSON.stringify({ laden, datum: tag, cent }));
+                sichere(entwurf.id || neueId(), { laden, datum: tag, cent });
             } catch (e) {
-                $('fehler').textContent = 'Das konnte ich nicht speichern. Ist der Speicher vom Browser voll?';
+                $('fehler').textContent = VOLL;
                 return;
             }
             monat = tag.slice(0, 7);
@@ -866,7 +1045,32 @@
             melde(`✓ Gespeichert: ${laden}, ${euro(cent)}`);
             gehe('monat');
         });
+        /* Der Stapel ist schon geändert; erst merken, dann über den Verlauf zurück, damit die Zurück-Taste stimmt. */
+        function zurListe() {
+            entwurf = null;
+            merkeEntwurf();
+            if (stapel.length) history.back(); else gehe('monat');
+        }
+        $('formZurueck').addEventListener('click', () => { if (imStapel()) zurListe(); else gehe('monat'); });
+        const alsBon = teile => ({ ...KPBon.zusammen(teile), teile });
+        $('trennen').addEventListener('click', () => {
+            if (liest) return;
+            const einzeln = entwurf.teile.map(t => alsBon([t]));
+            if (imStapel()) { stapel.splice(entwurf.stelle, 1, ...einzeln); zurListe(); return; }
+            stapel = einzeln;
+            entwurf = null;
+            gehe('liste');
+        });
+        $('anhaengen').addEventListener('click', () => {
+            if (liest) return;
+            const oben = stapel[entwurf.stelle - 1];
+            const neu = alsBon([...oben.teile, ...entwurf.teile]);
+            ['laden', 'datum', 'cent'].forEach(f => { if (oben.vonHand && oben.vonHand[f]) neu[f] = oben[f]; });
+            stapel.splice(entwurf.stelle - 1, 2, { ...neu, vonHand: oben.vonHand });
+            zurListe();
+        });
         $('loeschen').addEventListener('click', () => {
+            if (imStapel()) { stapel.splice(entwurf.stelle, 1); zurListe(); return; }
             if (!wirklichLoeschen) {
                 wirklichLoeschen = true;
                 $('loeschen').textContent = 'Wirklich löschen?';
@@ -889,10 +1093,16 @@
             pruefe('Lidl-Bon', KPBon.lies('n 12.Dez.2026 % °\nL$DL\nMilch 1,15 x 2 2,30 A\nzu zahlen 31,40\nBar 50,00\nRückgeld -2,02\nSumme 4,42 43,56 31,40\nSeriennr. Kasse: LDL-000-1234-5', [], tag), { laden: 'Lidl', geraten: false, datum: '2026-12-12', cent: 3140 });
             pruefe('Edeka-App, nur unten', KPBon.lies('Pfand 0,15€\nHerz.Orangen 3,33€\nSumme 18,20 €\nZu bezahlen 18,20 €', [], tag), { laden: 'Edeka', geraten: true, datum: null, cent: 1820 });
             pruefe('Drogerie-Bon', KPBon.lies('dm-drogerie markt\n02.01.2026 12:31\nZwischensumme 99,99\nSUMME EUR 21,45\nVISA EUR -21,45\nGutschein bis 31.01.2027', [], tag), { laden: 'dm', geraten: false, datum: '2026-01-02', cent: 2145 });
+            const T = (laden, datum, cent, rest) => ({ laden, geraten: false, datum, cent, preise: 5, ...rest });
+            const gruppen = (...t) => KPBon.gruppiere(t).map(g => g.map(x => t.indexOf(x)));
+            pruefe('Drei Bons bleiben drei', gruppen(T('Lidl', '2026-12-29', 4783), T('Lidl', '2026-12-29', 1200), T('dm', '2026-12-29', 4783)), [[0], [1], [2]]);
+            pruefe('Oben und unten sind ein Bon', gruppen(T('Edeka', '2026-12-23', null), T('Edeka', null, 6890, { geraten: true }), T('Lidl', '2026-12-23', 500)), [[0, 1], [2]]);
+            pruefe('Unten zuerst gewählt', gruppen(T('Edeka', null, 6890, { geraten: true }), T('Edeka', '2026-12-23', null)), [[0, 1]]);
+            pruefe('Zwei ohne Datum bleiben zwei', gruppen(T('Edeka', null, 6890), T('Edeka', null, 1000)), [[0], [1]]);
             pruefe('Beträge lesen', ['47,83', '47.83 €', '47 Euro 83', '1.234,50', '12', '7,5', 'abc', '0'].map(KPBon.alsCent), [4783, 4783, 4783, 123450, 1200, 750, null, null]);
         }
     </script>
-    <script src="assets/scripts/tipps.js?v=18"></script>
+    <script src="assets/scripts/tipps.js?v=19"></script>
     <script src="assets/scripts/sprache.js?v=3"></script>
     <script src="assets/scripts/menue.js?v=8"></script>
     <script src="assets/scripts/offline.js?v=1"></script>
