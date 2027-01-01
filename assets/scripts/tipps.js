@@ -84,6 +84,10 @@
             anker: 'kalorien',
             extra: [{ such: 'h2', text: 'Eintragen', tipp: 'Nachschlag gehabt? Trag 2 ein. Ich verrate es niemandem.' }]
         },
+        'kroetenwanderung.html': {
+            kopf: 'Mach ein Bildschirmfoto vom Kassenbon in der Lidl- oder Edeka-App und tipp auf „+ Einkauf eintragen“. Laden, Datum und Summe lese ich für dich heraus.',
+            anker: 'kroetenwanderung'
+        },
         'mehr.html': {
             kopf: 'Hier findest du die Anleitung, die Anmeldung für Handy und PC und deine Datensicherung.',
             anker: 'abgleich'

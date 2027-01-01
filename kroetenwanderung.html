@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <script src="assets/scripts/sync.js?v=6"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Küchenpilot - Krötenwanderung</title>
+    <style>
+        @font-face {
+            font-family: "Architects Daughter";
+            src: url("fonts/ArchitectsDaughter-Regular.ttf") format("truetype");
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        :root {
+            --sand: #fff7ea;
+            --card: #fffdf8;
+            --orange: #f5a623;
+            --orange-dark: #df8f12;
+            --orange-soft: rgba(245, 166, 35, 0.12);
+            --line: rgba(245, 166, 35, 0.28);
+            --green: #7cb342;
+            --red: #d9534f;
+            --text: #333333;
+            --muted: #555555;
+            --shadow: 0 16px 36px rgba(166, 112, 34, 0.16);
+            --shadow-small: 0 10px 22px rgba(166, 112, 34, 0.12);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 24px;
+            font-family: "Architects Daughter", sans-serif;
+            background: var(--sand);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            color: var(--text);
+        }
+
+        .start-page {
+            position: relative;
+        }
+
+        .welcome-card,
+        .pilot-card,
+        .sheet {
+            background: var(--card);
+            border: 2px solid rgba(245, 166, 35, 0.42);
+            box-shadow: var(--shadow);
+        }
+
+        .welcome-card {
+            position: relative;
+            z-index: 3;
+        }
+
+        .pilot-card {
+            position: absolute;
+            z-index: 2;
+            pointer-events: none;
+            border-radius: 28px;
+            overflow: hidden;
+        }
+
+        .pilot-mobile {
+            display: none;
+        }
+
+        h1 {
+            margin: 0 0 18px;
+            text-align: center;
+            line-height: 1.08;
+            font-weight: 600;
+        }
+
+        h1 span {
+            color: var(--orange);
+        }
+
+        .welcome-card p {
+            margin: 0 auto;
+            max-width: 560px;
+            text-align: center;
+            color: var(--muted);
+            line-height: 1.42;
+        }
+
+        .button-row {
+            margin-top: 22px;
+            display: flex;
+            justify-content: space-between;
+            gap: 18px;
+        }
+
+        .next-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            min-width: 170px;
+            min-height: 56px;
+            padding: 10px 20px;
+            border: 2px solid var(--orange);
+            border-radius: 20px;
+            background: #ffffff;
+            color: var(--orange-dark);
+            font-family: inherit;
+            font-size: 1.18rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: var(--shadow-small);
+            transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+        }
+
+        .next-button:hover,
+        .next-button:focus-visible {
+            background: var(--orange);
+            color: #ffffff;
+            transform: translateY(-2px);
+            outline: none;
+        }
+
+        .arrow {
+            font-size: 1.45rem;
+            line-height: 1;
+        }
+
+        /* ---------- Inhalt ---------- */
+
+        .content {
+            width: min(100%, 922px);
+            margin-top: 28px;
+            display: grid;
+            gap: 22px;
+        }
+
+        .sheet {
+            border-radius: 26px;
+            padding: 26px 28px;
+        }
+
+        .sheet h2 {
+            margin: 0 0 14px;
+            color: var(--orange-dark);
+            font-size: 1.5rem;
+        }
+
+        .day-nav {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .round-button {
+            width: 42px;
+            height: 42px;
+            border: 2px solid var(--orange);
+            border-radius: 50%;
+            background: #ffffff;
+            color: var(--orange-dark);
+            font: inherit;
+            font-size: 1.4rem;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .round-button:hover,
+        .round-button:focus-visible {
+            background: var(--orange);
+            color: #ffffff;
+            outline: none;
+        }
+
+        .round-button:disabled {
+            opacity: 0.35;
+            cursor: default;
+            background: #ffffff;
+            color: var(--orange-dark);
+        }
+
+        .day-label {
+            min-width: 210px;
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .total {
+            text-align: center;
+        }
+
+        .total strong {
+            display: block;
+            font-size: clamp(2.2rem, 6vw, 3rem);
+            line-height: 1.1;
+        }
+
+        .total span {
+            color: var(--muted);
+            font-size: 1.12rem;
+        }
+
+        .bar {
+            position: relative;
+            height: 22px;
+            margin: 16px 0 8px;
+            border-radius: 999px;
+            background: #f3e8d6;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            width: 0;
+            border-radius: 999px;
+            background: var(--green);
+            transition: width 0.3s ease, background-color 0.3s ease;
+        }
+
+        .bar-fill.warn {
+            background: var(--orange);
+        }
+
+        .bar-fill.over {
+            background: var(--red);
+        }
+
+        .status {
+            margin: 0;
+            text-align: center;
+            color: var(--muted);
+            font-size: 1.08rem;
+        }
+
+        .goal-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 14px;
+            font-size: 1.05rem;
+        }
+
+        .goal-row input {
+            width: 110px;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="search"] {
+            padding: 10px 12px;
+            border: 2px solid rgba(245, 166, 35, 0.34);
+            border-radius: 14px;
+            background: #ffffff;
+            color: var(--text);
+            font: inherit;
+            font-size: 1.08rem;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--orange);
+            box-shadow: 0 0 0 4px var(--orange-soft);
+        }
+
+        .hinweis {
+            margin: 0 0 16px;
+            padding: 12px 14px;
+            border-radius: 16px;
+            background: #fdeed8;
+            color: #8a5506;
+            line-height: 1.4;
+        }
+
+        .hinweis.gut { background: #e9f4dd; color: #3f6212; }
+        .hinweis.achtung { background: #fbe4e0; color: #97321f; }
+        .content > .hinweis { margin: 0; }
+        .sheet p.lead { margin: 0 0 14px; color: var(--muted); line-height: 1.4; }
+        .sheet p.klein { margin: 12px 0 0; color: var(--muted); font-size: 0.95rem; line-height: 1.4; }
+
+        .gross {
+            display: block;
+            position: relative;
+            width: 100%;
+            min-height: 54px;
+            margin: 0 0 12px;
+            padding: 10px 14px;
+            border: 2px solid var(--orange);
+            border-radius: 20px;
+            background: #ffffff;
+            color: var(--orange-dark);
+            font-family: "Architects Daughter", "Comfortaa", sans-serif;
+            font-size: 1.25rem;
+            font-weight: 600;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .gross.voll { background: var(--orange); color: #ffffff; }
+        .gross.weg { border-color: var(--red); color: var(--red); }
+        .gross:last-child { margin-bottom: 0; }
+        .gross:hover, .gross:focus-visible, .gross:has(:focus-visible) { outline: 3px solid rgba(245, 166, 35, 0.4); outline-offset: 2px; }
+        .gross[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
+
+        .text-knopf {
+            display: block;
+            min-height: 44px;
+            margin: 8px auto 0;
+            padding: 6px 10px;
+            border: 0;
+            background: none;
+            color: var(--orange-dark);
+            font: inherit;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+            cursor: pointer;
+        }
+
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+
+        .laden-zeile { margin: 0 0 14px; }
+        .laden-zeile:last-child { margin: 0; }
+        .laden-zeile .worte { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; font-size: 1.1rem; }
+        .laden-zeile .worte > * { min-width: 0; overflow-wrap: anywhere; }
+        .laden-zeile small { color: var(--muted); }
+        .laden-zeile .balken { height: 14px; margin-top: 5px; border-radius: 99px; background: #f3e8d6; overflow: hidden; }
+        .laden-zeile .balken i { display: block; height: 100%; min-width: 6px; border-radius: 99px; background: var(--orange); }
+
+        .einkaeufe { list-style: none; margin: 0; padding: 0; }
+        .einkaeufe li + li { border-top: 1px dashed rgba(245, 166, 35, 0.45); }
+        .einkaeufe button {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 2px 10px;
+            width: 100%;
+            min-height: 48px;
+            padding: 11px 0;
+            border: 0;
+            background: none;
+            color: inherit;
+            font: inherit;
+            font-size: 1.1rem;
+            text-align: left;
+            cursor: pointer;
+        }
+        .einkaeufe button > span { min-width: 0; overflow-wrap: anywhere; }
+        .einkaeufe small { display: block; color: var(--muted); }
+        .einkaeufe b { color: var(--orange-dark); font-weight: 600; }
+        .einkaeufe button:hover b, .einkaeufe button:focus-visible b { text-decoration: underline; }
+
+        .bon-bilder { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 0 0 16px; }
+        .bon-bilder img { max-width: 100%; max-height: 300px; border: 1px solid #dddddd; box-shadow: var(--shadow-small); cursor: zoom-in; }
+        .bon-bilder img.ganz { max-height: none; cursor: zoom-out; }
+
+        .feld { display: block; min-width: 0; margin: 0 0 16px; padding: 0; border: 0; }
+        .feld > .titel { display: block; margin: 0 0 6px; padding: 0; font-size: 1.05rem; }
+        .content .feld input { width: 100%; min-height: 50px; }
+        .content .feld input[type="date"] {
+            padding: 10px 12px;
+            border: 2px solid rgba(245, 166, 35, 0.34);
+            border-radius: 14px;
+            background: #ffffff;
+            color: var(--text);
+            font: inherit;
+            font-size: 1.15rem;
+        }
+        .content .feld input#betrag { font-size: 1.6rem; }
+        .content .feld input.fehlt { border-color: var(--red); }
+
+        .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+        .chips button {
+            max-width: 100%;
+            min-height: 44px;
+            padding: 8px 14px;
+            border: 2px solid var(--orange);
+            border-radius: 99px;
+            background: #ffffff;
+            color: var(--orange-dark);
+            font: inherit;
+            font-size: 1.05rem;
+            overflow-wrap: anywhere;
+            cursor: pointer;
+        }
+        .chips button[aria-pressed="true"] { background: var(--orange); color: #ffffff; }
+        .chips button.neu { border-style: dashed; }
+        #neuerLaden { margin-top: 10px; }
+
+        body:not([data-ansicht="monat"]) .hero-shell { display: none; }
+        body:not([data-ansicht="monat"]) .content { margin-top: 0; }
+        [hidden] { display: none !important; }
+
+        @media (max-width: 760px) {
+            .pilot-desktop { display: none; }
+            .pilot-mobile { display: block; }
+            .button-row .next-button { width: 100%; }
+            .sheet { padding: 22px 18px; }
+            .day-nav { gap: 8px; }
+            .day-nav .round-button { flex: none; }
+            .day-label { flex: 1 1 0; min-width: 0; overflow-wrap: break-word; }
+        }
+    </style>
+    <link rel="stylesheet" href="assets/styles/responsive-master.css?v=6">
+    <link rel="stylesheet" href="assets/styles/grosse-schrift.css?v=2">
+    <link rel="stylesheet" href="assets/tests/test-ui.css">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/app-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/app-180.png">
+    <meta name="theme-color" content="#f5a623">
+</head>
+<body class="no-next" data-ansicht="monat">
+
+    <main class="start-page" aria-label="Küchenpilot Krötenwanderung">
+        <div class="hero-shell">
+            <div class="pilot-card pilot-desktop">
+                <img src="assets/figuren/pilot-einkauf.png" alt="Küchenpilot mit Einkaufswagen">
+            </div>
+
+            <div class="pilot-card pilot-mobile">
+                <img src="assets/figuren/pilot-einkauf.png" alt="Küchenpilot mit Einkaufswagen">
+            </div>
+
+            <section class="welcome-card">
+                <div class="card-main">
+                    <h1>Kröten<span>wanderung</span></h1>
+                    <p>Hier siehst du, wohin deine Kröten beim Einkaufen hüpfen.</p>
+                </div>
+
+                <div class="button-row">
+                    <button class="next-button" type="button" onclick="location.href='index.html'" aria-label="Zurück zur Startseite">
+                        <span class="arrow" aria-hidden="true">←</span>
+                        <span>Zurück</span>
+                    </button>
+                </div>
+            </section>
+        </div>
+
+        <!-- 1. Monat -->
+        <div class="content" id="ansichtMonat">
+            <p class="hinweis gut" id="gespeichert" role="status" hidden></p>
+
+            <section class="sheet" aria-label="Ausgaben im Monat">
+                <div class="day-nav">
+                    <button class="round-button" type="button" id="monatZurueck" aria-label="Monat davor">‹</button>
+                    <span class="day-label" id="monatName" aria-live="polite"></span>
+                    <button class="round-button" type="button" id="monatVor" aria-label="Monat danach">›</button>
+                </div>
+                <div class="total">
+                    <strong id="monatSumme"></strong>
+                    <span id="budgetText"></span>
+                </div>
+                <div class="bar" id="budgetBalken" aria-hidden="true"><div class="bar-fill" id="budgetFuellung"></div></div>
+                <p class="status" id="budgetStatus"></p>
+                <button class="text-knopf" type="button" id="budgetKnopf"></button>
+                <form id="budgetForm" hidden>
+                    <label class="feld">
+                        <span class="titel">So viel möchte ich im Monat höchstens ausgeben (in €)</span>
+                        <input type="text" id="budgetFeld" inputmode="decimal" autocomplete="off" data-sprache="ersetzen" placeholder="z. B. 450">
+                    </label>
+                    <button class="gross voll" type="submit">Merken</button>
+                    <button class="gross" type="button" id="budgetWeg">Kein Budget</button>
+                </form>
+            </section>
+
+            <section class="sheet"><button class="gross voll" type="button" id="neuKnopf">+ Einkauf eintragen</button></section>
+
+            <section class="sheet" id="laedenKarte">
+                <h2>Wohin sind sie gehüpft?</h2>
+                <div id="laedenListe"></div>
+            </section>
+
+            <section class="sheet">
+                <h2>Einkäufe</h2>
+                <ul class="einkaeufe" id="einkaufListe"></ul>
+                <p class="empty" id="leer" hidden>In diesem Monat sitzen noch alle Kröten im Teich.</p>
+                <button class="text-knopf" type="button" id="alleZeigen" hidden></button>
+            </section>
+        </div>
+
+        <!-- 2. Neuer Einkauf -->
+        <div class="content" id="ansichtNeu" hidden>
+            <section class="sheet">
+                <h2>Neuer Einkauf</h2>
+                <p class="lead">Mach in der Lidl- oder Edeka-App ein Bildschirmfoto vom Kassenbon und wähl es hier aus.</p>
+                <p class="hinweis" data-status role="status" hidden></p>
+                <label class="gross voll" data-foto><input class="visually-hidden" type="file" accept="image/*" multiple><span aria-hidden="true">🖼️</span> <span>Bon-Bild auswählen</span></label>
+                <label class="gross" data-foto><input class="visually-hidden" type="file" accept="image/*" capture="environment"><span aria-hidden="true">📷</span> <span>Papierbon fotografieren</span></label>
+                <button class="gross" type="button" id="selbstKnopf"><span aria-hidden="true">✍️</span> <span>Selbst eintippen</span></button>
+                <p class="klein">Das Bild wird nur auf deinem Gerät gelesen und nicht gespeichert.</p>
+            </section>
+            <section class="sheet"><button class="gross" type="button" data-zurueck>← Zurück</button></section>
+        </div>
+
+        <!-- 3. Prüfen, eintippen, ändern -->
+        <div class="content" id="ansichtPruefen" hidden>
+            <form class="sheet" id="einkaufForm" novalidate>
+                <h2 id="formTitel"></h2>
+                <div class="bon-bilder" id="bonBilder"></div>
+                <p class="hinweis" id="bonHinweis" role="status" hidden></p>
+                <fieldset class="feld">
+                    <legend class="titel">Laden</legend>
+                    <div class="chips" id="ladenChips"></div>
+                    <input type="text" id="neuerLaden" maxlength="40" autocomplete="off" aria-label="Name vom Laden" placeholder="z. B. Bäcker, Metzger" data-sprache="ersetzen" hidden>
+                </fieldset>
+                <label class="feld"><span class="titel">Datum</span><input type="date" id="datum" required></label>
+                <label class="feld"><span class="titel">Bezahlt (in €)</span><input type="text" id="betrag" inputmode="decimal" autocomplete="off" data-sprache="ersetzen" placeholder="0,00"></label>
+                <p class="hinweis achtung" id="doppelt" hidden>Diesen Einkauf hast du schon eingetragen: gleicher Laden, gleicher Tag, gleicher Betrag.</p>
+                <p class="message" id="fehler" role="alert"></p>
+                <button class="gross voll" type="submit">Speichern</button>
+                <p class="hinweis" data-status role="status" hidden></p>
+                <label class="gross" id="nochEinBild" data-foto><input class="visually-hidden" type="file" accept="image/*" multiple><span>Noch ein Bild vom selben Bon</span></label>
+                <button class="gross weg" type="button" id="loeschen" hidden>Einkauf löschen</button>
+                <button class="gross" type="button" data-zurueck>Abbrechen</button>
+            </form>
+        </div>
+    </main>
+
+    <script src="assets/scripts/planer.js?v=34"></script>
+    <script src="assets/scripts/foto-text.js?v=5"></script>
+    <script src="assets/scripts/bon.js?v=1"></script>
+    <script>
+        /*
+         * Jeder Einkauf liegt unter einem eigenen Schlüssel: kuechenpilotAusgabe_<id> = {laden, datum: "2026-12-29", cent}.
+         * So überschreiben sich zwei Handys beim Abgleich (sync.js) nicht gegenseitig, wenn beide etwas eintragen.
+         * kuechenpilotAusgabenBudget = Budget pro Monat in Cent. Der angefangene Eintrag liegt nur in der sessionStorage.
+         */
+        const $ = id => document.getElementById(id);
+        const P = window.KPPlaner;
+        const VOR = 'kuechenpilotAusgabe_';
+        const BUDGET = 'kuechenpilotAusgabenBudget';
+        const ENTWURF = 'kroetenEntwurf';
+        const IMMER_DA = ['Lidl', 'Edeka', 'dm', 'Rossmann'];
+        const KURZ = 5;
+
+        const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const euro = cent => (cent / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+        const euroKurz = cent => cent % 100 ? euro(cent) : (cent / 100).toLocaleString('de-DE') + ' €';
+        const feldWert = cent => cent ? (cent / 100).toFixed(2).replace('.', ',') : '';
+        const isoTag = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const heute = () => isoTag(new Date());
+        const alsDatum = iso => new Date(iso + 'T12:00:00');
+
+        let monat = heute().slice(0, 7);
+        let alle = false;
+        let entwurf = null;       // { id, laden, datum, cent, art: 'bon' | 'hand' | 'aendern', text, hinweis }
+        let bilder = [];          // Adressen der gezeigten Bon-Bilder, nur solange die Seite offen ist
+        let liest = false;
+        let lauf = 0;             // zählt hoch, wenn abgebrochen wird; ein altes Ergebnis zählt dann nicht mehr
+        let wirklichLoeschen = false;
+
+        /* ---------- Daten ---------- */
+
+        function einkaeufe() {
+            const liste = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (!k.startsWith(VOR)) continue;
+                try {
+                    const e = JSON.parse(localStorage.getItem(k));
+                    if (e && e.laden && /^\d{4}-\d{2}-\d{2}$/.test(e.datum) && e.cent > 0) liste.push({ ...e, id: k.slice(VOR.length) });
+                } catch (x) { /* unlesbar: auslassen */ }
+            }
+            return liste.sort((a, b) => b.datum.localeCompare(a.datum) || b.id.localeCompare(a.id));
+        }
+        const budget = () => Math.max(0, Number(localStorage.getItem(BUDGET)) || 0);
+
+        /* Läden zum Antippen: erst die oft benutzten, dann die von der Einkaufsliste und die üblichen. */
+        function laeden() {
+            const anzahl = {};
+            einkaeufe().forEach(e => { anzahl[e.laden] = (anzahl[e.laden] || 0) + 1; });
+            const namen = Object.keys(anzahl).sort((a, b) => anzahl[b] - anzahl[a]).slice(0, 8);
+            [...P.getLaeden(), ...IMMER_DA].forEach(n => { if (!namen.some(x => x.toLowerCase() === n.toLowerCase())) namen.push(n); });
+            return namen;
+        }
+        /* Gleicher Laden, gleiche Schreibweise – sonst stünde „lidl“ extra neben „Lidl“. */
+        const ladenName = n => laeden().find(x => x.toLowerCase() === n.toLowerCase()) || n;
+
+        /* ---------- Ansichten (mit Zurück-Taste vom Handy) ---------- */
+
+        function gehe(ansicht) {
+            if (ansicht === 'monat') history.replaceState(null, '', location.pathname + location.search);
+            else if (document.body.dataset.ansicht === 'monat') history.pushState(null, '', '#' + ansicht);
+            else history.replaceState(null, '', '#' + ansicht);
+            zeige();
+        }
+        function zeige() {
+            let a = location.hash.slice(1);
+            if (a === 'pruefen' && !entwurf) { try { entwurf = JSON.parse(sessionStorage.getItem(ENTWURF)); } catch (e) { /* weg */ } }
+            if (a !== 'neu' && !(a === 'pruefen' && entwurf)) a = 'monat';
+            if (a === 'monat') verwerfen();
+            document.body.dataset.ansicht = a;
+            /* Kommen gerade Daten vom anderen Gerät, lädt sync.js die Seite dann nicht mitten im Eintragen neu. */
+            document.body.toggleAttribute('data-nicht-neu-laden', a !== 'monat');
+            $('ansichtMonat').hidden = a !== 'monat';
+            $('ansichtNeu').hidden = a !== 'neu';
+            $('ansichtPruefen').hidden = a !== 'pruefen';
+            if (a === 'monat') zeichneMonat();
+            if (a === 'pruefen') zeichneForm();
+            window.scrollTo(0, 0);
+        }
+        function verwerfen() {
+            lauf++;
+            liest = false;
+            entwurf = null;
+            wirklichLoeschen = false;
+            bilder.forEach(u => URL.revokeObjectURL(u));
+            bilder = [];
+            try { sessionStorage.removeItem(ENTWURF); } catch (e) { /* egal */ }
+            fotoStatus('');
+        }
+        function merkeEntwurf() { try { sessionStorage.setItem(ENTWURF, JSON.stringify(entwurf)); } catch (e) { /* egal */ } }
+        window.addEventListener('popstate', zeige);
+        window.addEventListener('hashchange', zeige);
+        document.querySelectorAll('[data-zurueck]').forEach(b => b.addEventListener('click', () => gehe('monat')));
+
+        /* ---------- 1. Monat ---------- */
+
+        function zeichneMonat() {
+            const liste = einkaeufe().filter(e => e.datum.startsWith(monat));
+            const summe = liste.reduce((s, e) => s + e.cent, 0);
+            const grenze = budget();
+            $('monatName').textContent = alsDatum(monat + '-01').toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+            $('monatVor').disabled = monat >= heute().slice(0, 7);
+            $('monatSumme').textContent = euro(summe);
+
+            $('budgetText').textContent = grenze ? `von ${euroKurz(grenze)} im Monat` : 'ausgegeben';
+            $('budgetBalken').hidden = $('budgetStatus').hidden = !grenze;
+            if (grenze) {
+                const rest = grenze - summe;
+                $('budgetFuellung').style.width = Math.min(100, summe / grenze * 100) + '%';
+                $('budgetFuellung').className = 'bar-fill' + (rest < 0 ? ' over' : summe > grenze * 0.9 ? ' warn' : '');
+                $('budgetStatus').textContent = rest < 0 ? `${euro(-rest)} über dem Budget, der Teich ist leer` : `Noch ${euro(rest)} im Teich`;
+            }
+            $('budgetKnopf').textContent = grenze ? 'Budget ändern' : 'Budget festlegen (freiwillig)';
+            $('budgetKnopf').hidden = !$('budgetForm').hidden;
+
+            const je = {};
+            liste.forEach(e => { (je[e.laden] = je[e.laden] || { cent: 0, n: 0 }).cent += e.cent; je[e.laden].n++; });
+            const laden = Object.entries(je).sort((a, b) => b[1].cent - a[1].cent);
+            $('laedenKarte').hidden = !laden.length;
+            $('laedenListe').innerHTML = laden.map(([name, x]) => `
+                <div class="laden-zeile">
+                    <div class="worte"><span>${esc(name)} <small>${x.n} ${x.n === 1 ? 'Einkauf' : 'Einkäufe'}</small></span><span>${euro(x.cent)}</span></div>
+                    <div class="balken" aria-hidden="true"><i style="width:${x.cent / laden[0][1].cent * 100}%"></i></div>
+                </div>`).join('');
+
+            $('leer').hidden = !!liste.length;
+            $('einkaufListe').innerHTML = (alle ? liste : liste.slice(0, KURZ)).map(e => `
+                <li><button type="button" data-id="${esc(e.id)}" title="Ändern oder löschen"><span>${esc(e.laden)}<small>${alsDatum(e.datum).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' })}</small></span><b>${euro(e.cent)}</b></button></li>`).join('');
+            $('alleZeigen').hidden = alle || liste.length <= KURZ;
+            $('alleZeigen').textContent = `Alle ${liste.length} zeigen`;
+        }
+        function blaettern(n) {
+            const d = alsDatum(monat + '-01');
+            d.setMonth(d.getMonth() + n);
+            monat = isoTag(d).slice(0, 7);
+            alle = false;
+            $('gespeichert').hidden = true;
+            zeichneMonat();
+        }
+        $('monatZurueck').addEventListener('click', () => blaettern(-1));
+        $('monatVor').addEventListener('click', () => blaettern(1));
+        $('alleZeigen').addEventListener('click', () => { alle = true; zeichneMonat(); });
+        $('neuKnopf').addEventListener('click', () => { $('gespeichert').hidden = true; gehe('neu'); });
+        $('einkaufListe').addEventListener('click', ev => {
+            const b = ev.target.closest('[data-id]');
+            const e = b && einkaeufe().find(x => x.id === b.dataset.id);
+            if (!e) return;
+            $('gespeichert').hidden = true;
+            entwurf = { ...e, art: 'aendern' };
+            merkeEntwurf();
+            gehe('pruefen');
+        });
+
+        $('budgetKnopf').addEventListener('click', () => {
+            $('budgetForm').hidden = false;
+            $('budgetKnopf').hidden = true;
+            $('budgetFeld').value = budget() ? feldWert(budget()).replace(',00', '') : '';
+            $('budgetFeld').classList.remove('fehlt');
+            $('budgetFeld').focus();
+        });
+        function budgetFertig() { $('budgetForm').hidden = true; zeichneMonat(); }
+        $('budgetForm').addEventListener('submit', ev => {
+            ev.preventDefault();
+            const c = KPBon.alsCent($('budgetFeld').value);
+            $('budgetFeld').classList.toggle('fehlt', !c);
+            if (!c) return;
+            localStorage.setItem(BUDGET, String(c));
+            budgetFertig();
+        });
+        $('budgetWeg').addEventListener('click', () => { localStorage.removeItem(BUDGET); budgetFertig(); });
+
+        /* ---------- 2. Bon lesen ---------- */
+
+        function fotoStatus(text) {
+            document.querySelectorAll('[data-status]').forEach(p => { p.textContent = text; p.hidden = !text; });
+            document.querySelectorAll('[data-foto]').forEach(l => l.setAttribute('aria-disabled', String(liest)));
+        }
+        async function bonLesen(input) {
+            const dateien = [...(input.files || [])].slice(0, 5);
+            input.value = '';
+            if (!dateien.length || liest) return;
+            const meiner = ++lauf;
+            const vorher = entwurf;
+            liest = true;
+            fotoStatus('📖 Ich lese den Bon … Beim ersten Mal dauert es etwas länger.');
+            let text = vorher ? vorher.text || '' : '';
+            const namen = laeden();
+            try {
+                for (let i = 0; i < dateien.length; i++) {
+                    const bisher = text;
+                    text += '\n' + await KPFotoText.lesenBon(dateien[i],
+                        p => { if (meiner === lauf) fotoStatus(`📖 Ich lese den Bon … ${Math.round((i * 100 + p) / dateien.length)} %`); },
+                        t => { const r = KPBon.lies(bisher + '\n' + t, namen); return r.laden && !r.geraten && r.datum && r.cent; });
+                    if (meiner !== lauf) return;
+                }
+                liest = false;
+                const r = KPBon.lies(text, namen);
+                if (!r.laden && !r.datum && !r.cent) {
+                    fotoStatus('Auf dem Bild konnte ich keinen Kassenbon erkennen. Versuch ein anderes Bild oder tipp den Einkauf selbst ein.');
+                    return;
+                }
+                bilder.push(...dateien.map(d => URL.createObjectURL(d)));
+                /* Beim zweiten Bild: Was schon von Hand verbessert wurde, bleibt stehen. */
+                const fest = (vorher && vorher.vonHand) || {};
+                const nimm = (feld, neu) => fest[feld] ? vorher[feld] : neu || (vorher && vorher[feld]) || null;
+                entwurf = { art: 'bon', text, vonHand: fest, laden: nimm('laden', r.laden), cent: nimm('cent', r.cent), datum: nimm('datum', r.datum) };
+                const fehlt = [!entwurf.laden && 'den Laden', !entwurf.datum && 'das Datum', !entwurf.cent && 'die Summe'].filter(Boolean);
+                if (fehlt.length) entwurf.hinweis = `Fast alles gelesen, nur ${fehlt.join(' und ')} habe ich nicht gefunden. Trag es kurz ein oder nimm noch ein Bild dazu.`;
+                else if (r.geraten && !fest.laden) entwurf.hinweis = '✓ Bon gelesen. Den Laden habe ich geraten, stimmt er?';
+                else entwurf.hinweis = '✓ Bon gelesen. Schau kurz drüber, du kannst alles ändern.';
+                merkeEntwurf();
+                fotoStatus('');
+                gehe('pruefen');
+            } catch (e) {
+                if (meiner !== lauf) return;
+                liest = false;
+                console.warn(e);
+                fotoStatus(navigator.onLine === false
+                    ? 'Zum Lesen brauche ich gerade Internet. Du kannst den Einkauf solange selbst eintippen.'
+                    : 'Das hat leider nicht geklappt. Versuch es noch einmal oder tipp den Einkauf selbst ein.');
+            }
+        }
+        document.querySelectorAll('[data-foto] input').forEach(i => i.addEventListener('change', () => bonLesen(i)));
+        $('selbstKnopf').addEventListener('click', () => {
+            lauf++;
+            liest = false;
+            fotoStatus('');
+            entwurf = { art: 'hand', laden: null, datum: heute(), cent: null };
+            merkeEntwurf();
+            gehe('pruefen');
+        });
+
+        /* ---------- 3. Prüfen ---------- */
+
+        function zeichneForm() {
+            const art = entwurf.art;
+            $('formTitel').textContent = art === 'bon' ? 'Stimmt das so?' : art === 'hand' ? 'Einkauf eintippen' : 'Einkauf ändern';
+            $('bonBilder').innerHTML = bilder.map(u => `<img src="${u}" alt="Dein Kassenbon" title="Antippen zum Vergrößern">`).join('');
+            $('bonBilder').hidden = !bilder.length;
+            $('bonHinweis').textContent = entwurf.hinweis || '';
+            $('bonHinweis').hidden = !entwurf.hinweis;
+            $('datum').max = heute();
+            $('datum').value = entwurf.datum || '';
+            $('betrag').value = entwurf.betragText !== undefined ? entwurf.betragText : feldWert(entwurf.cent);
+            $('neuerLaden').hidden = true;
+            $('neuerLaden').value = '';
+            $('nochEinBild').hidden = art !== 'bon';
+            $('loeschen').hidden = art !== 'aendern';
+            $('loeschen').textContent = 'Einkauf löschen';
+            wirklichLoeschen = false;
+            $('fehler').textContent = '';
+            zeichneLaeden();
+            pruefeDoppelt();
+        }
+        function zeichneLaeden() {
+            const namen = laeden();
+            if (entwurf.laden && !namen.includes(entwurf.laden)) namen.unshift(entwurf.laden);
+            $('ladenChips').innerHTML = namen.map(n => `<button type="button" data-laden="${esc(n)}" aria-pressed="${n === entwurf.laden}">${n === entwurf.laden ? '✓ ' : ''}${esc(n)}</button>`).join('')
+                + '<button type="button" class="neu" data-neu>+ Laden</button>';
+        }
+        function vonHand(feld) { (entwurf.vonHand = entwurf.vonHand || {})[feld] = true; }
+        function pruefeDoppelt() {
+            const c = KPBon.alsCent($('betrag').value);
+            $('doppelt').hidden = !einkaeufe().some(e => e.id !== entwurf.id && e.laden === entwurf.laden && e.datum === $('datum').value && e.cent === c);
+        }
+        function geaendert() { $('fehler').textContent = ''; merkeEntwurf(); pruefeDoppelt(); }
+
+        $('ladenChips').addEventListener('click', ev => {
+            const b = ev.target.closest('button');
+            if (!b) return;
+            if (b.hasAttribute('data-neu')) {
+                $('neuerLaden').hidden = false;
+                $('neuerLaden').focus();
+                return;
+            }
+            $('neuerLaden').hidden = true;
+            $('neuerLaden').value = '';
+            entwurf.laden = b.dataset.laden;
+            vonHand('laden');
+            zeichneLaeden();
+            geaendert();
+        });
+        $('neuerLaden').addEventListener('input', () => {
+            const n = $('neuerLaden').value.replace(/\s+/g, ' ').trim();
+            entwurf.laden = n ? ladenName(n) : null;
+            vonHand('laden');
+            $('ladenChips').querySelectorAll('[data-laden]').forEach(b => {
+                const an = b.dataset.laden === entwurf.laden;
+                b.setAttribute('aria-pressed', an);
+                b.textContent = (an ? '✓ ' : '') + b.dataset.laden;
+            });
+            geaendert();
+        });
+        $('datum').addEventListener('input', () => { entwurf.datum = $('datum').value; vonHand('datum'); geaendert(); });
+        $('betrag').addEventListener('input', () => {
+            entwurf.betragText = $('betrag').value;
+            entwurf.cent = KPBon.alsCent($('betrag').value);
+            vonHand('cent');
+            geaendert();
+        });
+        $('bonBilder').addEventListener('click', ev => { if (ev.target.tagName === 'IMG') ev.target.classList.toggle('ganz'); });
+
+        $('einkaufForm').addEventListener('submit', ev => {
+            ev.preventDefault();
+            if (liest) return;
+            const cent = KPBon.alsCent($('betrag').value);
+            const tag = $('datum').value;
+            $('datum').classList.toggle('fehlt', !tag || tag > heute());
+            $('betrag').classList.toggle('fehlt', !cent);
+            const fehler = !entwurf.laden ? 'In welchem Laden warst du?'
+                : !tag ? 'Wann warst du einkaufen?'
+                : tag > heute() ? 'Das Datum liegt in der Zukunft.'
+                : !cent ? 'Wie viel hast du bezahlt? Zum Beispiel 47,83.' : '';
+            $('fehler').textContent = fehler;
+            if (fehler) return;
+            const id = entwurf.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+            const laden = entwurf.laden;
+            try {
+                localStorage.setItem(VOR + id, JSON.stringify({ laden, datum: tag, cent }));
+            } catch (e) {
+                $('fehler').textContent = 'Das konnte ich nicht speichern. Ist der Speicher vom Browser voll?';
+                return;
+            }
+            monat = tag.slice(0, 7);
+            alle = false;
+            melde(`✓ Gespeichert: ${laden}, ${euro(cent)}`);
+            gehe('monat');
+        });
+        $('loeschen').addEventListener('click', () => {
+            if (!wirklichLoeschen) {
+                wirklichLoeschen = true;
+                $('loeschen').textContent = 'Wirklich löschen?';
+                return;
+            }
+            localStorage.removeItem(VOR + entwurf.id);
+            melde('Einkauf gelöscht.');
+            gehe('monat');
+        });
+        function melde(t) { $('gespeichert').textContent = t; $('gespeichert').hidden = false; }
+
+        zeige();
+    </script>
+
+    <script>if (/[?&]test=1/.test(location.search)) document.write('<script src="assets/tests/test-runner.js"><\/script>');</script>
+    <script>
+        if (window.KPTest && window.KPTest.enabled) {
+            const tag = new Date(2027, 0, 1, 10);
+            const pruefe = (name, ist, soll) => KPTest.add(name, () => ({ ok: JSON.stringify(ist) === JSON.stringify(soll), message: JSON.stringify(ist) }));
+            pruefe('Lidl-Bon', KPBon.lies('n 12.Dez.2026 % °\nL$DL\nMilch 1,15 x 2 2,30 A\nzu zahlen 31,40\nBar 50,00\nRückgeld -2,02\nSumme 4,42 43,56 31,40\nSeriennr. Kasse: LDL-000-1234-5', [], tag), { laden: 'Lidl', geraten: false, datum: '2026-12-12', cent: 3140 });
+            pruefe('Edeka-App, nur unten', KPBon.lies('Pfand 0,15€\nHerz.Orangen 3,33€\nSumme 18,20 €\nZu bezahlen 18,20 €', [], tag), { laden: 'Edeka', geraten: true, datum: null, cent: 1820 });
+            pruefe('Drogerie-Bon', KPBon.lies('dm-drogerie markt\n02.01.2026 12:31\nZwischensumme 99,99\nSUMME EUR 21,45\nVISA EUR -21,45\nGutschein bis 31.01.2027', [], tag), { laden: 'dm', geraten: false, datum: '2026-01-02', cent: 2145 });
+            pruefe('Beträge lesen', ['47,83', '47.83 €', '47 Euro 83', '1.234,50', '12', '7,5', 'abc', '0'].map(KPBon.alsCent), [4783, 4783, 4783, 123450, 1200, 750, null, null]);
+        }
+    </script>
+    <script src="assets/scripts/tipps.js?v=18"></script>
+    <script src="assets/scripts/sprache.js?v=3"></script>
+    <script src="assets/scripts/menue.js?v=8"></script>
+    <script src="assets/scripts/offline.js?v=1"></script>
+</body>
+</html>

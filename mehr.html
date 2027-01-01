@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
     <meta charset="UTF-8">
-    <script src="assets/scripts/sync.js?v=5"></script>
+    <script src="assets/scripts/sync.js?v=6"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Küchenpilot - Mehr</title>
     <style>
@@ -511,7 +511,9 @@
                 $('recipeDate').textContent = `${Number(d)}.${Number(m)}.${y}`;
             }
             const keys = storedKeys();
-            $('storedCount').textContent = keys.length ? `${keys.length} Bereiche in diesem Browser` : 'noch nichts';
+            /* Jeder Einkauf der Krötenwanderung hat einen eigenen Schlüssel, zählt hier aber zusammen als ein Bereich. */
+            const bereiche = new Set(keys.map(k => k.replace(/^(kuechenpilotAusgabe)_.*/, '$1'))).size;
+            $('storedCount').textContent = bereiche ? `${bereiche} Bereiche in diesem Browser` : 'noch nichts';
 
             const persons = Number(readJson('kuechenpilotPersonen'));
             if (persons > 0) $('personsInfo').textContent = `${persons} ${persons === 1 ? 'Person' : 'Personen'}`;
@@ -653,8 +655,8 @@
             });
         }
     </script>
-    <script src="assets/scripts/tipps.js?v=17"></script>
-    <script src="assets/scripts/menue.js?v=7"></script>
+    <script src="assets/scripts/tipps.js?v=18"></script>
+    <script src="assets/scripts/menue.js?v=8"></script>
     <script src="assets/scripts/offline.js?v=1"></script>
 </body>
 </html>

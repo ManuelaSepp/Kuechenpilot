@@ -18,7 +18,7 @@ const WARTEZEIT = 3000;
 let langsamBis = 0; // war das Netz gerade zu langsam, warten die nächsten Dateien kaum noch
 const SEITEN = [
     'index.html', 'heute.html', 'wochenkorb.html', 'rezepte.html', 'rezept-bearbeiten.html', 'einkauf.html',
-    'vorrat.html', 'grundvorrat.html', 'wo-steht-was.html', 'kaloriengrab.html', 'personen.html', 'mehr.html', 'anleitung.html'
+    'vorrat.html', 'grundvorrat.html', 'wo-steht-was.html', 'kaloriengrab.html', 'kroetenwanderung.html', 'personen.html', 'mehr.html', 'anleitung.html'
 ];
 const FIREBASE = 'https://www.gstatic.com/firebasejs/';
 
