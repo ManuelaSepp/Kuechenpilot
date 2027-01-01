@@ -753,7 +753,7 @@
         [/cayenne/, 'Cayennepfeffer', CAT.gewuerz, 'gewuerz'],
         [/pfefferbeisser/, 'Pfefferbeißer', CAT.wurst],
         [/pfeffer/, 'Pfeffer', CAT.gewuerz],
-        [/meersalz|^salz|\b(tl|el|prisen?) salz\b/, 'Salz', CAT.gewuerz],
+        [/meersalz|^salz|\b(g|tl|el|prisen?) salz\b/, 'Salz', CAT.gewuerz],
         [/muskat/, 'Muskat', CAT.gewuerz, 'gewuerz'],
         [/majoran/, 'Majoran', CAT.gewuerz, 'gewuerz'],
         [/zimt/, 'Zimt', CAT.gewuerz, 'gewuerz'],
