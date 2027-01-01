@@ -807,7 +807,7 @@
     function neuLaden(sofort) {
         const el = document.activeElement;
         const tippt = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
-        const offenesFenster = document.querySelector('dialog[open], .kp-sync-layer, .kp-menu-layer:not([hidden])');
+        const offenesFenster = document.querySelector('dialog[open], .kp-sync-layer, .kp-menu-layer:not([hidden]), [data-nicht-neu-laden]');
         if (sofort || (!tippt && !offenesFenster)) {
             try { sessionStorage.setItem(M_SCROLL, String(window.scrollY || 0)); } catch (e) { /* egal */ }
             location.reload();

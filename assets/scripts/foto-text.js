@@ -4,6 +4,7 @@
  * Die Dateien (~5 MB) werden erst beim ersten Foto geladen, danach merkt sich der Browser die Sprache.
  *
  *   KPFotoText.lesen(datei, prozent => …) → Promise<string>
+ *   KPFotoText.lesenBon(datei, prozent => …, text => genug?) → Promise<string>   (Kassenbon, für bon.js)
  */
 (function (root) {
     'use strict';
@@ -45,7 +46,7 @@
     }
 
     /* Große Handyfotos verkleinern, das macht die Erkennung deutlich schneller. */
-    async function vorbereiten(datei) {
+    async function oeffnen(datei) {
         let bild;
         try {
             bild = await createImageBitmap(datei, { imageOrientation: 'from-image' });
@@ -57,8 +58,11 @@
                 img.src = URL.createObjectURL(datei);
             });
         }
+        return bild;
+    }
+
+    function verkleinern(bild, faktor) {
         const b = bild.width, h = bild.height;
-        const faktor = Math.min(1, MAX_KANTE / Math.max(b, h));
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(b * faktor);
         canvas.height = Math.round(h * faktor);
@@ -66,7 +70,13 @@
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(bild, 0, 0, canvas.width, canvas.height);
-        licht(ctx, canvas.width, canvas.height);
+        return canvas;
+    }
+
+    async function vorbereiten(datei) {
+        const bild = await oeffnen(datei);
+        const canvas = verkleinern(bild, Math.min(1, MAX_KANTE / Math.max(bild.width, bild.height)));
+        licht(canvas.getContext('2d'), canvas.width, canvas.height);
         return canvas;
     }
 
@@ -269,5 +279,41 @@
         ].join('\n'));
     }
 
-    root.KPFotoText = { lesen, aufraeumen };
+    /* Kassenbon: Hier zählen gerade die Zahlen am rechten Rand, die lesen() als unsicher wegwirft.
+       Darum wird das Bild Zeile für Zeile gelesen (Modus 6) und der Text roh zurückgegeben.
+       1. Durchgang: das Bild, wie es ist (reicht meist für Bildschirmfotos).
+       2. Durchgang, nur wenn genug(text) noch nicht zufrieden ist: Schatten ausgleichen und hellgraue
+          Schrift kräftig machen (z. B. das Datum in der Edeka-App). */
+    async function lesenBon(datei, fortschritt, genug) {
+        const gesamt = typeof fortschritt === 'function' ? fortschritt : () => {};
+        melde = p => gesamt(Math.round(p / 2));
+        melde(0);
+        const original = await oeffnen(datei);
+        /* Lange Bildschirmfotos nicht nach der Höhe verkleinern, sonst wird die Schrift zu klein. */
+        const kante = original.height > original.width * 1.9 ? original.width / 1200 : Math.max(original.width, original.height) / MAX_KANTE;
+        const bild = verkleinern(original, Math.min(1, 1 / kante, 9000 / original.height));
+        const w = await holeWorker();
+        await w.setParameters({ tessedit_pageseg_mode: '6' });
+        try {
+            let text = (await w.recognize(bild)).data.text || '';
+            if (!genug || !genug(text)) {
+                melde = p => gesamt(Math.round(50 + p / 2));
+                const ctx = bild.getContext('2d');
+                licht(ctx, bild.width, bild.height);
+                const daten = ctx.getImageData(0, 0, bild.width, bild.height);
+                for (let i = 0; i < daten.data.length; i += 4) {
+                    const v = Math.max(0, Math.min(255, (daten.data[i] - 150) * 4));
+                    daten.data[i] = daten.data[i + 1] = daten.data[i + 2] = v;
+                }
+                ctx.putImageData(daten, 0, 0);
+                text += '\n' + ((await w.recognize(bild)).data.text || '');
+            }
+            gesamt(100);
+            return text;
+        } finally {
+            await w.setParameters({ tessedit_pageseg_mode: '3' });
+        }
+    }
+
+    root.KPFotoText = { lesen, lesenBon, aufraeumen };
 })(window);

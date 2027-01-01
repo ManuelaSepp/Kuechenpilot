@@ -5,6 +5,7 @@
  * - Einkaufsliste: „500 g Hack und 2 Milch“ wird zu zwei Einträgen.
  * - Rezeptseite: „🔊 Vorlesen“ liest die Schritte nacheinander vor (geht auch in Firefox).
  * Felder ohne Mikrofon: data-keine-sprache.
+ * Zahlenfelder bekommen nur mit data-sprache="ersetzen" eins; Gesprochenes ersetzt dort den alten Wert.
  */
 (function () {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -98,7 +99,7 @@
 
     function feldPasst(el) {
         if (el.dataset.kpMic || el.hasAttribute('data-keine-sprache') || el.hidden || el.readOnly || el.disabled) return false;
-        if (el.tagName === 'TEXTAREA') return true;
+        if (el.tagName === 'TEXTAREA' || el.dataset.sprache) return true;
         return el.tagName === 'INPUT' && /^(text|search)$/.test(el.type) && el.inputMode !== 'decimal' && el.inputMode !== 'numeric';
     }
 
@@ -147,7 +148,7 @@
                 /* Listen wie „Mag ich nicht“: mit Komma anhängen */
                 el.value = vorher + (vorher ? ', ' : '') + text;
             }
-        } else if (el.type === 'search') {
+        } else if (el.type === 'search' || el.dataset.sprache === 'ersetzen') {
             el.value = text;
         } else {
             el.value = (el.value.trim() ? el.value.trim() + ' ' : '') + text;
