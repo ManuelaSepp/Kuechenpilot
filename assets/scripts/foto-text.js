@@ -283,7 +283,7 @@
        Darum wird das Bild Zeile für Zeile gelesen (Modus 6) und der Text roh zurückgegeben.
        1. Durchgang: das Bild, wie es ist (reicht meist für Bildschirmfotos).
        2. Durchgang, nur wenn genug(text) noch nicht zufrieden ist: Schatten ausgleichen und hellgraue
-          Schrift kräftig machen (z. B. das Datum in der Edeka-App). */
+          Schrift kräftig machen (z. B. das Datum in der Edeka-App). Steht hinter einem \f. */
     async function lesenBon(datei, fortschritt, genug) {
         const gesamt = typeof fortschritt === 'function' ? fortschritt : () => {};
         melde = p => gesamt(Math.round(p / 2));
@@ -306,7 +306,7 @@
                     daten.data[i] = daten.data[i + 1] = daten.data[i + 2] = v;
                 }
                 ctx.putImageData(daten, 0, 0);
-                text += '\n' + ((await w.recognize(bild)).data.text || '');
+                text += '\f' + ((await w.recognize(bild)).data.text || '');
             }
             gesamt(100);
             return text;

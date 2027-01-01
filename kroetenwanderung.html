@@ -372,6 +372,29 @@
         .bon-bilder img { max-width: 100%; max-height: 300px; border: 1px solid #dddddd; box-shadow: var(--shadow-small); cursor: zoom-in; }
         .bon-bilder img.ganz { max-height: none; cursor: zoom-out; }
 
+        .artikel { list-style: none; margin: 0; padding: 0; }
+        .artikel li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; padding: 9px 0; font-size: 1.08rem; }
+        .artikel li + li { border-top: 1px dashed rgba(245, 166, 35, 0.45); }
+        .artikel li > span { min-width: 0; overflow-wrap: anywhere; }
+        .artikel small { display: block; color: var(--muted); }
+        .artikel small.rabatt { color: #4b7a1c; }
+        .artikel small.davor { color: #8a5506; }
+        .artikel b { margin-left: auto; color: var(--orange-dark); font-weight: 600; }
+        .bon-summe { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; margin: 6px 0 18px; padding-top: 12px; border-top: 2px solid var(--orange); font-size: 1.3rem; font-weight: 600; }
+        .content #preisSuche { width: 100%; min-height: 50px; }
+        #preisListe { margin: 8px 0 0; }
+
+        .artikel-kasten { margin: 0 0 16px; border: 2px solid rgba(245, 166, 35, 0.34); border-radius: 14px; background: #ffffff; }
+        .artikel-kasten summary { min-height: 48px; padding: 12px 14px; color: var(--orange-dark); cursor: pointer; }
+        .artikel-kasten .innen { padding: 0 12px 12px; }
+        .artikel-zeile { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0; border-top: 1px dashed rgba(245, 166, 35, 0.45); }
+        .content .artikel-zeile input { min-height: 44px; padding: 8px 10px; font-size: 1rem; }
+        .content .artikel-zeile .name { flex: 1 1 100%; width: 100%; }
+        .content .artikel-zeile .preis { flex: 1 1 80px; width: 80px; }
+        .content .artikel-zeile input.fehlt { border-color: var(--red); }
+        .artikel-zeile button { flex: none; min-width: 44px; min-height: 44px; border: 0; border-radius: 50%; background: #f6efe3; color: var(--muted); font: inherit; font-size: 1.2rem; cursor: pointer; }
+        @media (min-width: 761px) { .content .artikel-zeile .name { flex: 1 1 0; } .content .artikel-zeile .preis { flex: 0 0 120px; } }
+
         .bon-karte {
             display: flex;
             flex-wrap: wrap;
@@ -520,6 +543,8 @@
                 <div id="laedenListe"></div>
             </section>
 
+            <section class="sheet" id="preiseKarte"><button class="gross" type="button" id="preiseKnopf">🔍 Was kostet was?</button></section>
+
             <section class="sheet">
                 <h2>Einkäufe</h2>
                 <ul class="einkaeufe" id="einkaufListe"></ul>
@@ -556,6 +581,31 @@
             </section>
         </div>
 
+        <!-- Ein Einkauf mit seinen Artikeln -->
+        <div class="content" id="ansichtBon" hidden>
+            <section class="sheet">
+                <h2 id="bonLaden"></h2>
+                <p class="lead" id="bonDatum"></p>
+                <ul class="artikel" id="bonArtikel"></ul>
+                <div class="bon-summe"><span>Summe</span><span id="bonSumme"></span></div>
+                <p class="hinweis" id="bonNotiz" hidden></p>
+                <button class="gross" type="button" id="bonAendern">Ändern</button>
+                <button class="gross" type="button" data-zurueck>← Zurück</button>
+            </section>
+        </div>
+
+        <!-- Preisliste -->
+        <div class="content" id="ansichtPreise" hidden>
+            <section class="sheet">
+                <h2>Was kostet was?</h2>
+                <p class="lead">Alles, was auf deinen Bons stand, mit dem letzten Preis. Rabatte sind nicht abgezogen.</p>
+                <input type="search" id="preisSuche" autocomplete="off" aria-label="Artikel suchen" placeholder="🔍 Was suchst du?">
+                <ul class="artikel" id="preisListe"></ul>
+                <p class="empty" id="preisLeer" hidden>Dazu finde ich nichts. Auf dem Bon steht es vielleicht abgekürzt, versuch nur den Anfang.</p>
+            </section>
+            <section class="sheet"><button class="gross" type="button" data-zurueck>← Zurück</button></section>
+        </div>
+
         <!-- 4. Prüfen, eintippen, ändern -->
         <div class="content" id="ansichtPruefen" hidden>
             <form class="sheet" id="einkaufForm" novalidate>
@@ -569,7 +619,15 @@
                 </fieldset>
                 <label class="feld"><span class="titel">Datum</span><input type="date" id="datum" required></label>
                 <label class="feld"><span class="titel">Bezahlt (in €)</span><input type="text" id="betrag" inputmode="decimal" autocomplete="off" data-sprache="ersetzen" placeholder="0,00"></label>
-                <p class="hinweis achtung" id="doppelt" hidden>Diesen Einkauf hast du schon eingetragen: gleicher Laden, gleicher Tag, gleicher Betrag.</p>
+                <details class="artikel-kasten" id="artikelKasten">
+                    <summary id="artikelTitel"></summary>
+                    <div class="innen">
+                        <div id="artikelZeilen"></div>
+                        <button class="text-knopf" type="button" id="artikelDazu">+ Artikel</button>
+                    </div>
+                </details>
+                <p class="hinweis" id="artikelNotiz" hidden></p>
+                <p class="hinweis" id="doppelt" hidden></p>
                 <p class="message" id="fehler" role="alert"></p>
                 <button class="gross voll" type="submit" id="formKnopf">Speichern</button>
                 <p class="hinweis" data-status role="status" hidden></p>
@@ -583,11 +641,12 @@
     </main>
 
     <script src="assets/scripts/planer.js?v=34"></script>
-    <script src="assets/scripts/foto-text.js?v=5"></script>
-    <script src="assets/scripts/bon.js?v=2"></script>
+    <script src="assets/scripts/foto-text.js?v=6"></script>
+    <script src="assets/scripts/bon.js?v=3"></script>
     <script>
         /*
-         * Jeder Einkauf liegt unter einem eigenen Schlüssel: kuechenpilotAusgabe_<id> = {laden, datum: "2026-12-29", cent}.
+         * Jeder Einkauf liegt unter einem eigenen Schlüssel: kuechenpilotAusgabe_<id> = {laden, datum: "2026-12-29", cent, artikel}.
+         * artikel (nur wenn vom Bon gelesen) = [[name, cent, anzahl, rabatt, kiloPreis], …], siehe bon.js.
          * So überschreiben sich zwei Handys beim Abgleich (sync.js) nicht gegenseitig, wenn beide etwas eintragen.
          * kuechenpilotAusgabenBudget = Budget pro Monat in Cent. Der angefangene Eintrag liegt nur in der sessionStorage.
          */
@@ -613,8 +672,9 @@
         /* teile = was auf den einzelnen Bildern stand (KPBon.lies), dazu bild = Adresse des Bilds, nur solange die Seite offen ist.
            stelle = Platz im Stapel, wenn mehrere Bons auf einmal gelesen wurden. */
         let entwurf = null;       // { id, laden, datum, cent, art: 'bon' | 'hand' | 'aendern', teile, hinweis, stelle }
-        let stapel = null;        // [{ laden, datum, cent, geraten, teile, gewollt }], gewollt = trotz gleichem Einkauf speichern
+        let stapel = null;        // [{ laden, datum, cent, artikel, geraten, teile, gewollt }], gewollt = trotz gleichem Einkauf speichern
         let stapelNotiz = '';
+        let bonId = null;         // welcher Einkauf gerade mit seinen Artikeln gezeigt wird
         let adressen = [];        // alle Bild-Adressen, zum Wegräumen
         let liest = false;
         let lauf = 0;             // zählt hoch, wenn abgebrochen wird; ein altes Ergebnis zählt dann nicht mehr
@@ -652,32 +712,39 @@
         function gehe(ansicht) {
             const jetzt = document.body.dataset.ansicht;
             if (ansicht === 'monat') history.replaceState(null, '', location.pathname + location.search);
-            else if (jetzt === 'monat' || (jetzt === 'liste' && ansicht === 'pruefen')) history.pushState(null, '', '#' + ansicht);
+            else if (jetzt === 'monat' || ((jetzt === 'liste' || jetzt === 'bon') && ansicht === 'pruefen')) history.pushState(null, '', '#' + ansicht);
             else history.replaceState(null, '', '#' + ansicht);
             zeige();
         }
         function zeige() {
             let a = location.hash.slice(1);
             if ((a === 'pruefen' && !entwurf) || (a === 'liste' && !stapel)) holeEntwurf();
-            if (a !== 'neu' && !(a === 'pruefen' && entwurf) && !(a === 'liste' && stapel)) a = 'monat';
+            if (a === 'bon' && !einkaeufe().some(e => e.id === bonId)) { holeEntwurf(); entwurf = stapel = null; }
+            if (!['neu', 'preise'].includes(a) && !(a === 'pruefen' && entwurf) && !(a === 'liste' && stapel)
+                && !(a === 'bon' && einkaeufe().some(e => e.id === bonId))) a = 'monat';
             if (a === 'monat') verwerfen();
             if (a === 'liste') { lauf++; liest = false; entwurf = null; fotoStatus(''); merkeEntwurf(); }
+            if (a === 'bon') { lauf++; liest = false; entwurf = null; merkeEntwurf(); }
             document.body.dataset.ansicht = a;
             /* Kommen gerade Daten vom anderen Gerät, lädt sync.js die Seite dann nicht mitten im Eintragen neu. */
-            document.body.toggleAttribute('data-nicht-neu-laden', a !== 'monat');
+            document.body.toggleAttribute('data-nicht-neu-laden', ['neu', 'liste', 'pruefen'].includes(a));
             $('ansichtMonat').hidden = a !== 'monat';
             $('ansichtNeu').hidden = a !== 'neu';
             $('ansichtListe').hidden = a !== 'liste';
             $('ansichtPruefen').hidden = a !== 'pruefen';
+            $('ansichtBon').hidden = a !== 'bon';
+            $('ansichtPreise').hidden = a !== 'preise';
             if (a === 'monat') zeichneMonat();
             if (a === 'liste') zeichneStapel();
             if (a === 'pruefen') zeichneForm();
+            if (a === 'bon') zeichneBon();
+            if (a === 'preise') zeichnePreise();
             window.scrollTo(0, 0);
         }
         function verwerfen() {
             lauf++;
             liest = false;
-            entwurf = stapel = null;
+            entwurf = stapel = bonId = null;
             stapelNotiz = '';
             wirklichLoeschen = false;
             adressen.forEach(u => URL.revokeObjectURL(u));
@@ -692,9 +759,10 @@
                 [x.entwurf, ...(x.stapel || [])].forEach(b => ((b && b.teile) || []).forEach(t => { delete t.bild; }));
                 entwurf = x.entwurf || null;
                 stapel = x.stapel || null;
+                bonId = x.bonId || null;
             } catch (e) { /* weg */ }
         }
-        function merkeEntwurf() { try { sessionStorage.setItem(ENTWURF, JSON.stringify({ entwurf, stapel })); } catch (e) { /* egal */ } }
+        function merkeEntwurf() { try { sessionStorage.setItem(ENTWURF, JSON.stringify({ entwurf, stapel, bonId })); } catch (e) { /* egal */ } }
         window.addEventListener('popstate', zeige);
         window.addEventListener('hashchange', zeige);
         document.querySelectorAll('[data-zurueck]').forEach(b => b.addEventListener('click', () => gehe('monat')));
@@ -730,9 +798,10 @@
                     <div class="balken" aria-hidden="true"><i style="width:${x.cent / laden[0][1].cent * 100}%"></i></div>
                 </div>`).join('');
 
+            $('preiseKarte').hidden = !einkaeufe().some(e => e.artikel);
             $('leer').hidden = !!liste.length;
             $('einkaufListe').innerHTML = (alle ? liste : liste.slice(0, KURZ)).map(e => `
-                <li><button type="button" data-id="${esc(e.id)}" title="Ändern oder löschen"><span>${esc(e.laden)}<small>${alsDatum(e.datum).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' })}</small></span><b>${euro(e.cent)}</b></button></li>`).join('');
+                <li><button type="button" data-id="${esc(e.id)}" title="Ansehen oder ändern"><span>${esc(e.laden)}<small>${alsDatum(e.datum).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' })}</small></span><b>${euro(e.cent)}</b></button></li>`).join('');
             $('alleZeigen').hidden = alle || liste.length <= KURZ;
             $('alleZeigen').textContent = `Alle ${liste.length} zeigen`;
         }
@@ -753,10 +822,58 @@
             const e = b && einkaeufe().find(x => x.id === b.dataset.id);
             if (!e) return;
             $('gespeichert').hidden = true;
-            entwurf = { ...e, art: 'aendern' };
+            if (e.artikel) { bonId = e.id; merkeEntwurf(); gehe('bon'); } else aendern(e);
+        });
+        function aendern(e) {
+            entwurf = { ...e, art: 'aendern', hinweis: e.artikel ? '' : 'Zu diesem Einkauf kenne ich keine Artikel. Lies den Bon einfach noch einmal ein, dann ergänze ich sie. Doppelt gezählt wird nichts.' };
             merkeEntwurf();
             gehe('pruefen');
-        });
+        }
+
+        /* ---------- Artikel ansehen ---------- */
+
+        const PFAND = /pfand|leergut/i;
+        const einzelpreis = a => a[4] || Math.round((a[1] + (a[3] || 0)) / (a[2] || 1));
+        function summenNotiz(artikel, cent) {
+            const s = KPBon.artikelSumme(artikel || []);
+            return artikel && artikel.length && cent && s !== cent ? `Die Artikel ergeben zusammen ${euro(s)}, auf dem Bon stehen ${euro(cent)}. Da habe ich wohl etwas nicht richtig gelesen.` : '';
+        }
+        function zeichneBon() {
+            const e = einkaeufe().find(x => x.id === bonId);
+            $('bonLaden').textContent = e.laden;
+            $('bonDatum').textContent = alsDatum(e.datum).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' });
+            $('bonArtikel').innerHTML = (e.artikel || []).map(a => `
+                <li><span>${esc(a[0])}${a[2] > 1 ? `<small>${a[2]} × ${euro(einzelpreis(a))}</small>` : ''}${a[4] ? `<small>${euro(a[4])} pro kg</small>` : ''}${a[3] ? `<small class="rabatt">Rabatt −${euro(a[3])}</small>` : ''}</span><b>${euro(a[1])}</b></li>`).join('');
+            $('bonSumme').textContent = euro(e.cent);
+            const notiz = summenNotiz(e.artikel, e.cent);
+            $('bonNotiz').textContent = notiz && notiz + ' Mit „Ändern“ kannst du es verbessern.';
+            $('bonNotiz').hidden = !notiz;
+        }
+        $('bonAendern').addEventListener('click', () => aendern(einkaeufe().find(x => x.id === bonId)));
+
+        /* Ein Eintrag pro Artikelname: letzter Preis und der letzte andere Preis davor. */
+        function preise() {
+            const je = new Map();
+            einkaeufe().forEach(e => (e.artikel || []).forEach(a => {
+                if (a[1] <= 0 || PFAND.test(a[0])) return;
+                const k = KPBon.schluessel(a[0]) + (a[4] ? '|kg' : '');
+                const p = { name: a[0], cent: einzelpreis(a), kg: !!a[4], laden: e.laden, datum: e.datum };
+                const da = je.get(k);
+                if (!da) je.set(k, p);
+                else if (!da.davor && da.cent !== p.cent) da.davor = p;
+            }));
+            return [...je.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+        }
+        function zeichnePreise() {
+            const tag = iso => alsDatum(iso).toLocaleDateString('de-DE', iso.slice(0, 4) === heute().slice(0, 4) ? { day: 'numeric', month: 'numeric' } : { day: 'numeric', month: 'numeric', year: '2-digit' });
+            const suche = $('preisSuche').value.toLowerCase().split(/\s+/).map(KPBon.schluessel).filter(Boolean);
+            const liste = preise().filter(p => suche.every(w => KPBon.schluessel(p.name + p.laden).includes(w)));
+            $('preisListe').innerHTML = liste.map(p => `
+                <li><span>${esc(p.name)}<small>${esc(p.laden)}, ${tag(p.datum)}</small>${p.davor ? `<small class="davor">davor ${euro(p.davor.cent)} (${esc(p.davor.laden)}, ${tag(p.davor.datum)})</small>` : ''}</span><b>${euro(p.cent)}${p.kg ? ' / kg' : ''}</b></li>`).join('');
+            $('preisLeer').hidden = !!liste.length;
+        }
+        $('preisSuche').addEventListener('input', zeichnePreise);
+        $('preiseKnopf').addEventListener('click', () => { $('gespeichert').hidden = true; $('preisSuche').value = ''; gehe('preise'); });
 
         $('budgetKnopf').addEventListener('click', () => {
             $('budgetForm').hidden = false;
@@ -804,11 +921,11 @@
             const teile = [];
             for (let i = 0; i < dateien.length; i++) {
                 const wo = dateien.length > 1 ? `Bild ${i + 1} von ${dateien.length}` : 'den Bon';
-                let teil = { laden: null, geraten: false, datum: null, cent: null, preise: 0 };
+                let teil = { laden: null, geraten: false, datum: null, cent: null, artikel: [], preise: 0 };
                 try {
                     const text = await KPFotoText.lesenBon(dateien[i],
                         p => { if (meiner === lauf) fotoStatus(`📖 Ich lese ${wo} … ${p} %`); },
-                        t => { const r = KPBon.lies(t, namen); return r.laden && !r.geraten && r.datum && r.cent; });
+                        t => KPBon.komplett(KPBon.lies(t, namen)));
                     teil = { ...KPBon.lies(text, namen), preise: KPBon.preise(text) };
                 } catch (e) { console.warn(e); teil.kaputt = true; }
                 if (meiner !== lauf) return;
@@ -834,6 +951,7 @@
                 const fest = vorher.vonHand || {};
                 const neu = KPBon.zusammen([...(vorher.teile || []), ...teile]);
                 ['laden', 'datum', 'cent'].forEach(f => { if (!fest[f]) vorher[f] = neu[f] || vorher[f]; });
+                if (!fest.artikel) vorher.artikel = neu.artikel;
                 vorher.geraten = neu.geraten;
                 vorher.teile = [...(vorher.teile || []), ...teile];
                 if (!fest.cent) delete vorher.betragText;
@@ -870,7 +988,12 @@
         /* Steht der Einkauf schon im Haushaltsbuch oder weiter oben im Stapel? */
         function schonDa(b, i) {
             const gleich = e => e.laden === b.laden && e.datum === b.datum && e.cent === b.cent;
-            return !b.gewollt && !fehltWas(b).length && (einkaeufe().some(gleich) || stapel.slice(0, i).some(gleich));
+            return !b.gewollt && !fehltWas(b).length && !ohneArtikel(b) && (einkaeufe().some(gleich) || stapel.slice(0, i).some(gleich));
+        }
+        /* Derselbe Einkauf ist schon gespeichert, aber noch ohne Artikel? Dann kommen nur die Artikel dazu. */
+        function ohneArtikel(b) {
+            if (!(b.artikel || []).length || fehltWas(b).length) return null;
+            return einkaeufe().find(e => !e.artikel && e.laden === b.laden && e.datum === b.datum && e.cent === b.cent) || null;
         }
         const zuSpeichern = () => stapel.filter((b, i) => !schonDa(b, i));
 
@@ -881,10 +1004,12 @@
             $('stapelHinweis').hidden = !stapelNotiz;
             $('stapelFehler').textContent = '';
             $('stapelKarten').innerHTML = stapel.map((b, i) => {
-                const fehlt = fehltWas(b), da = schonDa(b, i);
+                const fehlt = fehltWas(b), da = schonDa(b, i), n = (b.artikel || []).length;
                 const notiz = [
                     fehlt.length === 3 ? 'Kein Bon erkannt' : fehlt.length ? `Es fehlt noch ${fehlt.join(' und ')}` : '',
                     da ? 'Schon eingetragen, speichere ich nicht doppelt' : '',
+                    ohneArtikel(b) ? 'Schon eingetragen, ich ergänze die Artikel' : '',
+                    n && !da ? `${n} Artikel${summenNotiz(b.artikel, b.cent) ? ', bitte prüfen' : ''}` : '',
                     !fehlt.length && !da && b.geraten && !(b.vonHand && b.vonHand.laden) ? 'Laden geraten, stimmt er?' : '',
                     b.teile.length > 1 ? `${b.teile.length} Bilder, ein Bon` : ''
                 ].filter(Boolean);
@@ -895,14 +1020,14 @@
                     <span class="rechts">${b.cent ? `<b>${euro(b.cent)}</b>` : ''}<u>Ändern</u></span>
                 </button>`;
             }).join('');
-            $('stapelSumme').textContent = neue.length ? `Zusammen ${euro(neue.reduce((s, b) => s + (b.cent || 0), 0))}` : '';
-            $('stapelSpeichern').textContent = !neue.length ? 'Fertig' : neue.length === 1 ? '1 Einkauf speichern' : neue.length === stapel.length ? `Alle ${neue.length} speichern` : `${neue.length} Einkäufe speichern`;
+            $('stapelSumme').textContent = neue.some(b => !ohneArtikel(b)) ? `Zusammen ${euro(neue.filter(b => !ohneArtikel(b)).reduce((s, b) => s + (b.cent || 0), 0))}` : '';
+            $('stapelSpeichern').textContent = !neue.length ? 'Fertig' : neue.every(ohneArtikel) ? 'Artikel ergänzen' : neue.length === 1 ? '1 Einkauf speichern' : neue.length === stapel.length ? `Alle ${neue.length} speichern` : `${neue.length} Einkäufe speichern`;
         }
         $('stapelKarten').addEventListener('click', ev => {
             const k = ev.target.closest('[data-stelle]');
             if (!k) return;
             const b = stapel[k.dataset.stelle];
-            entwurf = { ...b, vonHand: { ...b.vonHand }, teile: b.teile.slice(), art: 'bon', stelle: Number(k.dataset.stelle), hinweis: hinweisFuer(b) };
+            entwurf = { ...b, vonHand: { ...b.vonHand }, artikel: (b.artikel || []).map(x => x.slice()), teile: b.teile.slice(), art: 'bon', stelle: Number(k.dataset.stelle), hinweis: hinweisFuer(b) };
             merkeEntwurf();
             gehe('pruefen');
         });
@@ -917,11 +1042,18 @@
             }
             if (!neue.length) { gehe('monat'); return; }
             const geschrieben = [];
+            let ergaenzt = 0;
             try {
-                neue.forEach(b => { const id = neueId(); geschrieben.push(id); sichere(id, b); });
+                neue.forEach(b => {
+                    const alt = ohneArtikel(b);
+                    if (alt) ergaenzt++;
+                    const id = alt ? alt.id : neueId();
+                    geschrieben.push([id, localStorage.getItem(VOR + id)]);
+                    sichere(id, b);
+                });
             } catch (e) {
                 /* Ganz oder gar nicht, sonst weiß niemand, was schon drin ist. */
-                geschrieben.forEach(id => localStorage.removeItem(VOR + id));
+                geschrieben.forEach(([id, alt]) => { if (alt === null) localStorage.removeItem(VOR + id); else localStorage.setItem(VOR + id, alt); });
                 $('stapelFehler').textContent = VOLL;
                 return;
             }
@@ -929,14 +1061,15 @@
             monat = monate[monate.length - 1];
             alle = false;
             const summe = euro(neue.reduce((s, b) => s + b.cent, 0));
-            melde(neue.length === 1 ? `✓ Gespeichert: ${neue[0].laden}, ${summe}`
+            if (ergaenzt) melde(`✓ Gespeichert. Bei ${ergaenzt === 1 ? 'einem Einkauf' : ergaenzt + ' Einkäufen'}, ${ergaenzt === 1 ? 'der' : 'die'} schon da ${ergaenzt === 1 ? 'war' : 'waren'}, habe ich die Artikel ergänzt.`);
+            else melde(neue.length === 1 ? `✓ Gespeichert: ${neue[0].laden}, ${summe}`
                 : `✓ ${neue.length} Einkäufe gespeichert, zusammen ${summe}` + (monate.length > 1 ? `. Sie verteilen sich auf ${monate.length} Monate, mit ‹ › blätterst du hin.` : ''));
             gehe('monat');
         });
 
         const VOLL = 'Das konnte ich nicht speichern. Ist der Speicher vom Browser voll?';
         const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-        const sichere = (id, e) => localStorage.setItem(VOR + id, JSON.stringify({ laden: e.laden, datum: e.datum, cent: e.cent }));
+        const sichere = (id, e) => localStorage.setItem(VOR + id, JSON.stringify({ laden: e.laden, datum: e.datum, cent: e.cent, artikel: (e.artikel || []).length ? e.artikel : undefined }));
         const imStapel = () => !!(entwurf && entwurf.stelle !== undefined && stapel);
 
         /* ---------- 4. Prüfen ---------- */
@@ -965,6 +1098,8 @@
             wirklichLoeschen = false;
             $('fehler').textContent = '';
             zeichneLaeden();
+            $('artikelKasten').open = false;
+            zeichneArtikel();
             pruefeDoppelt();
         }
         function zeichneLaeden() {
@@ -976,8 +1111,52 @@
         function vonHand(feld) { (entwurf.vonHand = entwurf.vonHand || {})[feld] = true; }
         function pruefeDoppelt() {
             const c = KPBon.alsCent($('betrag').value);
-            $('doppelt').hidden = !einkaeufe().some(e => e.id !== entwurf.id && e.laden === entwurf.laden && e.datum === $('datum').value && e.cent === c);
+            const jetzt = { laden: entwurf.laden, datum: $('datum').value, cent: c, artikel: entwurf.artikel };
+            const alt = !entwurf.id && ohneArtikel(jetzt);
+            const da = alt || einkaeufe().some(e => e.id !== entwurf.id && e.laden === jetzt.laden && e.datum === jetzt.datum && e.cent === c);
+            $('doppelt').textContent = alt ? 'Diesen Einkauf hast du schon eingetragen. Ich ergänze nur die Artikel.' : 'Diesen Einkauf hast du schon eingetragen: gleicher Laden, gleicher Tag, gleicher Betrag.';
+            $('doppelt').className = 'hinweis ' + (alt ? 'gut' : 'achtung');
+            $('doppelt').hidden = !da;
+            const notiz = summenNotiz(entwurf.artikel, c);
+            $('artikelNotiz').textContent = notiz;
+            $('artikelNotiz').hidden = !notiz;
         }
+
+        /* Artikel verbessern: Änderungen gehen sofort in den Entwurf, leere Zeilen fallen beim Speichern weg. */
+        function artikelTitel() {
+            const n = (entwurf.artikel || []).length;
+            $('artikelTitel').textContent = n ? `${n} Artikel ansehen und ändern` : 'Artikel dazuschreiben (freiwillig)';
+        }
+        function zeichneArtikel() {
+            artikelTitel();
+            $('artikelZeilen').innerHTML = (entwurf.artikel || []).map((a, i) => `
+                <div class="artikel-zeile" data-nr="${i}">
+                    <input class="name" type="text" maxlength="40" value="${esc(a[0])}" autocomplete="off" data-keine-sprache aria-label="Artikel">
+                    <input class="preis" type="text" inputmode="decimal" value="${a[1] ? (a[1] / 100).toFixed(2).replace('.', ',') : ''}" autocomplete="off" aria-label="Preis in Euro" placeholder="0,00">
+                    <button type="button" aria-label="Artikel entfernen">×</button>
+                </div>`).join('');
+        }
+        const mitVorzeichen = t => { const c = KPBon.alsCent(t.replace(/^\s*[-−]/, '')); return c && /^\s*[-−]/.test(t) ? -c : c; };
+        $('artikelZeilen').addEventListener('input', ev => {
+            const a = entwurf.artikel[ev.target.closest('[data-nr]').dataset.nr];
+            if (ev.target.classList.contains('name')) a[0] = ev.target.value.replace(/\s+/g, ' ').trim();
+            else { a[1] = mitVorzeichen(ev.target.value) || 0; a[3] = a[4] = 0; ev.target.classList.toggle('fehlt', !a[1]); }
+            vonHand('artikel');
+            geaendert();
+        });
+        $('artikelZeilen').addEventListener('click', ev => {
+            if (ev.target.tagName !== 'BUTTON') return;
+            entwurf.artikel.splice(ev.target.closest('[data-nr]').dataset.nr, 1);
+            vonHand('artikel');
+            zeichneArtikel();
+            geaendert();
+        });
+        $('artikelDazu').addEventListener('click', () => {
+            (entwurf.artikel = entwurf.artikel || []).push(['', 0, 1, 0, 0]);
+            vonHand('artikel');
+            zeichneArtikel();
+            $('artikelZeilen').lastElementChild.querySelector('input').focus();
+        });
         function geaendert() { $('fehler').textContent = ''; merkeEntwurf(); pruefeDoppelt(); }
 
         $('ladenChips').addEventListener('click', ev => {
@@ -1028,14 +1207,16 @@
                 : !cent ? 'Wie viel hast du bezahlt? Zum Beispiel 47,83.' : '';
             $('fehler').textContent = fehler;
             if (fehler) return;
+            const artikel = (entwurf.artikel || []).filter(a => a[0] && a[1]);
             if (imStapel()) {
-                stapel[entwurf.stelle] = { laden: entwurf.laden, datum: tag, cent, geraten: false, vonHand: entwurf.vonHand, teile: entwurf.teile, gewollt: true };
+                stapel[entwurf.stelle] = { laden: entwurf.laden, datum: tag, cent, artikel, geraten: false, vonHand: entwurf.vonHand, teile: entwurf.teile, gewollt: true };
                 zurListe();
                 return;
             }
             const laden = entwurf.laden;
             try {
-                sichere(entwurf.id || neueId(), { laden, datum: tag, cent });
+                const alt = ohneArtikel({ laden, datum: tag, cent, artikel });
+                sichere(entwurf.id || (alt && alt.id) || neueId(), { laden, datum: tag, cent, artikel });
             } catch (e) {
                 $('fehler').textContent = VOLL;
                 return;
@@ -1051,7 +1232,7 @@
             merkeEntwurf();
             if (stapel.length) history.back(); else gehe('monat');
         }
-        $('formZurueck').addEventListener('click', () => { if (imStapel()) zurListe(); else gehe('monat'); });
+        $('formZurueck').addEventListener('click', () => { if (imStapel()) zurListe(); else if (bonId) history.back(); else gehe('monat'); });
         const alsBon = teile => ({ ...KPBon.zusammen(teile), teile });
         $('trennen').addEventListener('click', () => {
             if (liest) return;
@@ -1090,19 +1271,24 @@
         if (window.KPTest && window.KPTest.enabled) {
             const tag = new Date(2027, 0, 1, 10);
             const pruefe = (name, ist, soll) => KPTest.add(name, () => ({ ok: JSON.stringify(ist) === JSON.stringify(soll), message: JSON.stringify(ist) }));
-            pruefe('Lidl-Bon', KPBon.lies('n 12.Dez.2026 % °\nL$DL\nMilch 1,15 x 2 2,30 A\nzu zahlen 31,40\nBar 50,00\nRückgeld -2,02\nSumme 4,42 43,56 31,40\nSeriennr. Kasse: LDL-000-1234-5', [], tag), { laden: 'Lidl', geraten: false, datum: '2026-12-12', cent: 3140 });
-            pruefe('Edeka-App, nur unten', KPBon.lies('Pfand 0,15€\nHerz.Orangen 3,33€\nSumme 18,20 €\nZu bezahlen 18,20 €', [], tag), { laden: 'Edeka', geraten: true, datum: null, cent: 1820 });
-            pruefe('Drogerie-Bon', KPBon.lies('dm-drogerie markt\n02.01.2026 12:31\nZwischensumme 99,99\nSUMME EUR 21,45\nVISA EUR -21,45\nGutschein bis 31.01.2027', [], tag), { laden: 'dm', geraten: false, datum: '2026-01-02', cent: 2145 });
+            const kurz = r => ({ laden: r.laden, geraten: r.geraten, datum: r.datum, cent: r.cent });
+            pruefe('Lidl-Bon', kurz(KPBon.lies('n 12.Dez.2026 % °\nL$DL\nMilch 1,15 x 2 2,30 A\nzu zahlen 31,40\nBar 50,00\nRückgeld -2,02\nSumme 4,42 43,56 31,40\nSeriennr. Kasse: LDL-000-1234-5', [], tag)), { laden: 'Lidl', geraten: false, datum: '2026-12-12', cent: 3140 });
+            pruefe('Edeka-App, nur unten', kurz(KPBon.lies('Pfand 0,15€\nHerz.Orangen 3,33€\nSumme 18,20 €\nZu bezahlen 18,20 €', [], tag)), { laden: 'Edeka', geraten: true, datum: null, cent: 1820 });
+            pruefe('Drogerie-Bon', kurz(KPBon.lies('dm-drogerie markt\n02.01.2026 12:31\nZwischensumme 99,99\nSUMME EUR 21,45\nVISA EUR -21,45\nGutschein bis 31.01.2027', [], tag)), { laden: 'dm', geraten: false, datum: '2026-01-02', cent: 2145 });
             const T = (laden, datum, cent, rest) => ({ laden, geraten: false, datum, cent, preise: 5, ...rest });
             const gruppen = (...t) => KPBon.gruppiere(t).map(g => g.map(x => t.indexOf(x)));
             pruefe('Drei Bons bleiben drei', gruppen(T('Lidl', '2026-12-29', 4783), T('Lidl', '2026-12-29', 1200), T('dm', '2026-12-29', 4783)), [[0], [1], [2]]);
             pruefe('Oben und unten sind ein Bon', gruppen(T('Edeka', '2026-12-23', null), T('Edeka', null, 6890, { geraten: true }), T('Lidl', '2026-12-23', 500)), [[0, 1], [2]]);
             pruefe('Unten zuerst gewählt', gruppen(T('Edeka', null, 6890, { geraten: true }), T('Edeka', '2026-12-23', null)), [[0, 1]]);
             pruefe('Zwei ohne Datum bleiben zwei', gruppen(T('Edeka', null, 6890), T('Edeka', null, 1000)), [[0], [1]]);
+            pruefe('Artikel mit Menge und Rabatt', KPBon.lies('Avocado vorger. 1,11 x 2 2,22 A\nRabattaktion Avocado -0,22\nTefal Crepe -0496908 12,99 B\nzu zahlen 14,99\nBar 20,00', [], tag).artikel, [['Avocado vorger.', 200, 2, 22, 0], ['Tefal Crepe', 1299, 1, 0, 0]]);
+            pruefe('Artikel nach Gewicht, Pfand zurück', KPBon.lies('BANANE 1,22 B\n1,034 kg x 1,18 EUR/kg\nMILCH 3,18 B\n2 Stk x 1,59\nLeergut -0,75 B\nSUMME EUR 3,65', [], tag).artikel, [['BANANE', 122, 1, 0, 118], ['MILCH', 318, 2, 0, 0], ['Leergut', -75, 1, 0, 0]]);
+            pruefe('Rabatt aus dem zweiten Durchgang', KPBon.lies('Butter 2,29€\nOrangen 3,33€\nSumme 5,28\fButter 2€ 8\nOrangen 3,33€\nApp Preis / Rabatt -0,34€\nSumme 5,28', [], tag).artikel, [['Butter', 229, 1, 0, 0], ['Orangen', 299, 1, 34, 0]]);
+            pruefe('Überlappende Bilder', KPBon.zusammen([{ artikel: [['A-Milch', 100, 1, 0, 0], ['Brot', 200, 1, 0, 0]] }, { cent: 600, artikel: [['Brot', 200, 1, 0, 0], ['Käse', 300, 1, 0, 0]] }]).artikel.length, 3);
             pruefe('Beträge lesen', ['47,83', '47.83 €', '47 Euro 83', '1.234,50', '12', '7,5', 'abc', '0'].map(KPBon.alsCent), [4783, 4783, 4783, 123450, 1200, 750, null, null]);
         }
     </script>
-    <script src="assets/scripts/tipps.js?v=19"></script>
+    <script src="assets/scripts/tipps.js?v=20"></script>
     <script src="assets/scripts/sprache.js?v=3"></script>
     <script src="assets/scripts/menue.js?v=8"></script>
     <script src="assets/scripts/offline.js?v=1"></script>
