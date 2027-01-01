@@ -384,6 +384,25 @@
         .content #preisSuche { width: 100%; min-height: 50px; }
         #preisListe { margin: 8px 0 0; }
 
+        .raeumen { list-style: none; margin: 0 0 16px; padding: 0; }
+        .raeumen li { display: flex; gap: 12px; padding: 12px 0; border-top: 1px dashed rgba(245, 166, 35, 0.45); }
+        .raeumen li > div { flex: 1; min-width: 0; }
+        .raeumen .haken { flex: none; width: 44px; height: 44px; margin: -6px 0 0 -6px; padding: 6px; border: 0; background: none; cursor: pointer; }
+        .raeumen .haken i { display: grid; place-items: center; width: 100%; height: 100%; border: 2px solid var(--orange); border-radius: 8px; background: #ffffff; color: #ffffff; font-style: normal; font-size: 1.1rem; }
+        .raeumen .haken[aria-checked="true"] i { background: var(--orange); }
+        .raeumen .aus > div { opacity: 0.7; }
+        .raeumen small { display: block; margin-top: 2px; color: var(--muted); overflow-wrap: anywhere; }
+        .raeumen .name { max-width: 100%; padding: 4px 0 2px; border: 0; border-bottom: 2px dotted var(--orange); background: none; color: inherit; font: inherit; font-size: 1.12rem; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+        .raeumen .aus .name { border-color: transparent; }
+        .raeumen .wahl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+        .raeumen .wahl button, .content .raeumen .wahl select { max-width: 100%; min-height: 44px; width: auto; padding: 6px 12px; border: 1.5px dashed rgba(245, 166, 35, 0.8); border-radius: 99px; background: #ffffff; color: var(--orange-dark); font: inherit; font-size: 1rem; cursor: pointer; }
+        .raeumen .aendern { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+        .raeumen .aendern label { flex: 1 1 100%; min-width: 0; color: var(--muted); }
+        .raeumen .aendern label.halb { flex: 1 1 90px; min-width: fit-content; }
+        .content .raeumen .aendern input, .content .raeumen .aendern select { display: block; width: 100%; min-height: 46px; margin-top: 4px; padding: 8px 10px; border: 2px solid rgba(245, 166, 35, 0.34); border-radius: 14px; background: #ffffff; color: var(--text); font: inherit; font-size: 1.05rem; }
+        .content .raeumen .aendern input.fehlt { border-color: var(--red); }
+        .raeumen .aendern .gross { margin: 4px 0 0; }
+
         .artikel-kasten { margin: 0 0 16px; border: 2px solid rgba(245, 166, 35, 0.34); border-radius: 14px; background: #ffffff; }
         .artikel-kasten summary { min-height: 48px; padding: 12px 14px; color: var(--orange-dark); cursor: pointer; }
         .artikel-kasten .innen { padding: 0 12px 12px; }
@@ -589,8 +608,24 @@
                 <ul class="artikel" id="bonArtikel"></ul>
                 <div class="bon-summe"><span>Summe</span><span id="bonSumme"></span></div>
                 <p class="hinweis" id="bonNotiz" hidden></p>
+                <button class="gross voll" type="button" id="bonRaeumen">In den Vorrat einräumen</button>
+                <p class="hinweis gut" id="bonRaus" hidden>✓ Schon in den Vorrat eingeräumt.</p>
                 <button class="gross" type="button" id="bonAendern">Ändern</button>
                 <button class="gross" type="button" data-zurueck>← Zurück</button>
+            </section>
+        </div>
+
+        <!-- Vom Bon in den Vorrat -->
+        <div class="content" id="ansichtVorrat" hidden>
+            <section class="sheet">
+                <p class="hinweis gut" id="raeumGespeichert" role="status" hidden></p>
+                <h2>Ab in den Vorrat?</h2>
+                <p class="lead">Ich habe schon mal sortiert. Tipp auf einen Namen, um ihn zu ändern, und aufs Kästchen, um etwas wegzulassen.</p>
+                <ul class="raeumen" id="raeumListe"></ul>
+                <datalist id="raeumNamen"></datalist>
+                <p class="message" id="raeumFehler" role="alert"></p>
+                <button class="gross voll" type="button" id="raeumKnopf">Einräumen</button>
+                <button class="gross" type="button" data-zurueck>Jetzt nicht</button>
             </section>
         </div>
 
@@ -640,13 +675,18 @@
         </div>
     </main>
 
+    <script src="assets/scripts/portionen.js?v=5"></script>
+    <script src="data/rezepte.js"></script>
+    <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
     <script src="assets/scripts/planer.js?v=34"></script>
     <script src="assets/scripts/foto-text.js?v=6"></script>
     <script src="assets/scripts/bon.js?v=3"></script>
+    <script src="assets/scripts/bon-vorrat.js?v=1"></script>
     <script>
         /*
-         * Jeder Einkauf liegt unter einem eigenen Schlüssel: kuechenpilotAusgabe_<id> = {laden, datum: "2026-12-29", cent, artikel}.
+         * Jeder Einkauf liegt unter einem eigenen Schlüssel: kuechenpilotAusgabe_<id> = {laden, datum: "2026-12-29", cent, artikel, eingeraeumt}.
          * artikel (nur wenn vom Bon gelesen) = [[name, cent, anzahl, rabatt, kiloPreis], …], siehe bon.js.
+         * eingeraeumt = true, wenn Artikel davon schon in den Vorrat gelegt wurden (bon-vorrat.js).
          * So überschreiben sich zwei Handys beim Abgleich (sync.js) nicht gegenseitig, wenn beide etwas eintragen.
          * kuechenpilotAusgabenBudget = Budget pro Monat in Cent. Der angefangene Eintrag liegt nur in der sessionStorage.
          */
@@ -675,6 +715,7 @@
         let stapel = null;        // [{ laden, datum, cent, artikel, geraten, teile, gewollt }], gewollt = trotz gleichem Einkauf speichern
         let stapelNotiz = '';
         let bonId = null;         // welcher Einkauf gerade mit seinen Artikeln gezeigt wird
+        let raeum = null;         // { ids, zeilen, frisch, meldung, offen } für „Ab in den Vorrat?“, siehe KPBonVorrat
         let adressen = [];        // alle Bild-Adressen, zum Wegräumen
         let liest = false;
         let lauf = 0;             // zählt hoch, wenn abgebrochen wird; ein altes Ergebnis zählt dann nicht mehr
@@ -718,33 +759,35 @@
         }
         function zeige() {
             let a = location.hash.slice(1);
-            if ((a === 'pruefen' && !entwurf) || (a === 'liste' && !stapel)) holeEntwurf();
+            if ((a === 'pruefen' && !entwurf) || (a === 'liste' && !stapel) || (a === 'vorrat' && !raeum)) holeEntwurf();
             if (a === 'bon' && !einkaeufe().some(e => e.id === bonId)) { holeEntwurf(); entwurf = stapel = null; }
-            if (!['neu', 'preise'].includes(a) && !(a === 'pruefen' && entwurf) && !(a === 'liste' && stapel)
+            if (!['neu', 'preise'].includes(a) && !(a === 'pruefen' && entwurf) && !(a === 'liste' && stapel) && !(a === 'vorrat' && raeum)
                 && !(a === 'bon' && einkaeufe().some(e => e.id === bonId))) a = 'monat';
             if (a === 'monat') verwerfen();
             if (a === 'liste') { lauf++; liest = false; entwurf = null; fotoStatus(''); merkeEntwurf(); }
             if (a === 'bon') { lauf++; liest = false; entwurf = null; merkeEntwurf(); }
             document.body.dataset.ansicht = a;
             /* Kommen gerade Daten vom anderen Gerät, lädt sync.js die Seite dann nicht mitten im Eintragen neu. */
-            document.body.toggleAttribute('data-nicht-neu-laden', ['neu', 'liste', 'pruefen'].includes(a));
+            document.body.toggleAttribute('data-nicht-neu-laden', ['neu', 'liste', 'pruefen', 'vorrat'].includes(a));
             $('ansichtMonat').hidden = a !== 'monat';
             $('ansichtNeu').hidden = a !== 'neu';
             $('ansichtListe').hidden = a !== 'liste';
             $('ansichtPruefen').hidden = a !== 'pruefen';
             $('ansichtBon').hidden = a !== 'bon';
             $('ansichtPreise').hidden = a !== 'preise';
+            $('ansichtVorrat').hidden = a !== 'vorrat';
             if (a === 'monat') zeichneMonat();
             if (a === 'liste') zeichneStapel();
             if (a === 'pruefen') zeichneForm();
             if (a === 'bon') zeichneBon();
             if (a === 'preise') zeichnePreise();
+            if (a === 'vorrat') zeichneRaeumen();
             window.scrollTo(0, 0);
         }
         function verwerfen() {
             lauf++;
             liest = false;
-            entwurf = stapel = bonId = null;
+            entwurf = stapel = bonId = raeum = null;
             stapelNotiz = '';
             wirklichLoeschen = false;
             adressen.forEach(u => URL.revokeObjectURL(u));
@@ -760,9 +803,10 @@
                 entwurf = x.entwurf || null;
                 stapel = x.stapel || null;
                 bonId = x.bonId || null;
+                raeum = x.raeum || null;
             } catch (e) { /* weg */ }
         }
-        function merkeEntwurf() { try { sessionStorage.setItem(ENTWURF, JSON.stringify({ entwurf, stapel, bonId })); } catch (e) { /* egal */ } }
+        function merkeEntwurf() { try { sessionStorage.setItem(ENTWURF, JSON.stringify({ entwurf, stapel, bonId, raeum })); } catch (e) { /* egal */ } }
         window.addEventListener('popstate', zeige);
         window.addEventListener('hashchange', zeige);
         document.querySelectorAll('[data-zurueck]').forEach(b => b.addEventListener('click', () => gehe('monat')));
@@ -848,7 +892,10 @@
             const notiz = summenNotiz(e.artikel, e.cent);
             $('bonNotiz').textContent = notiz && notiz + ' Mit „Ändern“ kannst du es verbessern.';
             $('bonNotiz').hidden = !notiz;
+            $('bonRaeumen').hidden = !!e.eingeraeumt || !(e.artikel || []).length;
+            $('bonRaus').hidden = !e.eingeraeumt;
         }
+        $('bonRaeumen').addEventListener('click', () => raeumen([bonId], ''));
         $('bonAendern').addEventListener('click', () => aendern(einkaeufe().find(x => x.id === bonId)));
 
         /* Ein Eintrag pro Artikelname: letzter Preis und der letzte andere Preis davor. */
@@ -1042,6 +1089,7 @@
             }
             if (!neue.length) { gehe('monat'); return; }
             const geschrieben = [];
+            const frische = [];
             let ergaenzt = 0;
             try {
                 neue.forEach(b => {
@@ -1050,6 +1098,7 @@
                     const id = alt ? alt.id : neueId();
                     geschrieben.push([id, localStorage.getItem(VOR + id)]);
                     sichere(id, b);
+                    if (!alt && frischGenug(b)) frische.push(id);
                 });
             } catch (e) {
                 /* Ganz oder gar nicht, sonst weiß niemand, was schon drin ist. */
@@ -1064,12 +1113,12 @@
             if (ergaenzt) melde(`✓ Gespeichert. Bei ${ergaenzt === 1 ? 'einem Einkauf' : ergaenzt + ' Einkäufen'}, ${ergaenzt === 1 ? 'der' : 'die'} schon da ${ergaenzt === 1 ? 'war' : 'waren'}, habe ich die Artikel ergänzt.`);
             else melde(neue.length === 1 ? `✓ Gespeichert: ${neue[0].laden}, ${summe}`
                 : `✓ ${neue.length} Einkäufe gespeichert, zusammen ${summe}` + (monate.length > 1 ? `. Sie verteilen sich auf ${monate.length} Monate, mit ‹ › blätterst du hin.` : ''));
-            gehe('monat');
+            nachDemSpeichern(frische);
         });
 
         const VOLL = 'Das konnte ich nicht speichern. Ist der Speicher vom Browser voll?';
         const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-        const sichere = (id, e) => localStorage.setItem(VOR + id, JSON.stringify({ laden: e.laden, datum: e.datum, cent: e.cent, artikel: (e.artikel || []).length ? e.artikel : undefined }));
+        const sichere = (id, e) => localStorage.setItem(VOR + id, JSON.stringify({ laden: e.laden, datum: e.datum, cent: e.cent, artikel: (e.artikel || []).length ? e.artikel : undefined, eingeraeumt: e.eingeraeumt || undefined }));
         const imStapel = () => !!(entwurf && entwurf.stelle !== undefined && stapel);
 
         /* ---------- 4. Prüfen ---------- */
@@ -1214,9 +1263,12 @@
                 return;
             }
             const laden = entwurf.laden;
+            let id, neu;
             try {
                 const alt = ohneArtikel({ laden, datum: tag, cent, artikel });
-                sichere(entwurf.id || (alt && alt.id) || neueId(), { laden, datum: tag, cent, artikel });
+                id = entwurf.id || (alt && alt.id) || neueId();
+                neu = !entwurf.id && !alt && artikel.length && frischGenug({ datum: tag });
+                sichere(id, { laden, datum: tag, cent, artikel, eingeraeumt: entwurf.eingeraeumt });
             } catch (e) {
                 $('fehler').textContent = VOLL;
                 return;
@@ -1224,7 +1276,7 @@
             monat = tag.slice(0, 7);
             alle = false;
             melde(`✓ Gespeichert: ${laden}, ${euro(cent)}`);
-            gehe('monat');
+            nachDemSpeichern(neu ? [id] : []);
         });
         /* Der Stapel ist schon geändert; erst merken, dann über den Verlauf zurück, damit die Zurück-Taste stimmt. */
         function zurListe() {
@@ -1261,6 +1313,116 @@
             melde('Einkauf gelöscht.');
             gehe('monat');
         });
+        /* ---------- 5. Ab in den Vorrat? ---------- */
+
+        /* Bei alten Bons ist das meiste längst aufgegessen: Da frage ich nicht von selbst, der Knopf steht beim Einkauf. */
+        const frischGenug = e => (alsDatum(heute()) - alsDatum(e.datum)) / 864e5 < 7.5;
+        function nachDemSpeichern(ids) {
+            if (ids.length) raeumen(ids, $('gespeichert').textContent); else gehe('monat');
+        }
+        async function raeumen(ids, meldung) {
+            const meiner = ++lauf;
+            await KPBonVorrat.bereit();
+            if (meiner !== lauf) return;
+            const gewaehlt = einkaeufe().filter(e => ids.includes(e.id));
+            const frisch = gewaehlt.every(frischGenug);
+            const zeilen = KPBonVorrat.vorschlaege(gewaehlt, frisch);
+            if (!zeilen.length || (meldung && !zeilen.some(z => z.an))) { gehe('monat'); return; }
+            entwurf = stapel = null;
+            raeum = { ids, zeilen, frisch, meldung, offen: null };
+            merkeEntwurf();
+            gehe('vorrat');
+        }
+        const mengeText = z => `${KPBonVorrat.zahl(z.menge)} ${z.einheit === 'Packung' && z.menge !== 1 ? 'Packungen' : z.einheit}`;
+        const wahl = (liste, jetzt) => [...new Set([...liste, jetzt])].map(x => `<option${x === jetzt ? ' selected' : ''}>${esc(x)}</option>`).join('');
+        function zeichneRaeumen() {
+            $('raeumGespeichert').textContent = raeum.meldung;
+            $('raeumGespeichert').hidden = !raeum.meldung;
+            $('raeumFehler').textContent = '';
+            $('raeumNamen').innerHTML = KPBonVorrat.bekannte().map(n => `<option value="${esc(n)}"></option>`).join('');
+            $('raeumListe').innerHTML = raeum.zeilen.map((z, i) => {
+                const bon = z.name === z.bon ? '' : `<small>auf dem Bon: ${esc(z.bon)}</small>`;
+                const innen = raeum.offen === i ? `
+                    <div class="aendern">
+                        <label>Name<input type="text" data-feld="name" list="raeumNamen" maxlength="60" autocomplete="off" data-sprache="ersetzen" value="${esc(z.name)}"></label>
+                        <label class="halb">Menge<input type="text" data-feld="menge" inputmode="decimal" autocomplete="off" data-keine-sprache value="${KPBonVorrat.zahl(z.menge)}"></label>
+                        <label class="halb">Einheit<select data-feld="einheit">${wahl(KPBonVorrat.EINHEITEN, z.einheit)}</select></label>
+                        <button class="gross" type="button" data-fertig>Passt so</button>
+                    </div>${bon}` : `
+                    <button class="name" type="button" data-auf title="Name und Menge ändern">${esc(z.name)}</button>${bon}
+                    ${z.an ? `<div class="wahl"><button type="button" data-auf aria-label="Menge ändern: ${esc(mengeText(z))}">${esc(mengeText(z))}</button><select data-feld="ort" aria-label="Wohin mit ${esc(z.name)}?">${P.getLagerorte().map(o => `<option value="${esc(o)}"${o === z.ort ? ' selected' : ''}>📍 ${esc(o)}</option>`).join('')}</select></div>`
+                        : `<small>${z.schon ? 'hast du schon über die Einkaufsliste eingeräumt' : 'kommt nicht in den Vorrat'}</small>`}`;
+                return `<li data-nr="${i}"${z.an ? '' : ' class="aus"'}><button class="haken" type="button" role="checkbox" aria-checked="${z.an}" aria-label="${esc(z.name)} einräumen"><i aria-hidden="true">${z.an ? '✓' : ''}</i></button><div>${innen}</div></li>`;
+            }).join('');
+            const n = raeum.zeilen.filter(z => z.an).length;
+            $('raeumKnopf').textContent = n === 1 ? '1 Sache einräumen' : `${n} Sachen einräumen`;
+            $('raeumKnopf').disabled = !n;
+        }
+        /* Übernimmt, was im aufgeklappten Artikel steht. false = da fehlt noch etwas. */
+        function raeumUebernehmen() {
+            const z = raeum.zeilen[raeum.offen];
+            if (!z) return true;
+            const feld = n => $('raeumListe').querySelector(`.aendern [data-feld="${n}"]`);
+            const name = feld('name').value.replace(/\s+/g, ' ').trim();
+            const menge = P.parseNumber(feld('menge').value);
+            feld('name').classList.toggle('fehlt', !name);
+            feld('menge').classList.toggle('fehlt', !(menge > 0));
+            if (!name || !(menge > 0)) return false;
+            const einheit = feld('einheit').value;
+            const selbst = einheit !== z.einheit;
+            z.menge = Math.round(menge * 100) / 100;
+            z.einheit = einheit;
+            if (name !== z.name) {
+                z.name = KPBonVorrat.bekannte().find(n => P.normalize(n) === P.normalize(name)) || name;
+                z.sicher = true;
+                if (!z.ortGewaehlt) z.ort = KPBonVorrat.ortFuer(z.name);
+                if (!selbst && einheit !== 'kg') z.einheit = KPBonVorrat.einheitFuer(z.name);
+            }
+            raeum.offen = null;
+            return true;
+        }
+        $('raeumListe').addEventListener('click', ev => {
+            const b = ev.target.closest('button');
+            const li = ev.target.closest('li');
+            if (!b || !li || !(b.matches('.haken') || b.hasAttribute('data-auf') || b.hasAttribute('data-fertig'))) return;
+            if (!raeumUebernehmen()) return;
+            const i = Number(li.dataset.nr), z = raeum.zeilen[i];
+            if (b.matches('.haken')) { z.an = !z.an; z.abgewaehlt = !z.an && !z.schon; }
+            else if (b.hasAttribute('data-auf')) { raeum.offen = i; z.an = true; }
+            merkeEntwurf();
+            zeichneRaeumen();
+            const neu = $('raeumListe').children[i].querySelector(b.matches('.haken') ? '.haken' : raeum.offen === i ? '[data-feld="name"]' : '.name');
+            if (neu) neu.focus();
+        });
+        $('raeumListe').addEventListener('change', ev => {
+            if (ev.target.dataset.feld !== 'ort') return;
+            const z = raeum.zeilen[ev.target.closest('li').dataset.nr];
+            z.ort = ev.target.value;
+            z.ortGewaehlt = true;
+            merkeEntwurf();
+        });
+        $('raeumListe').addEventListener('keydown', ev => {
+            if (ev.key !== 'Enter' || ev.target.tagName !== 'INPUT') return;
+            ev.preventDefault();
+            if (raeumUebernehmen()) { merkeEntwurf(); zeichneRaeumen(); }
+        });
+        $('raeumKnopf').addEventListener('click', () => {
+            if (!raeum || !raeumUebernehmen()) return;
+            let r;
+            try {
+                r = KPBonVorrat.einraeumen(raeum.zeilen, raeum.frisch);
+                einkaeufe().filter(e => raeum.ids.includes(e.id)).forEach(e => sichere(e.id, { ...e, eingeraeumt: true }));
+            } catch (e) {
+                console.warn(e);
+                $('raeumFehler').textContent = VOLL;
+                return;
+            }
+            const ohne = [...new Set(r.ohneMenge)];
+            melde(`✓ ${r.anzahl === 1 ? '1 Sache' : r.anzahl + ' Sachen'} eingeräumt.`
+                + (ohne.length ? ` Bei ${ohne.join(', ')} steht im Vorrat eine andere Einheit, da konnte ich die Menge nicht dazurechnen. Schau dort kurz nach.` : ''));
+            gehe('monat');
+        });
+
         function melde(t) { $('gespeichert').textContent = t; $('gespeichert').hidden = false; }
 
         zeige();
@@ -1285,10 +1447,14 @@
             pruefe('Artikel nach Gewicht, Pfand zurück', KPBon.lies('BANANE 1,22 B\n1,034 kg x 1,18 EUR/kg\nMILCH 3,18 B\n2 Stk x 1,59\nLeergut -0,75 B\nSUMME EUR 3,65', [], tag).artikel, [['BANANE', 122, 1, 0, 118], ['MILCH', 318, 2, 0, 0], ['Leergut', -75, 1, 0, 0]]);
             pruefe('Rabatt aus dem zweiten Durchgang', KPBon.lies('Butter 2,29€\nOrangen 3,33€\nSumme 5,28\fButter 2€ 8\nOrangen 3,33€\nApp Preis / Rabatt -0,34€\nSumme 5,28', [], tag).artikel, [['Butter', 229, 1, 0, 0], ['Orangen', 299, 1, 34, 0]]);
             pruefe('Überlappende Bilder', KPBon.zusammen([{ artikel: [['A-Milch', 100, 1, 0, 0], ['Brot', 200, 1, 0, 0]] }, { cent: 600, artikel: [['Brot', 200, 1, 0, 0], ['Käse', 300, 1, 0, 0]] }]).artikel.length, 3);
+            const namen = ['Milch', 'Tomaten', 'Ketchup', 'Knoblauch', 'Zwiebeln', 'Penne', 'Paprika', 'Joghurt', 'Salat', 'Butter'];
+            pruefe('Namen vom Bon', ['Bio Knoblauch', 'Bioland Zwiebeln', 'Penne Rigate', 'Avocado vorger.', 'Min.Rispentom.', 'Herz.Orangen', 'Ehr.Frisch.Joghurt', 'Tomaten Ketchup', 'Paprika Chips', 'Almigh.Obstsalat', 'H-MILCH 1,5%', 'Erdnuss Butter'].map(t => KPBonVorrat.nameFuer(t, namen).name),
+                ['Knoblauch', 'Zwiebeln', 'Penne', 'Avocado', 'Tomaten', 'Orangen', 'Joghurt', 'Ketchup', 'Paprika Chips', 'Obstsalat', 'Milch', 'Erdnuss Butter']);
+            pruefe('Mengen umrechnen', [[2, 'Packung', 'g', { amount: 250, unit: 'g' }], [500, 'g', 'kg', null], [1, 'Packung', 'Stück', { amount: 10, unit: 'Stück' }], [1, 'kg', 'Stück', null], [1, 'Packung', 'g', null], [2, 'Stück', 'Packung', null]].map(x => KPBonVorrat.umrechnen(...x)), [500, 0.5, 10, null, null, 2]);
             pruefe('Beträge lesen', ['47,83', '47.83 €', '47 Euro 83', '1.234,50', '12', '7,5', 'abc', '0'].map(KPBon.alsCent), [4783, 4783, 4783, 123450, 1200, 750, null, null]);
         }
     </script>
-    <script src="assets/scripts/tipps.js?v=20"></script>
+    <script src="assets/scripts/tipps.js?v=21"></script>
     <script src="assets/scripts/sprache.js?v=3"></script>
     <script src="assets/scripts/menue.js?v=8"></script>
     <script src="assets/scripts/offline.js?v=1"></script>

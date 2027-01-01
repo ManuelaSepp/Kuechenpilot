@@ -85,7 +85,7 @@
             extra: [{ such: 'h2', text: 'Eintragen', tipp: 'Nachschlag gehabt? Trag 2 ein. Ich verrate es niemandem.' }]
         },
         'kroetenwanderung.html': {
-            kopf: 'Mach ein Bildschirmfoto vom Kassenbon in der Lidl- oder Edeka-App und tipp auf „+ Einkauf eintragen“. Laden, Datum und Summe lese ich für dich heraus. Du kannst auch mehrere Bons auf einmal auswählen. Tipp auf einen Einkauf, dann siehst du die Artikel mit Preis.',
+            kopf: 'Mach ein Bildschirmfoto vom Kassenbon in der Lidl- oder Edeka-App und tipp auf „+ Einkauf eintragen“. Laden, Datum und Summe lese ich für dich heraus. Du kannst auch mehrere Bons auf einmal auswählen. Tipp auf einen Einkauf, dann siehst du die Artikel mit Preis und kannst sie in den Vorrat einräumen.',
             anker: 'kroetenwanderung'
         },
         'mehr.html': {
