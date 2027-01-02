@@ -279,34 +279,166 @@
         ].join('\n'));
     }
 
-    /* Kassenbon: Hier zählen gerade die Zahlen am rechten Rand, die lesen() als unsicher wegwirft.
-       Darum wird das Bild Zeile für Zeile gelesen (Modus 6) und der Text roh zurückgegeben.
-       1. Durchgang: das Bild, wie es ist (reicht meist für Bildschirmfotos).
-       2. Durchgang, nur wenn genug(text) noch nicht zufrieden ist: Schatten ausgleichen und hellgraue
-          Schrift kräftig machen (z. B. das Datum in der Edeka-App). Steht hinter einem \f. */
+    /* ---------- Kassenbon ---------- */
+
+    /* Fotografierter Papierbon: das helle Papier auf dem Tisch suchen. Ergebnis ist eine kleine Maske (1 = Papier)
+       oder null, wenn das Bild schon nur aus dem Bon besteht (Bildschirmfoto, ganz nah fotografiert). */
+    function papierFinden(bild) {
+        const f = Math.min(1, 320 / Math.max(bild.width, bild.height));
+        const klein = verkleinern(bild, f);
+        const b = klein.width, h = klein.height, n = b * h;
+        const px = klein.getContext('2d').getImageData(0, 0, b, h).data;
+        const grau = new Uint8Array(n), haeufig = new Array(256).fill(0);
+        for (let i = 0; i < n; i++) { grau[i] = (px[i * 4] * 77 + px[i * 4 + 1] * 150 + px[i * 4 + 2] * 29) >> 8; haeufig[grau[i]]++; }
+        /* Grenze zwischen dunkel und hell nach Otsu */
+        let gesamt = 0, links = 0, anzahl = 0, beste = 0, grenze = 128;
+        haeufig.forEach((v, i) => { gesamt += v * i; });
+        for (let i = 0; i < 256; i++) {
+            anzahl += haeufig[i];
+            links += haeufig[i] * i;
+            if (!anzahl || anzahl === n) continue;
+            const d = links / anzahl - (gesamt - links) / (n - anzahl), wert = anzahl * (n - anzahl) * d * d;
+            if (wert > beste) { beste = wert; grenze = i; }
+        }
+        /* größte zusammenhängende helle Fläche */
+        const nr = new Int32Array(n), stapel = [];
+        let groesste = 0, groesse = 0, zaehler = 0;
+        for (let s = 0; s < n; s++) {
+            if (nr[s] || grau[s] <= grenze) continue;
+            let g = 0;
+            zaehler++;
+            nr[s] = zaehler;
+            stapel.push(s);
+            while (stapel.length) {
+                const i = stapel.pop(), x = i % b;
+                g++;
+                for (const j of [x ? i - 1 : -1, x < b - 1 ? i + 1 : -1, i - b, i + b]) if (j >= 0 && j < n && !nr[j] && grau[j] > grenze) { nr[j] = zaehler; stapel.push(j); }
+            }
+            if (g > groesse) { groesse = g; groesste = zaehler; }
+        }
+        if (groesse < n * 0.08) return null;
+        /* Schrift und Logo sind Löcher im Papier: füllen, was waagrecht UND senkrecht von Papier umgeben ist. */
+        const zeile = Array.from({ length: h }, () => [b, -1]), spalte = Array.from({ length: b }, () => [h, -1]);
+        for (let i = 0; i < n; i++) if (nr[i] === groesste) {
+            const x = i % b, y = (i - x) / b;
+            zeile[y][0] = Math.min(zeile[y][0], x); zeile[y][1] = Math.max(zeile[y][1], x);
+            spalte[x][0] = Math.min(spalte[x][0], y); spalte[x][1] = Math.max(spalte[x][1], y);
+        }
+        const maske = new Uint8Array(n);
+        let voll = 0, rand = 0, dunkel = 0;
+        for (let i = 0; i < n; i++) {
+            const x = i % b, y = (i - x) / b;
+            if (x >= zeile[y][0] && x <= zeile[y][1] && y >= spalte[x][0] && y <= spalte[x][1]) { maske[i] = 1; voll++; } else { rand++; if (grau[i] <= grenze) dunkel++; }
+        }
+        if (rand < n * 0.04 || dunkel < rand * 0.5 || groesse < voll * 0.55) return null;
+        return { maske, b, h, f };
+    }
+
+    /* Wie schief liegt die Schrift? Bei geraden Zeilen wechseln sich dunkle und helle Reihen am stärksten ab. */
+    function neigung(bild) {
+        const klein = verkleinern(bild, Math.min(1, 700 / bild.width));
+        const b = klein.width, h = klein.height;
+        const px = klein.getContext('2d').getImageData(0, 0, b, h).data;
+        const punkte = [];
+        for (let y = 0; y < h; y++) for (let x = 0; x < b; x++) if (px[(y * b + x) * 4] < 150) punkte.push(x - b / 2, y);
+        if (punkte.length < 400) return 0;
+        const schritt = Math.max(1, Math.floor(punkte.length / 2 / 40000)) * 2;
+        const guete = grad => {
+            const t = Math.tan(grad * Math.PI / 180), reihen = new Float64Array(h + b);
+            for (let i = 0; i < punkte.length; i += schritt) reihen[Math.round(punkte[i + 1] - punkte[i] * t + b / 2)]++;
+            let s = 0;
+            for (let i = 1; i < reihen.length; i++) s += (reihen[i] - reihen[i - 1]) ** 2;
+            return s;
+        };
+        let best = 0, wert = guete(0) * 1.02;
+        for (let g = -15; g <= 15; g += 0.5) { const w = guete(g); if (w > wert) { wert = w; best = g; } }
+        const mitte = best;
+        for (let g = mitte - 0.4; g <= mitte + 0.4; g += 0.1) { const w = guete(g); if (w > wert) { wert = w; best = g; } }
+        return Math.abs(best) < 0.3 ? 0 : best;
+    }
+
+    /* Papier ausschneiden, Tisch weiß machen, Schatten ausgleichen, gerade drehen */
+    function bonZuschneiden(original, papier) {
+        const { maske, b, h, f } = papier;
+        let x0 = b, x1 = 0, y0 = h, y1 = 0, flaeche = 0;
+        for (let i = 0; i < maske.length; i++) if (maske[i]) {
+            const x = i % b, y = (i - x) / b;
+            x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); flaeche++;
+        }
+        const breite = (x1 - x0 + 1) / f, hoehe = (y1 - y0 + 1) / f;
+        /* Breite des Papiers selbst (nicht der schrägen Hülle): so wird die Schrift immer etwa gleich groß. */
+        const papierBreite = flaeche / (y1 - y0 + 1) / f;
+        const s = Math.min(1.5, 1300 / papierBreite, 9000 / hoehe);
+        const c = document.createElement('canvas');
+        c.width = Math.round(breite * s);
+        c.height = Math.round(hoehe * s);
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(original, x0 / f, y0 / f, breite, hoehe, 0, 0, c.width, c.height);
+        licht(ctx, c.width, c.height);
+        const daten = ctx.getImageData(0, 0, c.width, c.height), px = daten.data;
+        const drin = (x, y) => x >= 0 && y >= 0 && x < b && y < h && maske[y * b + x];
+        for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+            const mx = Math.floor(x0 + x / s * f), my = Math.floor(y0 + y / s * f);
+            /* ein Maskenpunkt Abstand zum Rand, dort ist die Kante vom Papier */
+            if (drin(mx, my) && drin(mx - 1, my) && drin(mx + 1, my) && drin(mx, my - 1) && drin(mx, my + 1)) continue;
+            const i = (y * c.width + x) * 4;
+            px[i] = px[i + 1] = px[i + 2] = 255;
+        }
+        ctx.putImageData(daten, 0, 0);
+        return gerade(c);
+    }
+    function gerade(c) {
+        const grad = neigung(c);
+        if (!grad) return c;
+        const g = document.createElement('canvas');
+        const a = Math.abs(grad) * Math.PI / 180;
+        g.width = Math.round(c.width * Math.cos(a) + c.height * Math.sin(a));
+        g.height = Math.round(c.height * Math.cos(a) + c.width * Math.sin(a));
+        const ctx = g.getContext('2d', { willReadFrequently: true });
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, g.width, g.height);
+        ctx.translate(g.width / 2, g.height / 2);
+        ctx.rotate(-grad * Math.PI / 180);
+        ctx.drawImage(c, -c.width / 2, -c.height / 2);
+        return g;
+    }
+    /* Hellgraue oder blasse Schrift kräftig machen */
+    function kraeftig(c) {
+        const ctx = c.getContext('2d');
+        const daten = ctx.getImageData(0, 0, c.width, c.height);
+        for (let i = 0; i < daten.data.length; i += 4) {
+            daten.data[i] = daten.data[i + 1] = daten.data[i + 2] = Math.max(0, Math.min(255, (daten.data[i] - 150) * 4));
+        }
+        ctx.putImageData(daten, 0, 0);
+        return c;
+    }
+
+    /* Die Zeilen bleiben, wie sie sind (Name links, Preis rechts), und jede Lesart steht hinter einem \f.
+       Bildschirmfoto: 1. das Bild, wie es ist, 2. Schatten ausgeglichen und hellgraue Schrift kräftig
+       (z. B. das Datum in der Edeka-App).
+       Foto von einem Papierbon: 1. ausgeschnitten, gerade gedreht und kräftig, 2. dasselbe blasser, 3. das ganze Bild.
+       Es geht nur so lange weiter, bis genug(alles) zufrieden ist. */
     async function lesenBon(datei, fortschritt, genug) {
         const gesamt = typeof fortschritt === 'function' ? fortschritt : () => {};
-        melde = p => gesamt(Math.round(p / 2));
-        melde(0);
+        melde = () => {};
+        gesamt(0);
         const original = await oeffnen(datei);
         /* Lange Bildschirmfotos nicht nach der Höhe verkleinern, sonst wird die Schrift zu klein. */
         const kante = original.height > original.width * 1.9 ? original.width / 1200 : Math.max(original.width, original.height) / MAX_KANTE;
-        const bild = verkleinern(original, Math.min(1, 1 / kante, 9000 / original.height));
+        const ganz = () => verkleinern(original, Math.min(1, 1 / kante, 9000 / original.height));
+        const schatten = c => { licht(c.getContext('2d'), c.width, c.height); return c; };
+        const papier = papierFinden(original);
+        let bon = null;
+        const ausschnitt = () => bon = bon || bonZuschneiden(original, papier);
+        const wege = papier ? [() => kraeftig(ausschnitt()), () => { bon = null; return ausschnitt(); }, ganz] : [ganz, () => kraeftig(gerade(schatten(ganz())))];
         const w = await holeWorker();
         await w.setParameters({ tessedit_pageseg_mode: '6' });
         try {
-            let text = (await w.recognize(bild)).data.text || '';
-            if (!genug || !genug(text)) {
-                melde = p => gesamt(Math.round(50 + p / 2));
-                const ctx = bild.getContext('2d');
-                licht(ctx, bild.width, bild.height);
-                const daten = ctx.getImageData(0, 0, bild.width, bild.height);
-                for (let i = 0; i < daten.data.length; i += 4) {
-                    const v = Math.max(0, Math.min(255, (daten.data[i] - 150) * 4));
-                    daten.data[i] = daten.data[i + 1] = daten.data[i + 2] = v;
-                }
-                ctx.putImageData(daten, 0, 0);
-                text += '\f' + ((await w.recognize(bild)).data.text || '');
+            let text = '';
+            for (let i = 0; i < wege.length; i++) {
+                melde = p => gesamt(Math.round((i + p / 100) / wege.length * 100));
+                text += (i ? '\f' : '') + ((await w.recognize(wege[i]())).data.text || '');
+                if (!genug || genug(text)) break;
             }
             gesamt(100);
             return text;
