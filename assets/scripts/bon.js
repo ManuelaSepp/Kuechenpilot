@@ -2,7 +2,8 @@
  * Kassenbon-Text → { laden, geraten, datum, cent, artikel }. Was nicht zu finden ist, bleibt null.
  * artikel = [[name, cent, anzahl, rabatt, kiloPreis], …], alle Beträge in Cent; cent ist das, was wirklich
  * bezahlt wurde (Rabatt schon abgezogen). Kurze Listen statt Objekte, damit der Speicher klein bleibt.
- * Den Text liefert KPFotoText.lesenBon (foto-text.js). Geprüft mit echten Bons aus Lidl Plus und der Edeka-App.
+ * Den Text liefert KPFotoText.lesenBon (foto-text.js). Geprüft mit echten Bons aus Lidl Plus und der Edeka-App
+ * und mit nachgestellten Fotos von Papierbons.
  */
 (function (root) {
     'use strict';
@@ -33,7 +34,8 @@
             .filter(c => c > 0);
     }
 
-    function summe(zeilen) {
+    const KARTE = /\b(?:girocard|kartenzahlung|karte|ec-karte|mastercard|visa|maestro)\b/i;
+    function summe(zeilen, nurKarte) {
         const suchen = (muster, nicht) => {
             for (let i = 0; i < zeilen.length; i++) {
                 if (!muster.test(zeilen[i]) || (nicht && nicht.test(zeilen[i]))) continue;
@@ -45,10 +47,18 @@
             return null;
         };
         const nicht = /zwischen|vorteil|gespart|rabatt|steuer|mwst|netto|punkte/i;
+        if (nurKarte) return suchen(KARTE);
         return suchen(/\bzu\s*(?:be)?zah[l1i]en\b/i)
             || suchen(/\bgesamt(?:betrag|summe)?\b|\bendbetrag\b/i, nicht)
             || suchen(/\bsumme\b|\btotal\b/i, nicht)
-            || suchen(/\b(?:girocard|kartenzahlung|ec-karte|mastercard|visa|maestro)\b/i);
+            || suchen(KARTE);
+    }
+    /* Die Summe steht oft mehrmals da (jede Lesart, dazu „Karte“). Es gilt die, zu der die Artikel passen, sonst die häufigste. */
+    function besteSumme(durchgaenge) {
+        const werte = durchgaenge.flatMap(d => { const z = d.split('\n').map(x => x.trim()).filter(Boolean); return [summe(z), summe(z, true)]; }).filter(Boolean);
+        const artikel = durchgaenge.map(d => artikelSumme(artikelAus(d)));
+        const oft = w => werte.filter(x => x === w).length;
+        return werte.find(w => artikel.includes(w)) || werte.slice().sort((a, b) => oft(b) - oft(a))[0] || null;
     }
 
     function datum(text, heute) {
@@ -76,13 +86,17 @@
     /* ---------- Artikel ---------- */
 
     const ENDE = /\bzu\s*(?:be)?zah[l1i]en\b|^\W*(?:gesamt|summe|total|endbetrag)/i;
-    const PREIS = /^(.*?)\s*(-\s?)?(?<![\d.,])(\d{1,4})\s?[,.‚]\s?(\d{2})\s?(-)?\s*(?:€|eur)?(?:\s*\*?[A-Z]{1,2}|\s+\S)?\s*\*?$/i;
+    const PREIS = /^(.*?)\s*(-\s?)?(?<![\d.,])(\d{1,4})\s?[,.‚]\s?(\d{2})\s?(-)?\s*(?:€|eur)?(?:\s*\*?[A-Z]{1,2}|\s*ß|\s+\S)?\s*\*?$/i;
+    /* Auf Papierbons steht hinter dem Preis ein Steuer-Buchstabe, oft als Ziffer gelesen: „2,29 B“ → „2,298“. */
+    const GEKLEBT = /^(.*\s)(-\s?)?(\d{1,4})\s?[,.‚]\s?(\d{2})[\dßI|]{1,2}(?:\s*[A-Z])?$/;
     const MAL = /(?:^|\s)(\d{1,4})\s?[,.‚]\s?(\d{2})\s*(?:€|eur)?\s*[x×*]\s*(\d{1,3})$/i;              // „1,11 x 2“
     const MAL_VORNE = /^(\d{1,3})\s*(?:stk\.?|st\.?)?\s*[x×*]\s*(\d{1,4})\s?[,.‚]\s?(\d{2})\s*(?:€|eur)?(?:\s+|$)/i; // „2 x 1,59“
     const KILO = /\d\s?[,.‚]\s?\d{3}\s*kg\s*[x×*]\s*(\d{1,3})\s?[,.‚]\s?(\d{2})/i;                     // „0,512 kg x 3,99“
     const NACHLASS = /rabatt|vorteil|app[ -]?preis|aktion|nachlass|reduziert|ersparnis|spar/i;
     const schluessel = name => String(name).toLowerCase().replace(/[^a-z0-9äöüß]/g, '');
     const artikelSumme = liste => liste.reduce((s, a) => s + a[1], 0);
+
+    const UNSICHER = new WeakSet(); // Artikel, deren Preis nicht ganz sauber zu lesen war
 
     function artikelAus(text) {
         const liste = [];
@@ -111,7 +125,8 @@
                 zeile = rest;
                 anzahl = n;
             }
-            const m = PREIS.exec(zeile);
+            let m = PREIS.exec(zeile), unsicher = false;
+            if (!m) { m = GEKLEBT.exec(zeile); unsicher = !!m; }
             if (!m) continue;
             let name = m[1].trim();
             const cent = Number(m[3]) * 100 + Number(m[4]);
@@ -119,7 +134,7 @@
             const mal = MAL.exec(name);
             if (mal) { name = name.slice(0, mal.index).trim(); anzahl = Number(mal[3]) || 1; }
             name = name.replace(/\s-?\d{5,}$/, '').replace(/^[^\p{L}\d]+|[\s:;,*-]+$/gu, '').replace(/\s+/g, ' ');
-            if (!/\p{L}{2}/u.test(name) || !cent) continue;
+            if (!/\p{L}{2}/u.test(name) || /^[\d\sx×*%]+$/i.test(name) || !cent) continue;
             if (minus) {
                 if (NACHLASS.test(name) && letzter && letzter[1] >= cent) { letzter[1] -= cent; letzter[3] += cent; }
                 else liste.push([name.slice(0, 40), -cent, 1, 0, 0]);
@@ -128,8 +143,72 @@
             if (offen && offen.n * offen.einzel === cent) anzahl = offen.n;
             offen = null;
             liste.push([name.slice(0, 40), cent, anzahl, 0, kilo ? Number(kilo[1]) * 100 + Number(kilo[2]) : 0]);
+            if (unsicher) UNSICHER.add(liste[liste.length - 1]);
         }
         return liste;
+    }
+
+    /* Wie ähnlich sind zwei gelesene Namen? 1 = gleich, 0 = ganz verschieden */
+    function aehnlich(a, b) {
+        a = schluessel(a); b = schluessel(b);
+        if (a === b) return 1;
+        const paare = t => { const p = new Map(); for (let i = 0; i < t.length - 1; i++) { const k = t.slice(i, i + 2); p.set(k, (p.get(k) || 0) + 1); } return p; };
+        const pa = paare(a), pb = paare(b);
+        let n = 0;
+        pa.forEach((v, k) => { n += Math.min(v, pb.get(k) || 0); });
+        return 2 * n / Math.max(1, a.length + b.length - 2);
+    }
+
+    /* Jeder Durchgang liest andere Zeilen falsch. Die Listen werden nebeneinandergelegt und je Zeile die Lesart
+       gesucht, mit der die Summe auf den Cent stimmt (mit so wenig Änderungen wie möglich). Sonst null. */
+    function mischen(listen, cent) {
+        if (!listen.length || listen.some(l => l.length > 120)) return null;
+        listen = listen.slice().sort((a, b) => b.length - a.length);
+        let plaetze = listen[0].map(a => [a]);
+        listen.slice(1).forEach(l => {
+            const m = plaetze.length, n = l.length;
+            const t = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+            const punkte = plaetze.map(p => l.map(b => Math.max(...p.map(a => {
+                const w = a ? aehnlich(a[0], b[0]) : 0;
+                return w > 0.6 ? w * w + (a[1] === b[1] ? 0.2 : 0) : 0;
+            }))));
+            for (let i = m - 1; i >= 0; i--) for (let j = n - 1; j >= 0; j--) t[i][j] = Math.max(punkte[i][j] ? t[i + 1][j + 1] + punkte[i][j] : 0, t[i + 1][j], t[i][j + 1]);
+            const neu = [];
+            let i = 0, j = 0;
+            while (i < m || j < n) {
+                if (i < m && j < n && punkte[i][j] && t[i][j] === t[i + 1][j + 1] + punkte[i][j]) { neu.push([...plaetze[i++], l[j++]]); }
+                else if (j >= n || (i < m && t[i + 1][j] >= t[i][j + 1])) neu.push([...plaetze[i++], null]);
+                else neu.push([null, l[j++]]);
+            }
+            plaetze = neu;
+        });
+        /* stand: Summe → [Zahl der Änderungen, gewählte Artikel] */
+        let stand = new Map([[0, [0, null]]]);
+        for (const p of plaetze) {
+            const wahl = [];
+            p.forEach(a => { if (!wahl.some(w => a && w ? w[1] === a[1] : w === a)) wahl.push(a); });
+            /* Sicher Gelesenes zuerst; weglassen ist die letzte Möglichkeit. */
+            wahl.sort((a, b) => (a ? UNSICHER.has(a) ? 1 : 0 : 2) - (b ? UNSICHER.has(b) ? 1 : 0 : 2));
+            const neu = new Map();
+            stand.forEach(([k, kette], s) => wahl.forEach((a, i) => {
+                const kosten = k + (i ? a ? 1 : 2 : 0), summe = s + (a ? a[1] : 0);
+                if (kosten > 4) return;
+                const da = neu.get(summe);
+                if (!da || da[0] > kosten) neu.set(summe, [kosten, a ? { a, davor: kette } : kette]);
+            }));
+            if (neu.size > 20000) return null;
+            stand = neu;
+        }
+        const liste = kette => { const l = []; for (let k = kette; k; k = k.davor) l.unshift(k.a.slice()); return l; };
+        if (stand.has(cent)) return liste(stand.get(cent)[1]);
+        /* Nur ein Preis war unsauber und der Rest stimmt: Dann ergibt er sich aus der Summe („0,298“ war 0,25 B). */
+        const erste = plaetze.map(p => p.find(a => a && !UNSICHER.has(a)) || p.find(Boolean));
+        const wackelt = erste.filter(a => UNSICHER.has(a));
+        const fehlt = cent - artikelSumme(erste);
+        if (wackelt.length === 1 && Math.floor((wackelt[0][1] + fehlt) / 10) === Math.floor(wackelt[0][1] / 10) && wackelt[0][1] + fehlt > 0) {
+            return erste.map(a => a === wackelt[0] ? [a[0], a[1] + fehlt, a[2], a[3], a[4]] : a.slice());
+        }
+        return null;
     }
 
     /* Mehrere Durchgänge (mit \f getrennt): den vollständigsten nehmen. Passt die Summe noch nicht, fehlen oft nur
@@ -139,6 +218,8 @@
         const daneben = l => Math.abs(artikelSumme(l) - (cent || 0));
         const genau = cent && listen.find(l => l.length && !daneben(l));
         if (genau) return genau;
+        const gemischt = cent && mischen(listen.filter(l => l.length), cent);
+        if (gemischt) return gemischt;
         const beste = listen.slice().sort((a, b) => b.length - a.length || daneben(a) - daneben(b))[0] || [];
         if (!cent) return beste;
         const ergaenzt = beste.map(a => a.slice());
@@ -183,7 +264,7 @@
         }
         /* Edeka-App, nur der untere Teil: „Zu bezahlen“ und hinter jedem Preis ein €. */
         if (!laden && /\bzu bezahlen\b/i.test(t) && zeilen.filter(z => /\d[,.]\d{2}\s?€$/.test(z)).length >= 3) { laden = 'Edeka'; geraten = true; }
-        const cent = summe(zeilen);
+        const cent = besteSumme(durchgaenge) || summe(zeilen);
         return { laden, geraten, datum: datum(t, heute || new Date()), cent, artikel: besteArtikel(durchgaenge, cent) };
     }
 

@@ -581,6 +581,7 @@
                 <label class="gross voll" data-foto><input class="visually-hidden" type="file" accept="image/*" multiple><span aria-hidden="true">🖼️</span> <span>Bon-Bilder auswählen</span></label>
                 <label class="gross" data-foto><input class="visually-hidden" type="file" accept="image/*" capture="environment"><span aria-hidden="true">📷</span> <span>Papierbon fotografieren</span></label>
                 <button class="gross" type="button" id="selbstKnopf"><span aria-hidden="true">✍️</span> <span>Selbst eintippen</span></button>
+                <p class="klein">Papierbon: glatt hinlegen, nah ran und ohne Schatten. Einen langen Bon fotografierst du am besten in zwei Teilen.</p>
                 <p class="klein">Die Bilder werden nur auf deinem Gerät gelesen und nicht gespeichert.</p>
             </section>
             <section class="sheet"><button class="gross" type="button" data-zurueck>← Zurück</button></section>
@@ -679,8 +680,8 @@
     <script src="data/rezepte.js"></script>
     <script src="assets/scripts/eigene-rezepte.js?v=1"></script>
     <script src="assets/scripts/planer.js?v=35"></script>
-    <script src="assets/scripts/foto-text.js?v=6"></script>
-    <script src="assets/scripts/bon.js?v=3"></script>
+    <script src="assets/scripts/foto-text.js?v=7"></script>
+    <script src="assets/scripts/bon.js?v=4"></script>
     <script src="assets/scripts/bon-vorrat.js?v=1"></script>
     <script>
         /*
@@ -1446,6 +1447,8 @@
             pruefe('Artikel mit Menge und Rabatt', KPBon.lies('Avocado vorger. 1,11 x 2 2,22 A\nRabattaktion Avocado -0,22\nTefal Crepe -0496908 12,99 B\nzu zahlen 14,99\nBar 20,00', [], tag).artikel, [['Avocado vorger.', 200, 2, 22, 0], ['Tefal Crepe', 1299, 1, 0, 0]]);
             pruefe('Artikel nach Gewicht, Pfand zurück', KPBon.lies('BANANE 1,22 B\n1,034 kg x 1,18 EUR/kg\nMILCH 3,18 B\n2 Stk x 1,59\nLeergut -0,75 B\nSUMME EUR 3,65', [], tag).artikel, [['BANANE', 122, 1, 0, 118], ['MILCH', 318, 2, 0, 0], ['Leergut', -75, 1, 0, 0]]);
             pruefe('Rabatt aus dem zweiten Durchgang', KPBon.lies('Butter 2,29€\nOrangen 3,33€\nSumme 5,28\fButter 2€ 8\nOrangen 3,33€\nApp Preis / Rabatt -0,34€\nSumme 5,28', [], tag).artikel, [['Butter', 229, 1, 0, 0], ['Orangen', 299, 1, 34, 0]]);
+            pruefe('Papierbon: Steuer-Buchstabe klebt am Preis', KPBon.lies('MILCH 1,15 B\nBUTTER MILD 2,298\nEIER 3,29 B\nSUMME EUR 6,73', [], tag).artikel, [['MILCH', 115, 1, 0, 0], ['BUTTER MILD', 229, 1, 0, 0], ['EIER', 329, 1, 0, 0]]);
+            pruefe('Papierbon: zwei Lesarten ergänzen sich', KPBon.lies('MILCH 3,15 B\nBUTTER MILD 2,29 B\nSUMME EUR 24,53\nKarte 3,44\fMILCH 1,15 B\nBUTIER MILD 7,29 B\nSUMME EUR 3,44', [], tag), { laden: null, geraten: false, datum: null, cent: 344, artikel: [['MILCH', 115, 1, 0, 0], ['BUTTER MILD', 229, 1, 0, 0]] });
             pruefe('Überlappende Bilder', KPBon.zusammen([{ artikel: [['A-Milch', 100, 1, 0, 0], ['Brot', 200, 1, 0, 0]] }, { cent: 600, artikel: [['Brot', 200, 1, 0, 0], ['Käse', 300, 1, 0, 0]] }]).artikel.length, 3);
             const namen = ['Milch', 'Tomaten', 'Ketchup', 'Knoblauch', 'Zwiebeln', 'Penne', 'Paprika', 'Joghurt', 'Salat', 'Butter'];
             pruefe('Namen vom Bon', ['Bio Knoblauch', 'Bioland Zwiebeln', 'Penne Rigate', 'Avocado vorger.', 'Min.Rispentom.', 'Herz.Orangen', 'Ehr.Frisch.Joghurt', 'Tomaten Ketchup', 'Paprika Chips', 'Almigh.Obstsalat', 'H-MILCH 1,5%', 'Erdnuss Butter'].map(t => KPBonVorrat.nameFuer(t, namen).name),
